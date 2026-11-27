@@ -46,6 +46,10 @@ describe('분석에 보내는 글 — 숫자만, 위치 없음', () => {
         expect(text).toContain('잔 시간: 9시간 28분 (9.5시간)');
         expect(text).toContain('깊은 잠 2시간 22분');
         expect(text).toContain('밤사이 길게 깨어 있던 때: 02:38~06:36');
+        // 깊은 잠 142분 / 568분 = 25% — 기준보다 많다(낮다고 쓰면 안 된다)
+        expect(text).toContain('깊은 잠 25% (성인 기준 13~23%, 기준보다 많음)');
+        expect(text).toContain('렘 21% (성인 기준 20~25%, 기준 안)');
+        expect(text).toContain('기준 안이면 부족하다·많다고 쓰지 않는다');
         expect(buildSleepAnalysisText(night, { english: true, formatClock: clock })).not.toMatch(/[가-힣]/);
     });
 });
@@ -67,6 +71,8 @@ describe('한 번만 — 기록이 바뀔 때만 다시', () => {
         expect(needsSleepAnalysis({ ...sam, sleepAnalysis: { grade: 'B' } })).toBe(false);
         expect(needsSleepAnalysis({ ...sam, sleepAnalysis: { source: 'health_connect', basis: sleepBasis(night) } })).toBe(false);
         expect(needsSleepAnalysis({ ...sam, sleepAnalysis: { source: 'health_connect', basis: 'old' } })).toBe(true);
+        // 분석 글을 고치면(판 올림) 이미 받은 분석도 한 번 다시
+        expect(sleepBasis(night).startsWith('v2:')).toBe(true);
     });
 });
 
