@@ -169,7 +169,7 @@ const {
 // 달리기 모임 인증 판정 (2026-11-07)
 const { evaluateRunningRecord } = require("./running-group");
 const { evaluateAutoGroupRecord, isAutoApprovedGroup } = require("./group-auto-checkin");
-const { buildBloodTestProfilePatch } = require("./blood-test-profile");
+const { buildBloodTestProfilePatch, withBloodTestClinicNote } = require("./blood-test-profile");
 // 회원별 시간대 (2026-10-16). 시간대가 없는 회원은 한국 시간 — 바꾸기 전과 같다.
 const {
     DEFAULT_TIME_ZONE,
@@ -7566,7 +7566,7 @@ exports.grantWelcomeBonusToAll = onCall(
 // 8. AI 혈액검사 결과지 분석 (Gemini Vision API)
 // ========================================
 
-const BLOOD_TEST_ANALYSIS_PROMPT = `당신은 임상병리 전문의 AI입니다. 혈액검사/건강검진 결과지(사진, PDF, 또는 엑셀 표를 옮긴 CSV)를 분석하여 주요 수치를 정확히 추출합니다.
+const BLOOD_TEST_ANALYSIS_PROMPT = `당신은 혈액검사 결과지를 읽어 주는 해빛스쿨 건강 도우미 AI입니다. 진단이나 처방은 하지 않습니다. 혈액검사/건강검진 결과지(사진, PDF, 또는 엑셀 표를 옮긴 CSV)를 분석하여 주요 수치를 정확히 추출합니다.
 
 ## 추출 대상 수치 (사진에 보이는 항목만 추출, 없으면 null)
 - glucose: 공복혈당 (mg/dL)
@@ -7615,7 +7615,7 @@ const BLOOD_TEST_ANALYSIS_PROMPT = `당신은 임상병리 전문의 AI입니다
   "testDate": "2026-03-01"
 }`;
 
-const BLOOD_TEST_ANALYSIS_PROMPT_EN = `You are a clinical-pathology AI for Habit School. Analyze the blood-test or health-checkup result (a photo, a PDF, or a spreadsheet given as CSV) and extract the key values exactly as printed.
+const BLOOD_TEST_ANALYSIS_PROMPT_EN = `You are Habit School's health helper AI that reads blood-test results. You do not diagnose or prescribe. Analyze the blood-test or health-checkup result (a photo, a PDF, or a spreadsheet given as CSV) and extract the key values exactly as printed.
 
 ## Values to extract (only what appears in the photo; null if absent)
 - glucose: fasting glucose (mg/dL)
@@ -8095,7 +8095,8 @@ exports.analyzeBloodTest = onCall(
                 jsonStr = jsonMatch[1].trim();
             }
 
-            const analysis = JSON.parse(jsonStr);
+            // 이상 수치가 있으면 "병원에서 확인" 한 줄을 코드로 붙인다(AI 문장에 맡기지 않는다).
+            const analysis = withBloodTestClinicNote(JSON.parse(jsonStr), locale);
 
             // Firestore에 결과 저장.
             // 날짜는 앱 전체와 같은 회원 시간대(없으면 한국시간) 기준이어야 한다. toISOString() 은

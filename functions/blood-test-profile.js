@@ -85,4 +85,31 @@ function buildBloodTestProfilePatch({ metrics, testDate, profile, ageDays, fresh
     return { patch, applied };
 }
 
-module.exports = { buildBloodTestProfilePatch, BLOOD_TEST_PROFILE_RANGES: RANGES };
+// 이상 수치가 하나라도 있으면 "병원에서 확인" 한 줄을 조언 끝에 코드로 붙인다(2026-11-30).
+// AI 문장에 맡기면 빠질 수 있다 — 의사가 만든 앱의 피드백은 이 경계가 늘 같아야 한다.
+const BLOOD_TEST_CLINIC_NOTE = Object.freeze({
+    ko: "표시된 이상 수치는 병원에서 한 번 확인받으세요.",
+    en: "Please have the flagged values checked by a doctor.",
+});
+
+function hasAbnormalMetric(metrics) {
+    if (!metrics || typeof metrics !== "object") return false;
+    return Object.values(metrics).some((metric) => metric && typeof metric === "object"
+        && String(metric.status || "").trim().toLowerCase() === "abnormal");
+}
+
+/** analysis 를 고치지 않고, 필요하면 advice 끝에 병원 확인 문장을 붙인 새 객체를 준다. */
+function withBloodTestClinicNote(analysis, locale) {
+    if (!analysis || typeof analysis !== "object" || !hasAbnormalMetric(analysis.metrics)) return analysis;
+    const note = locale === "en" ? BLOOD_TEST_CLINIC_NOTE.en : BLOOD_TEST_CLINIC_NOTE.ko;
+    const advice = String(analysis.advice || "").trim();
+    if (advice.includes(note)) return analysis;
+    return { ...analysis, advice: advice ? `${advice} ${note}` : note };
+}
+
+module.exports = {
+    buildBloodTestProfilePatch,
+    BLOOD_TEST_PROFILE_RANGES: RANGES,
+    BLOOD_TEST_CLINIC_NOTE,
+    withBloodTestClinicNote,
+};
