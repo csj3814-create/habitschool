@@ -142,7 +142,8 @@ describe('방향', () => {
 });
 
 describe('꾸준 활동 판정', () => {
-    const logsFor = (dates) => dates.map((date) => ({ date }));
+    // 기록한 날 = 포인트를 받은 날(대표 결정 2026-11-30).
+    const logsFor = (dates) => dates.map((date) => ({ date, awardedPoints: { dietPoints: 10 } }));
 
     it('창 안의 서로 다른 날만 센다', () => {
         expect(countActiveDays(logsFor(['2026-09-01', '2026-09-01', '2026-08-30']), '2026-09-01', 30)).toBe(2);
@@ -150,6 +151,15 @@ describe('꾸준 활동 판정', () => {
 
     it('창 밖은 세지 않는다', () => {
         expect(countActiveDays(logsFor(['2026-06-01']), '2026-09-01', 30)).toBe(0);
+    });
+
+    it('포인트를 받지 않은 날(수치만·자동 동기화)은 세지 않는다', () => {
+        const logs = [
+            { date: '2026-09-01', metrics: { glucose: 100 } },
+            { date: '2026-08-31', steps: { count: 3000 }, awardedPoints: { dietPoints: 0 } },
+            { date: '2026-08-30', awardedPoints: { exercise: true } },
+        ];
+        expect(countActiveDays(logs, '2026-09-01', 30)).toBe(1);
     });
 });
 
@@ -174,7 +184,7 @@ describe('회원 한 명', () => {
 describe('코호트', () => {
     const daily = (uid, count, value) => Array.from({ length: count }, (_, i) => {
         const date = new Date(Date.UTC(2026, 7, 3) + i * 86400000).toISOString().slice(0, 10);
-        return { date, metrics: { glucose: value } };
+        return { date, metrics: { glucose: value }, awardedPoints: { dietPoints: 10 } };
     });
 
     it('15일 미만 기록자는 빼고 센다', () => {
@@ -269,7 +279,8 @@ describe('코호트 안에서의 위치', () => {
     it('코호트는 회원별 최근값 분포를 남긴다', () => {
         const daily = (value) => Array.from({ length: 30 }, (_, i) => ({
             date: new Date(Date.UTC(2026, 7, 3) + i * 86400000).toISOString().slice(0, 10),
-            metrics: { glucose: value }
+            metrics: { glucose: value },
+            awardedPoints: { dietPoints: 10 }
         }));
         const result = buildCohortTrends({
             todayStr: '2026-09-01',

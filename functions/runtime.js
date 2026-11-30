@@ -40,6 +40,8 @@ const { buildInviteLeaderboard } = require("./admin-invite-leaderboard");
 const { validateRange: validateSignupCohortRange, buildSignupCohortSummary } = require("./admin-signup-cohort");
 const { buildAdminGrowth } = require("./admin-growth");
 const dailySeries = require("./admin-daily-series");
+// 기록한 날 = 포인트를 받은 날(대표 결정 2026-11-30). 관제탑 숫자는 이 기준 하나로 센다.
+const { isActiveAward, isActiveLog } = require("./activity-days");
 const buildDailySeriesBonusMap = dailySeries.buildBonusPointsMap;
 const {
     buildReEngagementEmailTemplate,
@@ -6348,7 +6350,7 @@ exports.getAdminDashboardSnapshot = onCall(
                 "referralRecordPoints", "referralRecordRewardedAt"
             ).get(),
             db.collection("daily_logs").orderBy("date", "desc").limit(500)
-                .select("awardedPoints", "diet", "exercise", "sleepAndMind").get(),
+                .select("awardedPoints").get(),
             db.collection("daily_logs").where("date", ">=", ago7str).where("date", "<=", todayStr)
                 .select("date", "userId", "metrics", "awardedPoints").get(),
             db.collection("reports").count().get(),
@@ -6375,16 +6377,13 @@ exports.getAdminDashboardSnapshot = onCall(
             };
         });
 
+        // 분야별 기록 = 그 분야 포인트를 받은 문서(대표 결정 2026-11-30: 기록한 날 = 포인트 받은 날).
         const recordTypes = { diet: 0, exercise: 0, mind: 0 };
         recentLogsSnap.forEach((docSnap) => {
-            const data = docSnap.data() || {};
-            const awarded = data.awardedPoints || {};
-            const diet = data.diet || {};
-            const exercise = data.exercise || {};
-            const mind = data.sleepAndMind || {};
-            if ((Number(awarded.dietPoints) || 0) > 0 || !!diet.imageUrl || !!diet.analysis || DIET_URL_KEYS.some((key) => !!diet[key])) recordTypes.diet += 1;
-            if ((Number(awarded.exercisePoints) || 0) > 0 || !!exercise.imageUrl || !!exercise.analysis || (exercise.cardioList || []).length > 0 || (exercise.strengthList || []).length > 0) recordTypes.exercise += 1;
-            if ((Number(awarded.mindPoints) || 0) > 0 || !!mind.imageUrl || !!mind.analysis || !!mind.sleepImageUrl || !!mind.meditationDone || !!String(mind.gratitude || "").trim()) recordTypes.mind += 1;
+            const awarded = docSnap.data()?.awardedPoints || {};
+            if (isActiveAward({ dietPoints: awarded.dietPoints, diet: awarded.diet })) recordTypes.diet += 1;
+            if (isActiveAward({ exercisePoints: awarded.exercisePoints, exercise: awarded.exercise })) recordTypes.exercise += 1;
+            if (isActiveAward({ mindPoints: awarded.mindPoints, mind: awarded.mind })) recordTypes.mind += 1;
         });
 
         const weekLogs = weekLogsSnap.docs.map((docSnap) => {
@@ -6473,19 +6472,22 @@ exports.getAdminDailySeries = onCall(
 
         const dateKeys = dailySeries.listDateKeys(todayStr, days);
         const startDate = dateKeys[0];
+        await retireLegacyMetaAdminCache("adminDailySeries");
         const cacheRef = adminCacheRef("adminDailySeries");
         let cachedDays = {};
-        // 예전 자리(meta)의 날짜별 합계는 탈퇴로 지워진 기록까지 담고 있어 다시 계산하면
-        // 줄어든다. 새 자리가 비어 있으면 한 번 옮겨 담는다.
-        let migratedFromMeta = false;
+        // 활성 기준이 바뀌면(2026-11-30 '문서 있음' → '포인트 받은 날') 예전 날짜별 합계는 버리고
+        // 다시 센다. 탈퇴로 지워진 기록은 다시 세지 못하므로 그 몫만큼 옛날 활성·지급 포인트 막대가
+        // 함께 조금 줄 수 있다(지급 포인트의 정의는 그대로다).
+        let definitionChanged = false;
         try {
             const cached = await cacheRef.get();
             if (cached.exists) {
-                cachedDays = cached.data()?.days || {};
-            } else {
-                const legacy = await db.doc("meta/adminDailySeries").get();
-                cachedDays = (legacy.exists && legacy.data()?.days) || {};
-                migratedFromMeta = legacy.exists;
+                const data = cached.data() || {};
+                if (data.activeDefinition === dailySeries.ACTIVE_DEFINITION) {
+                    cachedDays = data.days || {};
+                } else {
+                    definitionChanged = true;
+                }
             }
         } catch (error) {
             console.warn("[getAdminDailySeries] 캐시 읽기 실패:", error?.message || error);
@@ -6526,17 +6528,17 @@ exports.getAdminDailySeries = onCall(
             dateKeys, cachedDays, freshDays, bonusPointsMap, todayStr
         });
 
-        let cacheSaved = !migratedFromMeta;
-        if (cacheChanged || migratedFromMeta) {
+        if (cacheChanged || definitionChanged) {
             try {
-                await cacheRef.set({ days: nextCache, updatedAt: FieldValue.serverTimestamp() });
-                cacheSaved = true;
+                await cacheRef.set({
+                    days: nextCache,
+                    activeDefinition: dailySeries.ACTIVE_DEFINITION,
+                    updatedAt: FieldValue.serverTimestamp(),
+                });
             } catch (error) {
                 console.warn("[getAdminDailySeries] 캐시 저장 건너뜀:", error?.message || error);
             }
         }
-        // 회원 개인 정보가 없는 합계라, 새 자리에 담기 전에는 예전 것을 지우지 않는다.
-        if (cacheSaved) await retireLegacyMetaAdminCache("adminDailySeries");
 
         return { days, todayStr, rows, logReadFrom: readStart, logDocsRead: logsSnap.size };
     }
@@ -12464,6 +12466,8 @@ async function buildAdminPrescriptionQueue(todayStr) {
         }
 
         const logs = [...byDate.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
+        // 여기는 '포인트 받은 날'이 아니라 문서로 본다(2026-11-30 검토). 혈압·혈당만 적는 분은
+        // 포인트가 없지만, 이 대기열의 '사람 확인' 경보가 바로 그 수치에서 나온다. 빼면 경보가 조용히 사라진다.
         const latestDate = logs[0] ? logs[0].date : "";
         // 이탈한 분께 주간 메시지를 계속 보내면 스팸이다. 복귀 권유는 재참여 메일의 몫.
         if (latestDate < inactiveCut) { skipped.inactive += 1; return; }
@@ -12794,7 +12798,7 @@ exports.getAdminGrowth = onCall(
 
         const [usersSnap, logsSnap, emailSnap, pushSnap] = await Promise.all([
             db.collection("users").select("createdAt", "referredBy", "settings.lastAppOpenDate", "settings.firstRecordReturn").get(),
-            db.collection("daily_logs").where("date", ">=", windowStart).select("userId", "date").get(),
+            db.collection("daily_logs").where("date", ">=", windowStart).select("userId", "date", "awardedPoints").get(),
             db.collection("emailLogs").select("reEngagementHistory", "firstRecordNudge").get(),
             db.collectionGroup("pushTokens").select("token", "enabled").get(),
         ]);
@@ -12811,10 +12815,11 @@ exports.getAdminGrowth = onCall(
             };
         });
 
+        // 기록한 날 = 포인트를 받은 날(대표 결정 2026-11-30). 문서만 있는 날(자동 동기화·앱 열기)은 세지 않는다.
         const logDatesByUid = {};
         logsSnap.forEach((docSnap) => {
             const row = docSnap.data() || {};
-            if (!row.userId || !row.date) return;
+            if (!row.userId || !row.date || !isActiveLog(row)) return;
             (logDatesByUid[row.userId] = logDatesByUid[row.userId] || []).push(String(row.date));
         });
 

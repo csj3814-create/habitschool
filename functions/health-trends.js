@@ -11,6 +11,8 @@
  * 값 하나로는 답할 수 없어서 전부 주 단위 시계열로 만들고, 방향을 붙인다.
  */
 
+const { isActiveLog } = require("./activity-days");
+
 /** 식단 등급 배점. js/le8-score.js 의 DIET_GRADE_POINTS 와 같은 값이어야 한다. */
 const DIET_GRADE_POINTS = Object.freeze({ A: 100, B: 80, C: 50, D: 25, F: 0 });
 /** 식단 분석 2판은 체크 수로 점수를 매긴다. js/le8-score.js 의 DIET_CHECK_COUNT_POINTS 와 같아야 한다. */
@@ -300,12 +302,13 @@ function buildMemberTrends({ logs = [], profile = {}, bloodTests = [], inbodyHis
     return { weekKeys, metrics, heightCm };
 }
 
-/** 최근 N일 안에 기록이 며칠 있는지. */
+/** 최근 N일 안에 기록한 날(포인트를 받은 날, 대표 결정 2026-11-30)이 며칠 있는지. */
 function countActiveDays(logs, todayStr, windowDays = COHORT_ACTIVE_WINDOW_DAYS) {
     const today = new Date(`${todayStr}T12:00:00Z`).getTime();
     const cutoff = today - (windowDays - 1) * 86400000;
     const dates = new Set();
     for (const log of logs || []) {
+        if (!isActiveLog(log)) continue;
         const stamp = new Date(`${log.date}T12:00:00Z`).getTime();
         if (Number.isFinite(stamp) && stamp >= cutoff && stamp <= today) dates.add(log.date);
     }

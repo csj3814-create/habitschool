@@ -11,9 +11,16 @@
  *   화면이 이미 매번 읽는 것과 같은 양이라 저장하지 않고 매번 계산한다.
  *
  * 합계만 돌려준다. 회원 하나를 가리키는 값은 내보내지 않는다.
+ *
+ * 활성 = 그날 포인트를 받은 회원(대표 결정 2026-11-30, functions/activity-days.js).
+ * 캐시에 기준 이름(ACTIVE_DEFINITION)을 함께 적고, 다르면 버리고 다시 센다.
  */
 
 const { getAwardedPointsTotal } = require("./challenge-utils");
+const { isActiveLog } = require("./activity-days");
+
+// 캐시에 든 날짜별 active 가 어떤 기준으로 센 값인지. 기준을 바꾸면 이 이름도 바꾼다.
+const ACTIVE_DEFINITION = "pointsAwarded";
 
 const SERIES_RANGE_DAYS = [7, 30, 100, 365];
 // 오늘 포함 이만큼(오늘·어제·그제)은 캐시를 믿지 않고 다시 센다.
@@ -69,7 +76,7 @@ function aggregateLogsByDate(logs = [], startDate, endDate) {
         if (!date || date < startDate || date > endDate) return;
         if (!users[date]) { users[date] = new Set(); points[date] = 0; }
         const userId = String(log.userId || "");
-        if (userId) users[date].add(userId);
+        if (userId && isActiveLog(log)) users[date].add(userId);
         points[date] += getAwardedPointsTotal(log.awardedPoints || {});
     });
     const days = {};
@@ -143,6 +150,7 @@ function buildDailySeries({ dateKeys, cachedDays = {}, freshDays = {}, bonusPoin
 
 module.exports = {
     SERIES_RANGE_DAYS,
+    ACTIVE_DEFINITION,
     SETTLE_DAYS,
     CACHE_KEEP_DAYS,
     addDateKeyDays,

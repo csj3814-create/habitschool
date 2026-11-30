@@ -20,6 +20,8 @@ const { localizedOnCall } = require("./error-messages");
 const onCall = localizedOnCall(baseOnCall);
 const admin = require("firebase-admin");
 const { getMemberToday } = require("./member-time");
+// 포인트를 받은 날만 기록한 날이다(functions/activity-days.js 한 곳에서 정한다).
+const { isActiveAward } = require("./activity-days");
 
 const FEATURE_BADGES = Object.freeze([
     Object.freeze({ id: "first", days: 3, cost: 0, features: Object.freeze(["healthScore", "habitGroup"]) }),
@@ -32,15 +34,6 @@ const FEATURE_UNLOCK_SETTINGS_PATH = "meta/featureUnlock";
 // 대시보드와 같은 범위(최근 기록 30개)로 센다. 가장 높은 단계가 14일이라 충분하다.
 const RECORD_LOOKBACK = 30;
 
-/** js/activity-days.js 의 isActiveAward 와 같은 기준. 포인트를 받은 날만 기록한 날이다. */
-function isActiveAward(awarded = {}) {
-    return Number(awarded?.dietPoints || 0) > 0
-        || Number(awarded?.exercisePoints || 0) > 0
-        || Number(awarded?.mindPoints || 0) > 0
-        || awarded?.diet === true
-        || awarded?.exercise === true
-        || awarded?.mind === true;
-}
 
 function countRecordedDays(logs = []) {
     const dates = new Set();

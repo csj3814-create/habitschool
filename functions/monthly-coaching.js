@@ -36,6 +36,8 @@ const onCall = localizedOnCall(baseOnCall);
 const { defineSecret } = require("firebase-functions/params");
 const admin = require("firebase-admin");
 const { getMemberToday } = require("./member-time");
+// 포인트를 받은 날만 기록한 날이다(functions/activity-days.js 한 곳에서 정한다).
+const { isActiveAward } = require("./activity-days");
 
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
 
@@ -101,15 +103,6 @@ function addDays(dateStr, days) {
     return new Date(stamp + days * 86400000).toISOString().slice(0, 10);
 }
 
-/** feature-badges.js 의 기준과 같다. 포인트를 받은 날만 기록한 날이다. */
-function isActiveAward(awarded = {}) {
-    return Number(awarded?.dietPoints || 0) > 0
-        || Number(awarded?.exercisePoints || 0) > 0
-        || Number(awarded?.mindPoints || 0) > 0
-        || awarded?.diet === true
-        || awarded?.exercise === true
-        || awarded?.mind === true;
-}
 
 function coachingLedgerId(uid, reportId) {
     return `monthly_coaching_${uid}_${reportId}`;

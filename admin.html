@@ -1110,6 +1110,7 @@
         buildAdminPrescriptionDrafts,
         buildAdminDailySeriesView,
     } from './js/admin-utils.js';
+    import { isActiveAward } from './js/activity-days.js';
     import { escapeHtml, isPersistedStorageUrl } from './js/security.js';
 
     /**
@@ -3174,7 +3175,7 @@
             ].join('<br>'));
         }
 
-        setAdminText('growth-note', `${g.todayStr} 기준. 결과가 나올 시간을 준 분만 셉니다 — 메일은 보낸 지 8~37일 된 것, 받고 7일 안에 기록하면 복귀로 봅니다.`);
+        setAdminText('growth-note', `${g.todayStr} 기준. 기록한 날 = 포인트를 받은 날입니다. 체중·혈압·혈당만 적은 날, 앱만 연 날, 포인트가 붙지 않은 동기화는 빼고, 자동 동기화라도 포인트가 붙은 날(밤잠·8,000보 이상)은 셉니다. 결과가 나올 시간을 준 분만 셉니다 — 메일은 보낸 지 8~37일 된 것, 받고 7일 안에 기록하면 복귀로 봅니다.`);
     }
 
     // 대시보드 두 화면 전환. 그래프는 숨겨진 채 그려지면 크기가 0 이라, 보일 때 다시 맞춘다.
@@ -3230,17 +3231,19 @@
         const tokenStats = tokenStatsRead.value || null;
         const bonusPointsMap = dashboardSources.bonusPointsMap || {};
 
+        // 활성 = 그날 포인트를 받은 회원(대표 결정 2026-11-30). 건강 경보는 수치라서 문서 전체로 본다.
         let todaySet = new Set(), weekSet = new Set(), alerts = 0;
         weekSnap.forEach(d => {
             const r = d.data();
+            const active = isActiveAward(r.awardedPoints || r.awarded || {});
             if (r.date === todayStr) {
-                todaySet.add(r.userId);
+                if (active) todaySet.add(r.userId);
                 if ((r.metrics?.glucose||0) >= 126 || (r.metrics?.bpSystolic||0) >= 140) alerts++;
             }
             if (r.date >= ago7str) {
-                weekSet.add(r.userId);
+                if (active) weekSet.add(r.userId);
                 if (dayMap[r.date]) {
-                    dayMap[r.date].add(r.userId);
+                    if (active) dayMap[r.date].add(r.userId);
                     dailyPointsMap[r.date] += getAwardedPointsTotal(r.awardedPoints || {});
                 }
             }
@@ -3293,12 +3296,12 @@
         let exCnt = Number(dashboardSources.recordTypes?.exercise || 0);
         let mindCnt = Number(dashboardSources.recordTypes?.mind || 0);
         if (!dashboardSources.recordTypes) {
+            // 서버(getAdminDashboardSnapshot)와 같은 기준: 그 분야 포인트를 받은 문서.
             snap.forEach(d => {
-                const r = d.data();
-                const ap = r.awardedPoints || {};
-                if ((ap.dietPoints || 0) > 0 || r.diet?.imageUrl || r.diet?.analysis) dietCnt++;
-                if ((ap.exercisePoints || 0) > 0 || r.exercise?.imageUrl || r.exercise?.analysis) exCnt++;
-                if ((ap.mindPoints || 0) > 0 || r.sleepAndMind?.imageUrl || r.sleepAndMind?.analysis) mindCnt++;
+                const ap = d.data().awardedPoints || {};
+                if (isActiveAward({ dietPoints: ap.dietPoints, diet: ap.diet })) dietCnt++;
+                if (isActiveAward({ exercisePoints: ap.exercisePoints, exercise: ap.exercise })) exCnt++;
+                if (isActiveAward({ mindPoints: ap.mindPoints, mind: ap.mind })) mindCnt++;
             });
         }
         const rCtx = document.getElementById('recordTypeChart').getContext('2d');
