@@ -444,12 +444,23 @@ self.addEventListener('install', (event) => {
     );
 });
 
+// 회원 데이터를 담은 캐시 — 앱 화면 버전과 상관없이 남긴다. 오프라인 보관함 사진
+// (js/app-core.js OFFLINE_OUTBOX_CACHE_NAME)과 아직 올리지 못한 운동 영상 썸네일
+// (LOCAL_EXERCISE_VIDEO_THUMB_CACHE_NAME). 2026-11-30 전에는 배포할 때마다 지워져서
+// 보관함 기록이 서버에 오르지 못했다.
+const USER_DATA_CACHE_PREFIXES = ['habitschool-offline-outbox', 'habitschool-local-video-thumbs'];
+
+function isUserDataCache(name) {
+    return USER_DATA_CACHE_PREFIXES.some((prefix) => String(name).startsWith(prefix));
+}
+
 self.addEventListener('activate', (event) => {
     console.log('[SW] activate');
     event.waitUntil(
         caches.keys().then((cacheNames) => Promise.all(
             cacheNames
                 .filter((name) => ![CACHE_NAME, SHARE_TARGET_CACHE_NAME].includes(name))
+                .filter((name) => !isUserDataCache(name))
                 .map((name) => {
                     console.log('[SW] delete old cache:', name);
                     return caches.delete(name);

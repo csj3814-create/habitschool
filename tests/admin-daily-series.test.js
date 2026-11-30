@@ -194,7 +194,7 @@ describe('wiring', () => {
         expect(start).toBeGreaterThan(-1);
         const body = runtime.slice(start, runtime.indexOf('\n);', start));
         expect(body).toContain('await assertAdminRequest(request)');
-        expect(body).toContain('meta/adminDailySeries');
+        expect(body).toContain('adminCacheRef("adminDailySeries")');
         expect(body).toContain('.where("date", ">=", readStart)');
         expect(body).toContain('.select("date", "userId", "awardedPoints")');
     });

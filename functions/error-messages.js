@@ -69,6 +69,12 @@ const EXACT = new Map([
     ["유효하지 않은 리액션 유형입니다.", "This reaction type is not valid."],
     ["댓글 내용이 필요합니다.", "Please write a comment."],
     ["본인 댓글만 삭제할 수 있습니다.", "You can only delete your own comments."],
+    ["요청 값이 올바르지 않습니다.", "The request is not valid."],
+    ["action 은 takedown 또는 deleteComment 입니다.", "action must be takedown or deleteComment."],
+    ["신고를 찾을 수 없습니다.", "Could not find the report."],
+    ["댓글 신고가 아닙니다.", "This is not a comment report."],
+    ["게시물이 이미 없습니다.", "The post is already gone."],
+    ["그 댓글이 이미 없습니다.", "That comment is already gone."],
     ["지원하지 않는 언어입니다.", "This language is not supported."],
     ["번역하지 못했어요.", "Could not translate."],
 

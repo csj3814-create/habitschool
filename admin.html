@@ -4899,7 +4899,8 @@
                     <td style="font-size:11px;word-break:break-all;">${tid||'-'}</td>
                     <td style="white-space:nowrap;">
                         <button class="btn-sm btn-resolve" onclick="resolveReport('${rid}')">✅ 처리</button>
-                        ${tid?`<button class="btn-sm btn-del" style="margin-left:4px;" onclick="deletePost('${tid}','${rid}')">🗑️ 삭제</button>`:''}
+                        ${tid && r.type==='comment'?`<button class="btn-sm btn-del" style="margin-left:4px;" onclick="moderateReport('${rid}','deleteComment')">💬 댓글 삭제${Number.isInteger(r.commentIndex)?` (${r.commentIndex+1}번째)`:''}</button>`:''}
+                        ${tid && r.type!=='comment'?`<button class="btn-sm btn-del" style="margin-left:4px;" onclick="moderateReport('${rid}','takedown')">🙈 갤러리에서 내리기</button>`:''}
                     </td>
                 </tr>`;
             }).join('');
@@ -4911,13 +4912,20 @@
         try { await deleteDoc(doc(db,'reports',id)); await loadReports(); } catch(e) { adminToast('실패: '+e.message, 'error'); }
     };
 
-    window.deletePost = async function(docId, reportId) {
-        if (!confirm('게시물(daily_logs)을 삭제하시겠습니까? 되돌릴 수 없습니다.')) return;
+    // 신고 조치는 서버 함수로만 한다. 회원의 하루 기록(daily_logs)은 지우지 않는다 —
+    // 예전 「삭제」는 댓글 신고에도 글 주인의 하루 기록 전체를 지웠다(2026-11-30).
+    window.moderateReport = async function(reportId, action) {
+        const message = action === 'deleteComment'
+            ? '신고된 댓글만 지웁니다. 글과 회원 기록은 그대로입니다. 진행할까요?'
+            : '이 글을 갤러리에서 내립니다. 회원의 기록은 지우지 않고 공개만 끕니다. 진행할까요?';
+        if (!confirm(message)) return;
         try {
-            await deleteDoc(doc(db,'daily_logs',docId));
-            if (reportId) await deleteDoc(doc(db,'reports',reportId));
-            adminToast('✅ 게시물이 삭제되었습니다.', 'success'); await loadReports();
-        } catch(e) { adminToast('삭제 실패: '+e.message, 'error'); }
+            const res = await httpsCallable(fns, 'adminModerateReport')({ reportId, action });
+            adminToast(action === 'deleteComment'
+                ? `✅ 댓글을 지웠습니다${res.data?.removedText ? `: "${res.data.removedText}"` : ''}`
+                : '✅ 갤러리에서 내렸습니다.', 'success');
+            await loadReports();
+        } catch(e) { adminToast('조치 실패: '+e.message, 'error'); }
     };
 
     async function loadBlockStats() {

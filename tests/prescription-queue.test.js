@@ -185,7 +185,7 @@ describe('the queue reads only what it needs', () => {
 
     it('keeps the answer for a while instead of re-reading every click', () => {
         expect(RUNTIME).toContain('const PRESCRIPTION_QUEUE_CACHE_MS = 30 * 60 * 1000;');
-        expect(RUNTIME).toContain('db.doc("meta/adminPrescriptionQueue")');
+        expect(RUNTIME).toContain('adminCacheRef("adminPrescriptionQueue")');
         expect(ADMIN).toContain('onclick="reloadPrescriptionQueue()"');
     });
 

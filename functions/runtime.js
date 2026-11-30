@@ -5797,6 +5797,84 @@ exports.deleteGalleryComment = onCall(
     }
 );
 
+// 관제탑 신고 처리. 예전 「삭제」 단추는 신고 대상 id 로 daily_logs 를 지워서, 댓글 신고에도
+// 글 주인의 하루 기록 전체(사진·수치·포인트 근거)가 사라졌다(2026-11-30 발견).
+// 이제 갤러리에서만 내리거나(회원 기록은 그대로) 신고된 그 댓글만 지운다.
+const MODERATION_ACTIONS = ["takedown", "deleteComment"];
+
+function assertPlainDocId(value) {
+    const id = String(value || "").trim();
+    if (!id || id.includes("/")) throw new HttpsError("invalid-argument", "요청 값이 올바르지 않습니다.");
+    return id;
+}
+
+exports.adminModerateReport = onCall(
+    { region: "asia-northeast3" },
+    async (request) => {
+        await assertAdminRequest(request);
+        const reportId = assertPlainDocId(request.data?.reportId);
+        const action = String(request.data?.action || "").trim();
+        if (!MODERATION_ACTIONS.includes(action)) {
+            throw new HttpsError("invalid-argument", "action 은 takedown 또는 deleteComment 입니다.");
+        }
+
+        const reportRef = db.doc(`reports/${reportId}`);
+        const reportSnap = await reportRef.get();
+        if (!reportSnap.exists) throw new HttpsError("not-found", "신고를 찾을 수 없습니다.");
+        const report = reportSnap.data() || {};
+        const postId = assertPlainDocId(report.targetDocId);
+        const postRef = db.doc(`gallery_posts/${postId}`);
+
+        if (action === "deleteComment") {
+            if (report.type !== "comment") {
+                throw new HttpsError("failed-precondition", "댓글 신고가 아닙니다.");
+            }
+            const removed = await db.runTransaction(async (tx) => {
+                const snapshot = await tx.get(postRef);
+                if (!snapshot.exists) throw new HttpsError("not-found", "게시물이 이미 없습니다.");
+                const data = snapshot.data() || {};
+                const comments = Array.isArray(data.comments) ? data.comments : [];
+                const targetIndex = report.commentId
+                    ? comments.findIndex((comment) => comment?.id === report.commentId)
+                    : Number.parseInt(report.commentIndex, 10);
+                const target = comments[targetIndex];
+                if (!target) throw new HttpsError("not-found", "그 댓글이 이미 없습니다.");
+                const nextComments = comments.filter((_, index) => index !== targetIndex);
+                const nextTranslations = pruneGalleryTranslations(data.translations, { ...data, comments: nextComments });
+                tx.update(postRef, { comments: nextComments, translations: nextTranslations || FieldValue.delete() });
+                tx.delete(reportRef);
+                return { text: String(target.text || "").slice(0, 80), userId: String(target.userId || "") };
+            });
+            console.log("[adminModerateReport] 댓글 삭제", { reportId, postId, by: request.auth?.uid, commentUser: removed.userId });
+            return { success: true, action, removedText: removed.text };
+        }
+
+        // 갤러리에서 내리기: 글 주인이 「공유 취소」 한 것과 같은 표시를 그날 기록에 남긴다.
+        // 세 칸을 모두 숨긴 기록은 계정 공개 설정보다 우선하므로(resolveEffectiveShareSettings) 다시 올라오지 않는다.
+        const postSnap = await postRef.get();
+        const sourceLogId = assertPlainDocId(
+            (postSnap.exists && postSnap.data()?.sourceLogId) || postId);
+        const logRef = db.doc(`daily_logs/${sourceLogId}`);
+        const logSnap = await logRef.get();
+        if (logSnap.exists) {
+            const current = logSnap.data()?.shareSettings;
+            await logRef.set({
+                shareSettings: {
+                    ...(current && typeof current === "object" ? current : {}),
+                    hideDiet: true,
+                    hideExercise: true,
+                    hideMind: true,
+                    hideMindText: true,
+                },
+            }, { merge: true });
+        }
+        if (postSnap.exists) await postRef.delete();
+        await reportRef.delete();
+        console.log("[adminModerateReport] 갤러리에서 내림", { reportId, postId, sourceLogId, by: request.auth?.uid });
+        return { success: true, action, sourceLogId };
+    }
+);
+
 /**
  * 갤러리 글 자동 번역 (해외 3단계 E5-2, 2026-10-21 대표 결정 "처음 볼 때 번역해 저장").
  * 보는 사람 언어로 아직 번역되지 않은 칸(AI 분석·감사 일기·댓글)만 gemini-2.5-flash 로 한 번에 번역해
@@ -6351,8 +6429,30 @@ exports.getAdminDashboardSnapshot = onCall(
     }
 );
 
+// 관제탑 캐시는 회원 정보(이메일·최근 건강 수치·처방 재료)를 담는다. meta 는 로그인한 회원
+// 누구나 읽는 컬렉션(firestore.rules `match /meta/{docId}`)이라 여기에 두면 안 된다.
+// admin_cache 는 규칙에 없어 기본 거부 — 서버(Admin SDK)만 읽고 쓴다. 규칙 배포가 필요 없다.
+const ADMIN_CACHE_COLLECTION = "admin_cache";
+const retiredLegacyAdminCaches = new Set();
+
+function adminCacheRef(name) {
+    return db.collection(ADMIN_CACHE_COLLECTION).doc(name);
+}
+
+/** 예전 자리(meta/<name>)에 남은 캐시를 지운다. 없는 문서를 지워도 성공이다. 인스턴스당 한 번. */
+async function retireLegacyMetaAdminCache(name) {
+    if (retiredLegacyAdminCaches.has(name)) return;
+    retiredLegacyAdminCaches.add(name);
+    try {
+        await db.doc(`meta/${name}`).delete();
+    } catch (error) {
+        retiredLegacyAdminCaches.delete(name);
+        console.error(`[admin-cache] 예전 meta/${name} 삭제 실패:`, error?.message || error);
+    }
+}
+
 // 관제탑 대시보드 일별 활성 유저·지급 포인트 시계열(7·30·100·365일).
-// 계산은 functions/admin-daily-series.js. 오래된 날은 meta/adminDailySeries 에 모아 두고 다시 읽지 않는다.
+// 계산은 functions/admin-daily-series.js. 오래된 날은 admin_cache/adminDailySeries 에 모아 두고 다시 읽지 않는다.
 exports.getAdminDailySeries = onCall(
     { region: "asia-northeast3", timeoutSeconds: 120, memory: "512MiB" },
     async (request) => {
@@ -6373,11 +6473,20 @@ exports.getAdminDailySeries = onCall(
 
         const dateKeys = dailySeries.listDateKeys(todayStr, days);
         const startDate = dateKeys[0];
-        const cacheRef = db.doc("meta/adminDailySeries");
+        const cacheRef = adminCacheRef("adminDailySeries");
         let cachedDays = {};
+        // 예전 자리(meta)의 날짜별 합계는 탈퇴로 지워진 기록까지 담고 있어 다시 계산하면
+        // 줄어든다. 새 자리가 비어 있으면 한 번 옮겨 담는다.
+        let migratedFromMeta = false;
         try {
             const cached = await cacheRef.get();
-            cachedDays = (cached.exists && cached.data()?.days) || {};
+            if (cached.exists) {
+                cachedDays = cached.data()?.days || {};
+            } else {
+                const legacy = await db.doc("meta/adminDailySeries").get();
+                cachedDays = (legacy.exists && legacy.data()?.days) || {};
+                migratedFromMeta = legacy.exists;
+            }
         } catch (error) {
             console.warn("[getAdminDailySeries] 캐시 읽기 실패:", error?.message || error);
         }
@@ -6417,13 +6526,17 @@ exports.getAdminDailySeries = onCall(
             dateKeys, cachedDays, freshDays, bonusPointsMap, todayStr
         });
 
-        if (cacheChanged) {
+        let cacheSaved = !migratedFromMeta;
+        if (cacheChanged || migratedFromMeta) {
             try {
                 await cacheRef.set({ days: nextCache, updatedAt: FieldValue.serverTimestamp() });
+                cacheSaved = true;
             } catch (error) {
                 console.warn("[getAdminDailySeries] 캐시 저장 건너뜀:", error?.message || error);
             }
         }
+        // 회원 개인 정보가 없는 합계라, 새 자리에 담기 전에는 예전 것을 지우지 않는다.
+        if (cacheSaved) await retireLegacyMetaAdminCache("adminDailySeries");
 
         return { days, todayStr, rows, logReadFrom: readStart, logDocsRead: logsSnap.size };
     }
@@ -12307,7 +12420,7 @@ async function buildAdminPrescriptionQueue(todayStr) {
             .select(...PRESCRIPTION_QUEUE_NUMERIC_FIELDS).get(),
         db.collection("daily_logs").where("date", ">=", presenceStart)
             .select(...PRESCRIPTION_QUEUE_PRESENCE_FIELDS).get(),
-        db.doc("meta/healthTrends").get(),
+        adminCacheRef("healthTrends").get(),
     ]);
 
     const logsByUid = new Map();
@@ -12572,7 +12685,8 @@ exports.getAdminPrescriptionQueue = onCall(
         await assertAdminRequest(request);
         const force = request.data && request.data.force === true;
         const todayStr = getCurrentKstDateString();
-        const cacheRef = db.doc("meta/adminPrescriptionQueue");
+        await retireLegacyMetaAdminCache("adminPrescriptionQueue");
+        const cacheRef = adminCacheRef("adminPrescriptionQueue");
 
         if (!force) {
             try {
@@ -12623,7 +12737,8 @@ exports.getAdminMembers = onCall(
     async (request) => {
         await assertAdminRequest(request);
         const force = request.data?.force === true;
-        const cacheRef = db.doc("meta/adminMembers");
+        await retireLegacyMetaAdminCache("adminMembers");
+        const cacheRef = adminCacheRef("adminMembers");
 
         if (!force) {
             try {
@@ -12823,7 +12938,7 @@ async function loadMemberHealthTrends(uid, todayStr) {
     // 이것 때문에 13주치를 다시 집계할 일은 아니다.
     let cohortValues = null;
     try {
-        const cached = await db.doc("meta/healthTrends").get();
+        const cached = await adminCacheRef("healthTrends").get();
         const metrics = cached.exists ? (cached.data() || {}).metrics : null;
         if (Array.isArray(metrics)) {
             cohortValues = new Map(metrics.map((metric) => [metric.key, metric.recentValues || []]));
@@ -12880,7 +12995,8 @@ exports.getHealthTrends = onCall(
             return { scope: "member", uid, todayStr, specs: METRIC_SPECS, ...(await loadMemberHealthTrends(uid, todayStr)) };
         }
 
-        const cacheRef = db.doc("meta/healthTrends");
+        await retireLegacyMetaAdminCache("healthTrends");
+        const cacheRef = adminCacheRef("healthTrends");
         const force = request.data?.force === true;
         if (!force) {
             try {
