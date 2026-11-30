@@ -680,14 +680,29 @@ const PRESCRIPTION_STREAK_MILESTONES = [365, 300, 200, 150, 100, 50, 30, 14, 7];
  * 연속 기록을 사람이 쓰는 단위로 옮긴다. "66일" 은 숫자일 뿐이고
  * "두 달 넘게" 가 그 사람이 한 일이다.
  */
+//
+// 2026-11-30: 내림으로 단위를 바꾸면 실제보다 짧게 들렸다('20일째… 2주째', '30일째… 4주째' 라
+// 한 달이 사라짐, '400일째… 1년을'). 딱 맞으면 '채우셨습니다/…을', 넘으면 '넘기셨습니다/넘게'.
+// 달 수는 말로 쓴다('두 달', '석 달').
+const MONTH_WORDS = ["", "한 달", "두 달", "석 달", "넉 달", "다섯 달", "여섯 달",
+    "일곱 달", "여덟 달", "아홉 달", "열 달", "열한 달", "열두 달"];
 function streakSpanText(days) {
-    if (days >= 365) return `${Math.floor(days / 365)}년을 하루도 빠뜨리지 않으셨습니다.`;
-    if (days >= 60) return `${Math.floor(days / 30)}개월 넘게 하루도 빠뜨리지 않으셨습니다.`;
+    if (days >= 365) {
+        const years = Math.floor(days / 365);
+        return `${years}년${days % 365 ? " 넘게" : "을"} 하루도 빠뜨리지 않으셨습니다.`;
+    }
+    if (days >= 30) {
+        const months = Math.min(12, Math.floor(days / 30));
+        return `${MONTH_WORDS[months]}${days % 30 ? " 넘게" : "을"} 하루도 빠뜨리지 않으셨습니다.`;
+    }
     // '2주째 이어오고 계십니다' 로 쓰면 앞 문장의 '계십니다' 와 겹쳐 읽힌다.
-    if (days >= 14) return `${Math.floor(days / 7)}주째입니다.`;
+    if (days >= 14) return `${Math.floor(days / 7)}주를 ${days % 7 ? "넘기셨습니다" : "채우셨습니다"}.`;
     // 10일에게 "일주일을 채우셨습니다" 는 사흘을 빠뜨리고 세는 말이다.
     return days === 7 ? "일주일을 채우셨습니다." : "일주일을 넘기셨습니다.";
 }
+
+// 2주까지 남은 날. 7~13일 카드에서 '다음 주면' 이라고 하면 13일째인 분께는 내일 일을 다음 주라 한다.
+const DAYS_LEFT_WORDS = ["", "하루", "이틀", "사흘", "나흘", "닷새", "엿새", "일주일"];
 
 /**
  * 축하와 응원. **끊길 때 이야기는 하지 않는다.**
@@ -703,11 +718,19 @@ function streakSpanText(days) {
 // 2026-11-23 지적: "너무 AI가 쓴 티가 난다." 구간마다 '손에 꼽습니다' '흐름 그대로'
 // 같은 틀이 돌아가며 붙었다. 칭찬 형용사 대신 그 구간에서 실제로 무슨 일이
 // 일어나는지를 한 마디 한다 — 의사가 진료실에서 하는 말이 그렇다.
+//
+// 2026-11-30 다시 "AI 티" 지적(혈당 경보를 대표가 직접 고침). '기록이 아니라 생활'
+// 같은 'A가 아니라 B' 대구와 '다음 고비는…' 같은 격언 투를 뺐다. 7~13일에는
+// 다음 축하를 약속하지 않는다 — 처방은 주 한 번 골라 보내서 그날 나간다는 보장이
+// 없다. 대신 2주까지 남은 날을 센다. 100일 이상은 30일 문장('하루 일과가 된')과 같은
+// 틀을 피하고, 그만큼 쌓인 기록으로 의사가 할 수 있는 일을 말한다. 숫자를 넣지 않는
+// 것은 1년 넘은 분께 앞 줄이 '1년을' 이라고 한 뒤 '석 달' 로 낮춰 말하지 않기 위해서다.
 function streakCheerText(days) {
-    if (days >= 100) return "백 일을 넘기면 기록이 아니라 생활이 된 겁니다. 진심으로 축하드려요.";
-    if (days >= 30) return "한 달을 넘기면 습관이 몸에 붙기 시작합니다. 축하드려요.";
-    if (days >= 14) return "제일 많이들 그만두는 게 2주 무렵인데, 그걸 지나오셨어요.";
-    return "다음 고비는 2주쯤 옵니다. 그때도 오늘처럼 한 장만 남기시면 됩니다.";
+    if (days >= 100) return "이만큼 쌓인 기록이면 혈당이나 체중 흐름도 같이 놓고 볼 수 있어요. 진심으로 축하드려요.";
+    if (days >= 30) return "매일 남기시는 게 이제 하루 일과가 된 것 같아요. 축하드려요.";
+    if (days >= 14) return "이제 기록하는 데 좀 익숙해지셨죠? 이대로 쭉 가 보세요.";
+    const left = DAYS_LEFT_WORDS[Math.max(1, Math.min(7, 14 - days))];
+    return `지금처럼 하루 한 번씩만 남겨 주세요. 2주까지 이제 ${left} 남았어요.`;
 }
 
 /**
@@ -717,48 +740,78 @@ function streakCheerText(days) {
  * 제가 보고 말씀드리겠습니다." 였다. 수면이 줄어도, 혈압이 올라도 같은 말이면
  * 사람이 읽고 쓴 글이 아니다. 진료실에서 하듯 지표에 맞는 작은 행동 하나를 건넨다.
  */
+//
+// 2026-11-30: '금방 돌아옵니다' 는 근거 없는 장담이라 뺐다. 함께 나빠지는 짝(공복혈당과
+// 당화혈색소, 수축기와 이완기, 체지방과 내장지방, 체중과 BMI)이 같은 문장이면 한 회원이
+// 같은 줄을 두 번 받으므로 짝마다 행동을 갈랐다. 걷기는 걸음수 카드에만 둔다.
 const METRIC_WORSENED_TIPS = {
-    steps: "식사 뒤 10분만 걸어 보세요. 그것만 해도 금방 돌아옵니다.",
+    // 분당 100보(PRESCRIPTION_STEPS_PER_MINUTE)로 잡으면 10분이 천 보쯤이다.
+    steps: "식사 뒤 10분씩만 걸어 보세요. 10분이면 천 보쯤 되거든요.",
     sleepHours: "잠자리에 드는 시간을 30분만 당겨 보세요. 휴대폰은 침대 밖에 두시고요.",
     dietGrade: "한 끼만이라도 채소를 먼저 드셔 보세요.",
-    glucose: "저녁 밥 양을 조금 줄이고, 식사 뒤 10분 걸어 보세요.",
-    hba1c: "저녁 밥 양을 조금 줄이고, 식사 뒤 10분 걸어 보세요.",
+    glucose: "저녁밥을 평소보다 3분의 1쯤 덜어 내고 드셔 보세요.",
+    hba1c: "흰쌀밥 대신 잡곡밥을 드셔 보세요.",
     nonHdl: "튀김이나 가공육을 한 주에 한두 번만 줄여 보세요.",
     bpSystolic: "국물은 반만 드시고, 잴 때는 5분 앉아 쉬었다가 재 주세요.",
-    bpDiastolic: "국물은 반만 드시고, 잴 때는 5분 앉아 쉬었다가 재 주세요.",
+    bpDiastolic: "짠 반찬을 한 가지만 줄여 보세요. 잴 때는 5분 앉아 쉬었다가 재 주시고요.",
     bodyFat: "야식이나 단 음료부터 하나 줄여 보세요.",
-    visceral: "야식이나 단 음료부터 하나 줄여 보세요.",
+    visceral: "저녁 식사 뒤로는 물만 드셔 보세요.",
     muscle: "끼니마다 단백질을 챙기시고, 주 2번은 근력 운동을 넣어 보세요.",
     // 체중·BMI 는 좋고 나쁨을 말할 수 없다(metricVerb 참조). 나무라지 않고 묻는다.
     weight: "일부러 바꾸시는 중이 아니라면, 저녁 식사량부터 한번 살펴보세요.",
-    bmi: "일부러 바꾸시는 중이 아니라면, 저녁 식사량부터 한번 살펴보세요.",
+    bmi: "일부러 조절하시는 중이 아니라면, 요즘 끼니 시간이 달라지진 않았는지 한번 봐 주세요.",
 };
 const METRIC_WORSENED_TIP_DEFAULT = "2주만 여기에 신경 써 보세요. 다음 달에 같이 다시 볼게요.";
+
+// 당화혈색소는 경보 경로가 없다(경보는 공복혈당·혈압만). 당뇨 진단 기준(6.5%) 위로 올랐는데
+// 잡곡밥 팁만 건네면, 공복혈당 126 반복에는 진료를 권하면서 이쪽은 넘어가는 셈이 된다.
+const HBA1C_DIABETES_LINE = 6.5;
+const HBA1C_OVER_LINE_TIP = "당뇨 진단 기준인 6.5% 이상이라 진료를 받아 보셔야 합니다. 병원 가실 때 이 기록을 보여 주세요.";
+
+function isHba1cOverDiabetesLine(metric) {
+    return metric?.key === "hba1c" && toNumber(metric?.summary?.recent) >= HBA1C_DIABETES_LINE;
+}
+
+function worsenedTip(metric) {
+    if (isHba1cOverDiabetesLine(metric)) return HBA1C_OVER_LINE_TIP;
+    return METRIC_WORSENED_TIPS[metric?.key] || METRIC_WORSENED_TIP_DEFAULT;
+}
 
 /**
  * 좋아진 지표에 붙이는 한 마디. "지금 하시는 방식이 맞습니다" 대신
  * **그 숫자가 몸에 무슨 뜻인지**를 말한다. 그게 의사가 덧붙일 수 있는 말이다.
  */
+//
+// 2026-11-30: '확실히', '아주 좋은 신호', '든든한 저축' 같은 장담·비유를 빼고 숫자의 뜻을
+// 말한다. 몸 이야기는 조건까지 맞게 쓴다 — 근육은 '식사 뒤' 혈당을 가장 많이 받아 쓰는
+// 곳이지, 늘 혈당을 가장 많이 쓰는 곳이 아니다(가만히 있을 때는 뇌). 이완기 혈압은 혈관
+// 벽이 안에서 받는 압력이다.
 const METRIC_IMPROVED_NOTES = {
-    steps: "이 정도 걸으시면 혈당과 혈압에도 확실히 도움이 됩니다.",
-    sleepHours: "잠이 늘면 다음 날 식욕도 덜 흔들립니다.",
-    dietGrade: "식단이 바뀐 건 몇 달 뒤 피검사에서 먼저 보입니다.",
-    glucose: "공복혈당을 이만큼 내리기가 쉽지 않은데, 잘하셨어요.",
+    // 이 문장은 PRESCRIPTION_GOOD_ENOUGH.steps 이상일 때만 나간다. '주 150분을 채우신 셈' 이라고
+    // 쓰지 않는다 — 걸음수 평균 하나로 판정해서 운동 기록·건강앱 시간까지 세는 앱 화면과 반대로
+    // 말할 수 있고, 천천히 걸은 6천 보를 중강도 150분이라 하기도 어렵다(2026-11-30 검토).
+    steps: "이만큼 걸으시면 혈당과 혈압에도 도움이 돼요.",
+    sleepHours: "이렇게 7시간을 채워 주무시면 다음 날 식욕도 덜 흔들려요.",
+    dietGrade: "이렇게 바뀐 식단이 이어지면 몇 달 뒤 피검사 숫자에서도 보일 거예요.",
+    // 공복혈당은 최소 변화폭을 따로 두지 않아 작게 움직여도 이 카드가 나간다. 크기를 장담하지 않는다.
+    glucose: "공복혈당은 쉽게 내려가지 않는 숫자인데, 애쓰셨어요.",
     hba1c: "당화혈색소는 석 달 평균이라 더 반가운 숫자예요.",
-    nonHdl: "혈관 쪽으로 아주 좋은 신호입니다.",
+    nonHdl: "non-HDL은 혈관 벽에 쌓이는 쪽 콜레스테롤이라, 내려간 만큼 혈관 부담이 덜해요.",
     bpSystolic: "혈압은 이만큼만 내려도 심장·뇌혈관 위험이 같이 줄어요.",
-    bpDiastolic: "혈압은 이만큼만 내려도 심장·뇌혈관 위험이 같이 줄어요.",
-    bodyFat: "체중보다 이 숫자가 더 중요합니다.",
-    visceral: "내장지방이 줄면 혈당·혈압이 따라 좋아집니다.",
-    muscle: "나이 들수록 근육이 제일 든든한 저축이에요.",
+    bpDiastolic: "아래 혈압이 이만큼 내려왔다는 건 심장이 쉬는 사이에도 혈관 벽이 받는 압력이 줄었다는 뜻이에요.",
+    bodyFat: "체중은 근육이 빠져도 줄기 때문에, 저는 체중보다 이 숫자를 더 눈여겨봐요.",
+    visceral: "내장지방이 줄면 혈당이나 혈압도 따라 내려가는 경우가 많아서, 그쪽 숫자도 기대하고 있을게요.",
+    muscle: "근육이 늘면 혈당 관리도 한결 쉬워져요. 식사 뒤 혈당을 제일 많이 받아 쓰는 곳이 근육이거든요.",
 };
 const METRIC_IMPROVED_NOTE_DEFAULT = "지금처럼만 하시면 됩니다.";
 
 // 좋아졌지만 아직 기준(PRESCRIPTION_GOOD_ENOUGH) 아래일 때. 걸음수 4천 보대에
 // "이 정도 걸으시면 확실히 도움이 됩니다" 는 사실이 아니다.
+// 걸음수 기준은 6,142보쯤이라 '하루 6,000보' 로 적으면 6,000~6,142보인 분께 이미 넘은
+// 목표를 말하게 된다. 숫자로 목표를 말하지 않고 다음 한 걸음만 말한다.
 const METRIC_IMPROVED_NOT_YET_NOTES = {
-    steps: "방향이 좋아요. 하루 6,000보 넘게가 목표니, 식사 뒤 10분 걷기를 하나 더해 보세요.",
-    sleepHours: "방향이 좋아요. 7시간까지 조금만 더 당겨 보세요.",
+    steps: "여기에 식사 뒤 10분씩만 더 걸어 보세요. 숨이 조금 찰 만큼 빠르게 걸으시면 더 좋아요.",
+    sleepHours: "어른은 하루 7시간 이상 주무셔야 해서, 잠자리에 드는 시간을 조금만 더 당겨 보세요.",
 };
 
 /**
@@ -789,7 +842,10 @@ function metricVerb(metric, direction) {
     // 체중·BMI 는 좋고 나쁨을 말할 수 없는 지표다(health-trends.js 의 better: null).
     // 여기서 '나빠졌습니다' 를 쓰면 저체중 회원의 증량까지 나무라는 문장이 된다.
     // 판단은 빼고 움직인 방향만 적는다.
-    return toNumber(metric?.summary?.delta) > 0 ? "늘었습니다" : "줄었습니다";
+    // 좋아진 쪽 문장은 회원이 주어('…을 … 까지')라 '줄었습니다' 를 쓰면 비문이 된다.
+    const up = toNumber(metric?.summary?.delta) > 0;
+    if (direction === "improved") return up ? "늘리셨습니다" : "줄이셨습니다";
+    return up ? "늘었습니다" : "줄었습니다";
 }
 
 /**
@@ -1060,6 +1116,63 @@ function changeMagnitudeScore(summary) {
 }
 
 /**
+ * 경보 본문.
+ *
+ * 2026-11-30 대표가 혈당 1회 문장을 "너무 AI 티가 나" 라며 직접 고쳤다.
+ *   전: "기준 126 mg/dL보다 높고, 최근 30일에는 이번 한 번입니다. 한 번으로 판단하진
+ *        않을게요. … 두세 번 값이 모여야 제대로 보입니다."
+ *   후: "당뇨 기준인 126 mg/dL보다 높기 때문에 한 번뿐이긴 하지만 신경 써야 합니다.
+ *        며칠간 아침 공복 혈당 재서 올려 주세요. 신경 써서 봐 드릴게요."
+ * 기준에 이름을 붙이고, 사실을 늘어놓는 대신 이유로 잇고, '왜 이렇게 판단하는지' 해명은
+ * 뺀다. 나머지 경보도 같은 결로 맞췄다.
+ *
+ * - 닿은 것과 넘은 것은 다른 말이다(atLimit). 아슬아슬한 값을 "넘었다" 고 쓰면 보내는
+ *   쪽도 받는 쪽도 실제보다 나쁘게 읽는다. 양쪽 혈압은 150/90 처럼 한쪽만 딱 닿을 수
+ *   있어 '보다 높기' 가 아니라 '이상이라' 로 쓴다. 반복 횟수도 기준과 같은 값을 세므로 '이상인'.
+ * - 한쪽만 걸린 혈압의 145·95 는 앱이 일부러 높게 잡은 선이라 '고혈압 기준' 이라 부르지 않는다.
+ * - 1회는 진료를 말하지 않고 다시 재 달라고 한다. 반복이면 진료를 권한다.
+ * - 어떻게 재는지까지 말해야 다음 값을 믿을 수 있다. 혈당은 아침 공복, 혈압은 아침에 5분 쉬고.
+ * - 마무리는 카드마다 다르게 둔다. 모두 '봐 드릴게요' 로 끝나면 그것도 틀이다.
+ */
+function alertMessage(alert, repeats) {
+    const date = toKoreanDate(alert.date);
+    if (alert.kind === "공복혈당") {
+        if (repeats > 1) {
+            const head = alert.atLimit
+                ? `${date} 공복혈당이 ${withJosa(alert.value, "으로")} 당뇨 기준에 딱 닿았네요. 기준 이상인 게`
+                : `${date} 공복혈당이 ${alert.value} 나왔네요. 당뇨 기준인 ${alert.limit} 이상인 게`;
+            return `${head} 한 달 새 벌써 ${repeats}번째라 진료를 받아 보셔야 합니다.\n`
+                + "그때까지 아침 공복 혈당은 계속 재서 올려 주시고, 병원 가실 때 그 기록을 보여 주세요.";
+        }
+        return `${date} 공복혈당이 ${alert.value} 나왔네요. `
+            + (alert.atLimit ? "당뇨 기준에 딱 닿는 값이라" : `당뇨 기준인 ${alert.limit}보다 높기 때문에`)
+            + " 한 번뿐이긴 하지만 신경 써야 합니다.\n"
+            + "며칠간 아침 공복 혈당 재서 올려 주세요. 신경 써서 봐 드릴게요.";
+    }
+    // 혈압은 '딱 닿는 값' 이라고 하지 않는다. 회원은 집에서 재는데 140/90 은 진료실 기준이고
+    // 가정혈압 기준은 그보다 낮아서, 집에서 잰 140/90 은 닿은 게 아니라 이미 넘은 값이다.
+    // '이상' 은 140/90 에도 150/90 에도 맞는 말이다.
+    if (alert.kind === "혈압") {
+        if (repeats > 1) {
+            return `${date} 혈압이 ${alert.value} 나왔네요. 고혈압 기준인 ${alert.limit} 이상인 게`
+                + ` 한 달 새 벌써 ${repeats}번째라 진료를 받아 보셔야 합니다.\n`
+                + "병원 가시기 전까지 아침에 5분 앉아 쉬었다가 재서 계속 올려 주세요. 저도 지켜보고 있을게요.";
+        }
+        return `${date} 혈압이 ${alert.value} 나왔네요. 고혈압 기준인 ${alert.limit} 이상이라`
+            + " 한 번이긴 해도 신경 써야 합니다.\n"
+            + "며칠간 아침에 5분 앉아 쉬었다가 재서 올려 주세요. 그 값을 보고 다시 말씀드릴게요.";
+    }
+    // 한쪽만 걸린 혈압. 반복될 때만 경보가 되므로(PRESCRIPTION_ALERT_MIN_REPEATS_ALONE) 여기는
+    // 늘 반복 문장이다. 수축기·이완기는 따로 입력하니 다른 쪽이 비어 '150/- mmHg' 가 될 수 있다.
+    // 그때는 전체 값 대신 걸린 쪽 값으로 말한다.
+    const opening = alert.reading && !alert.reading.includes("-")
+        ? `${date} 혈압이 ${alert.reading} 나왔네요. ${withJosa(alert.kind, "이가")} ${alert.limit} 이상인 게`
+        : `${date} ${withJosa(alert.kind, "이가")} ${alert.value} 나왔네요. ${alert.limit} 이상인 게`;
+    return `${opening} 한 달 새 벌써 ${repeats}번째라 진료를 받아 보셔야 합니다.\n`
+        + "그때까지 아침에 5분 앉아 쉬었다가 잰 값을 계속 올려 주세요.";
+}
+
+/**
  * 회원의 기록에서 처방 초안을 만든다.
  *
  * 종류: 건강 경보 → 나빠진 지표 → 좋아진 지표 → 꾸준함 → 비어 있는 자리.
@@ -1147,7 +1260,9 @@ export function buildAdminPrescriptionDrafts({
     const eligibleAlerts = alerts.filter((alert) =>
         !alert.alone || alertCountByKind[alert.kind] >= PRESCRIPTION_ALERT_MIN_REPEATS_ALONE);
     if (eligibleAlerts.length) {
-        const first = eligibleAlerts[0];
+        // 반복된 경보를 먼저 고른다. 가장 최근 것만 쓰면 더 최근의 1회 경보가 진료를 권해야 할
+        // 반복 경보를 가려 "한 번이긴 해도" 가 나간다(2026-11-30 검토에서 재현).
+        const first = eligibleAlerts.find((alert) => alertCountByKind[alert.kind] > 1) || eligibleAlerts[0];
         const repeats = alertCountByKind[first.kind];
         drafts.push({
             key: `alert-${first.kind}`,
@@ -1161,17 +1276,9 @@ export function buildAdminPrescriptionDrafts({
             // 사람이 읽고 보낸다. 자동 발송 후보에 넣지 않는다.
             requiresHuman: true,
             // 카드 머리 줄도 회원이 읽는다. 숫자만 던지면 검사 결과지처럼 읽힌다.
-            summary: `${first.kind} ${first.value}, ${repeats > 1 ? "반복돼서 말씀드려요" : "한 번 더 재 볼까요?"}`,
-            message: `${toKoreanDate(first.date)} ${withJosa(first.kind, "이가")} ${first.value} 나왔네요`
-                + (first.reading && first.reading !== first.value ? `(혈압 ${first.reading}).` : ".")
-                // 닿은 것과 넘은 것은 다른 말이다. 아슬아슬한 값을 "넘었습니다" 라고
-                // 쓰면 보내는 쪽도 받는 쪽도 실제보다 나쁘게 읽는다.
-                + ` 기준 ${first.limit}${first.atLimit ? "에 딱 닿는 값이고" : "보다 높고"}, `
-                + (repeats > 1 ? `최근 30일에 벌써 ${repeats}번째입니다.\n` : `최근 30일에는 이번 한 번입니다.\n`)
-                // 어떻게 재는지까지 말해야 다음 값을 믿을 수 있다. 혈당과 혈압은 재는 법이 다르다.
-                + (repeats > 1
-                    ? `이렇게 반복되면 한번 진료를 받아 보시는 게 좋겠어요. 그 전까지 ${first.kind === "공복혈당" ? "아침 공복" : "아침에 5분 쉬고 잰"} 값을 계속 올려 주세요.`
-                    : `한 번으로 판단하진 않을게요. ${first.kind === "공복혈당" ? "며칠 아침 공복에" : "며칠 아침에 5분 앉아 쉬었다가"} 다시 재서 올려 주세요. 두세 번 값이 모여야 제대로 보입니다.`),
+            // 본문 첫 줄과 같은 말을 되풀이하지 않게 판단 한 마디만 둔다.
+            summary: `${first.kind} ${first.value}, ${repeats > 1 ? "병원에 한번 가 보셔야 해요" : "그냥 넘길 값은 아니에요"}`,
+            message: alertMessage(first, repeats),
         });
     }
 
@@ -1193,9 +1300,12 @@ export function buildAdminPrescriptionDrafts({
             label: `📉 ${metric.label} 되돌리기`,
             evidence: `${metric.label} 직전 4주 ${previous} → 최근 4주 ${recent}`,
             score: 55 + changeMagnitudeScore(metric.summary),
-            summary: `${metric.label} ${previous} → ${recent}, 이번 주 한 가지만`,
+            // '이번 주 한 가지만' 은 명사로 끊겨 메모처럼 읽혔다. 근력·수면·혈압 팁은 두 갈래라
+            // '하나만' 도 맞지 않는다. '이것부터' 처럼 가리키는 말은 접힌 카드에서 낚시 제목이 된다.
+            summary: `${metric.label} ${previous} → ${recent}, `
+                + (isHba1cOverDiabetesLine(metric) ? "병원에 한번 가 보셔야 해요" : "이번 주에 해 보실 게 있어요"),
             message: `요즘 ${withJosa(metric.label, "이가")} 한 달 전 ${previous}에서 ${withJosa(recent, "으로")} ${metricVerb(metric, "worsened")}.\n`
-                + (METRIC_WORSENED_TIPS[metric.key] || METRIC_WORSENED_TIP_DEFAULT),
+                + worsenedTip(metric),
         });
     }
 
@@ -1279,9 +1389,11 @@ export function buildAdminPrescriptionDrafts({
                 evidence: `최근 7일 · ${areas.map((area) => `${area.label} ${area.days}일`).join(" / ")}`,
                 // 이미 성실한 회원일수록 비어 있는 한 칸이 점수를 더 많이 깎는다.
                 score: 40 + strong.days * 2 - target.days * PRESCRIPTION_GAP_STARTED_DISCOUNT,
+                // 머리 줄이 본문 한 문장을 그대로 되풀이하던 것을 2026-11-30 갈랐다.
+                // '…도 시작해 보세요' 같은 지시는 앱 푸시 문구라 쓰지 않는다.
                 summary: started
-                    ? `${target.label} 기록, 며칠만 더 이어가 보세요`
-                    : `이제 ${target.label}도 같이 보고 싶어요`,
+                    ? `${target.label} 기록이 보여서 반가워요`
+                    : `${target.label} 기록도 기다릴게요`,
                 // 없는 것을 세지 않는다. 하고 계신 것을 먼저 말하고, 한 칸 더
                 // 얹어 달라고 청한다. 2026-11-23 전에는 이유가 "건강 점수도 하시는
                 // 만큼 올라갑니다" 였다 — 앱이 하는 말이다. 의사가 청하는 이유는

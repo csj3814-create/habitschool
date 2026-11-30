@@ -45,8 +45,10 @@ describe('a prescription is written from this member, or not written', () => {
         expect(alert.message).not.toContain('2026-09-12');
         expect(alert.evidence).toContain('2026-09-12');
         expect(alert.evidence).toContain('126');
-        // 한 번의 수치로 단정하지 않는다.
-        expect(alert.message).toContain('두세 번 값이 모여야');
+        // 한 번의 수치로 단정하지 않는다. 2026-11-30 대표가 고친 문장은 해명 대신
+        // '한 번뿐이긴 하지만 신경 써야 합니다' 로 말한다.
+        expect(alert.message).toContain('한 번뿐이긴 하지만');
+        expect(alert.message).not.toContain('진료');
     });
 
     it('puts the alert first — the urgent thing goes on top', () => {
@@ -175,8 +177,12 @@ describe('a prescription is written from this member, or not written', () => {
         expect(streakMessage(7)).toContain('일주일을 채우셨습니다');
         // 10일에게 "일주일을 채우셨습니다" 는 사흘을 빠뜨리고 세는 말이다.
         expect(streakMessage(10)).toContain('일주일을 넘기셨습니다');
-        expect(streakMessage(21)).toContain('3주째');
-        expect(streakMessage(66)).toContain('2개월 넘게');
+        expect(streakMessage(21)).toContain('3주를 채우셨습니다');
+        // 내림으로 줄여 말하지 않는다(2026-11-30): 20일은 '2주를 넘기셨습니다', 30일은 '한 달을'.
+        expect(streakMessage(20)).toContain('2주를 넘기셨습니다');
+        expect(streakMessage(30)).toContain('한 달을 하루도');
+        expect(streakMessage(66)).toContain('두 달 넘게');
+        expect(streakMessage(400)).toContain('1년 넘게');
         expect(streakMessage(365)).toContain('1년을');
         expect(streakMessage(730)).toContain('2년을');
     });
@@ -374,9 +380,13 @@ describe('the verb comes from the metric, not from a template', () => {
         });
         expect(steps(4103, 4278)).toBeUndefined();
         const below = steps(3200, 4300).message;
-        expect(below).not.toContain('확실히 도움');
-        expect(below).toContain('6,000보');
-        expect(steps(7200, 9549).message).toContain('확실히 도움');
+        expect(below).not.toContain('도움이 돼요');
+        // 기준이 6,142보쯤이라 '6,000보' 로 적지 않고, 걸음수 하나로 '주 150분' 을 장담하지 않는다(2026-11-30).
+        expect(below).toContain('10분씩만 더 걸어 보세요');
+        expect(below).not.toContain('6,000보');
+        expect(below).not.toContain('150분');
+        expect(steps(7200, 9549).message).toContain('혈당과 혈압에도 도움이 돼요');
+        expect(steps(7200, 9549).message).not.toContain('150분');
     });
 
     it('passes no judgment on a metric that has no good direction', () => {

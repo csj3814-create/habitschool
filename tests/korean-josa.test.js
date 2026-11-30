@@ -44,6 +44,32 @@ describe('the particle follows the name, not the code', () => {
     });
 });
 
+// 2026-11-30: 숫자 끝자리를 읽는 소리. 0(십·백·천)은 받침이 있고, 1·7·8(일·칠·팔)은 ㄹ 받침이라 '로'.
+// 처방 초안에 "8에서 10로", "71으로" 가 나갈 수 있었다.
+describe('numbers take the particle their sound asks for', () => {
+    it('reads 0 as 십·백·천 (받침 있음)', () => {
+        expect(withJosa('10', '으로')).toBe('10으로');
+        expect(withJosa('100', '을를')).toBe('100을');
+        expect(withJosa('2,000', '으로')).toBe('2,000으로');
+        expect(withJosa('2,001', '으로')).toBe('2,001로');
+    });
+
+    it('reads 1·7·8 as ㄹ 받침', () => {
+        expect(withJosa('71', '으로')).toBe('71로');
+        expect(withJosa('7', '으로')).toBe('7로');
+        expect(withJosa('8', '이가')).toBe('8이');
+        expect(withJosa('21', '와과')).toBe('21과');
+        expect(withJosa('11', '은는')).toBe('11은');
+    });
+
+    it('keeps the ones that were already right', () => {
+        expect(withJosa('22.3', '으로')).toBe('22.3으로');
+        expect(withJosa('22.2', '으로')).toBe('22.2로');
+        expect(withJosa('6', '으로')).toBe('6으로');
+        expect(withJosa('9', '이가')).toBe('9가');
+    });
+});
+
 describe('one copy of the rule, used by both sides', () => {
     it('lives in a module with no dependencies', () => {
         const korean = read('js/korean.js');

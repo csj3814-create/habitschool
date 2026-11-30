@@ -31,16 +31,23 @@ const alertFor = (metrics) => alertOver(metrics);
 // 그것도 넘은 게 아니라 닿은 것이다.
 describe('a borderline reading is described as what it is', () => {
     it('says "touched the line" when the value equals it', () => {
-        expect(alertFor({ glucose: 126 }).message).toContain('딱 닿는 값이고');
-        expect(alertFor({ bpSystolic: 140, bpDiastolic: 90 }).message).toContain('딱 닿는 값이고');
-        expect(alertOver({ bpSystolic: 145, bpDiastolic: 80 }, { bpSystolic: 146, bpDiastolic: 80 })
-            .message).toContain('딱 닿는 값이고');
+        expect(alertFor({ glucose: 126 }).message).toContain('당뇨 기준에 딱 닿는 값이라');
+        // 혈압은 집에서 잰다. 140/90 은 진료실 기준이라 집에서 잰 140/90 은 닿은 게 아니라 넘은 값 —
+        // '딱 닿는' 대신 140/90 에도 맞는 '이상' 으로 쓴다(2026-11-30).
+        expect(alertFor({ bpSystolic: 140, bpDiastolic: 90 }).message).toContain('140/90 mmHg 이상이라');
+        expect(alertFor({ bpSystolic: 140, bpDiastolic: 90 }).message).not.toContain('보다 높');
+        // 한쪽만 걸린 혈압은 반복 횟수를 말하므로 '이상' 이 닿은 값과 넘은 값을 함께 담는다.
+        const alone = alertOver({ bpSystolic: 145, bpDiastolic: 80 }, { bpSystolic: 146, bpDiastolic: 80 }).message;
+        expect(alone).toContain('145 mmHg 이상');
+        expect(alone).not.toContain('보다 높');
     });
 
     it('says "higher than" only when it really is', () => {
-        expect(alertFor({ glucose: 141 }).message).toContain('보다 높고');
+        expect(alertFor({ glucose: 141 }).message).toContain('126 mg/dL보다 높기 때문에');
         expect(alertFor({ glucose: 141 }).message).not.toContain('딱 닿는');
-        expect(alertFor({ bpSystolic: 160, bpDiastolic: 100 }).message).toContain('보다 높고');
+        // 양쪽 혈압은 150/90 처럼 한쪽이 딱 닿아도 이 카드가 된다. 90 은 90 보다 높지 않으니 '이상' 으로 쓴다.
+        expect(alertFor({ bpSystolic: 160, bpDiastolic: 100 }).message).toContain('140/90 mmHg 이상이라');
+        expect(alertFor({ bpSystolic: 150, bpDiastolic: 90 }).message).not.toContain('보다 높');
     });
 
     it('still uses the pair when both halves crossed', () => {
@@ -51,23 +58,30 @@ describe('a borderline reading is described as what it is', () => {
 
     it('names the half that crossed, and never the one that did not', () => {
         const draft = alertOver({ bpSystolic: 199, bpDiastolic: 67 }, { bpSystolic: 188, bpDiastolic: 70 });
-        expect(draft.message).toContain('수축기혈압이 199 mmHg');
-        expect(draft.message).toContain('145 mmHg보다 높고');
+        expect(draft.message).toContain('수축기혈압이 145 mmHg 이상인 게');
         // 걸리지 않은 쪽을 기준과 나란히 두면 그쪽도 넘은 것처럼 읽힌다.
         expect(draft.message).not.toContain('140/90');
+        // 145 는 앱이 일부러 높게 잡은 선이라 '고혈압 기준' 이라 부르지 않는다.
+        expect(draft.message).not.toContain('고혈압 기준');
         // 전체 수치는 맥락으로 함께 보여준다.
-        expect(draft.message).toContain('혈압 199/67 mmHg');
+        expect(draft.message).toContain('혈압이 199/67 mmHg');
     });
 
     it('counts each kind on its own', () => {
         // 혈당 1회 + 수축기 2회인 분께 혈당 메시지가 "30일에 3번" 이라고 나갔다.
+        // 2026-11-30부터는 반복된 경보를 먼저 고른다(더 최근의 1회 경보가 진료 권유를 가리지 않게).
+        // 그래서 이 경우 카드는 수축기 쪽이고, 횟수는 수축기만 센 2번이다.
         const draft = alertOver(
             { glucose: 141 },
             { bpSystolic: 199, bpDiastolic: 67 },
             { bpSystolic: 190, bpDiastolic: 67 }
         );
-        expect(draft.message).toContain('공복혈당이 141 mg/dL');
-        expect(draft.message).toContain('최근 30일에는 이번 한 번입니다');
+        expect(draft.message).toContain('수축기혈압이 145 mmHg 이상인 게 한 달 새 벌써 2번째');
+        expect(draft.message).not.toContain('3번째');
+        // 둘 다 한 번씩이면 가장 최근 것(혈당)이 나가고, 혈압까지 합쳐 '2번' 이라 하지 않는다.
+        const once = alertOver({ glucose: 141 }, { bpSystolic: 160, bpDiastolic: 100 });
+        expect(once.message).toContain('공복혈당이 141 mg/dL');
+        expect(once.message).toContain('한 번뿐이긴 하지만');
     });
 });
 

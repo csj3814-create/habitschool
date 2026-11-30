@@ -8,10 +8,13 @@
 // 처방 엔진 전체를 들여올 수는 없다. 두 벌로 만들면 갈라지므로 여기로 옮기고
 // 양쪽이 이 파일을 쓴다.
 
+// 숫자는 끝자리를 읽는 소리로 본다. 0 은 십·백·천·만·영 어느 쪽이든 받침이 있고,
+// 1·7·8(일·칠·팔)은 ㄹ 받침이라 '로' 를 쓴다. 2026-11-30 전에는 0 을 받침 없음,
+// 1·7·8 을 그냥 받침으로 두어 처방 초안에 "8에서 10로", "71으로" 가 나갈 수 있었다.
 const JOSA_TAIL_HAS_BATCHIM = {
     "kg": true, "mg": true, "mg/dL": false, "mmHg": false, "%": false, "kcal": false,
-    "0": false, "1": true, "2": false, "3": true, "4": false,
-    "5": false, "6": true, "7": true, "8": true, "9": false,
+    "0": true, "1": "rieul", "2": false, "3": true, "4": false,
+    "5": false, "6": true, "7": "rieul", "8": "rieul", "9": false,
 };
 
 export function lastSoundHasBatchim(text) {
