@@ -5,7 +5,7 @@
  */
 
 // Firebase 모듈 임포트
-import { clinicReportWindow, getClinicReportName, summarizeClinicVitals } from './clinic-link.js?v=629';
+import { clinicReportWindow, getClinicReportName, summarizeClinicVitals } from './clinic-link.js?v=630';
 import {
     increment, collection, doc, documentId, getDoc, getDocFromServer, getDocs, getDocsFromServer, setDoc, updateDoc, deleteDoc,
     query, where, orderBy, limit, startAfter, serverTimestamp, deleteField,
@@ -15,13 +15,13 @@ import { httpsCallable } from 'https://www.gstatic.com/firebasejs/12.19.0/fireba
 import { ref, uploadBytes, uploadBytesResumable, getDownloadURL, getMetadata, listAll } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-storage.js';
 
 // 프로젝트 모듈 임포트
-import { app, auth, db, storage, functions, APP_ENV, APP_ORIGIN, APP_OG_IMAGE_URL, MILESTONES, MISSIONS, MISSION_BADGES, MAX_IMG_SIZE, MAX_VID_SIZE, MAX_VID_SIZE_WITH_COMPRESSION, getWeekId, noteFirestoreConnectivityFailure, isFirestoreConnectivityIssue, isFirestoreSdkBroken, forceFirestoreReconnect } from './firebase-config.js?v=629';
-import { applyAppModeChrome, buildAppModeUrl, buildLocalizedUrl, getAllowedTabsForMode, getAppModeFromPath, getDefaultTabForMode, getRouteContext, isPlayModeActive, isSimpleMode, normalizeTabForRoute, rememberLocaleChoice } from './app-mode.js?v=629';
+import { app, auth, db, storage, functions, APP_ENV, APP_ORIGIN, APP_OG_IMAGE_URL, MILESTONES, MISSIONS, MISSION_BADGES, MAX_IMG_SIZE, MAX_VID_SIZE, MAX_VID_SIZE_WITH_COMPRESSION, getWeekId, noteFirestoreConnectivityFailure, isFirestoreConnectivityIssue, isFirestoreSdkBroken, forceFirestoreReconnect } from './firebase-config.js?v=630';
+import { applyAppModeChrome, buildAppModeUrl, buildLocalizedUrl, getAllowedTabsForMode, getAppModeFromPath, getDefaultTabForMode, getRouteContext, isPlayModeActive, isSimpleMode, normalizeTabForRoute, rememberLocaleChoice } from './app-mode.js?v=630';
 import {
     readHbtConvertNudgeDismissedAt,
     shouldShowHbtConvertNudge,
     writeHbtConvertNudgeDismissedAt
-} from './hbt-convert-nudge.js?v=629';
+} from './hbt-convert-nudge.js?v=630';
 import {
     hasChosenPrimaryHabit,
     hasStartedRecording,
@@ -29,8 +29,8 @@ import {
     parsePendingSignupOnboardingState,
     shouldAutoGrantWelcomeBonus,
     shouldShowSignupOnboarding
-} from './auth-login-helpers.js?v=629';
-import { formatChallengeQualificationLabel, getActiveChainKey, getActiveOnchainLabel, getChallengeCompletedDays, getChallengeDateRange, normalizeChallengeQualificationPolicy, reconcileActiveChallengesWithDailyLogs } from './blockchain-config.js?v=629';
+} from './auth-login-helpers.js?v=630';
+import { formatChallengeQualificationLabel, getActiveChainKey, getActiveOnchainLabel, getChallengeCompletedDays, getChallengeDateRange, normalizeChallengeQualificationPolicy, reconcileActiveChallengesWithDailyLogs } from './blockchain-config.js?v=630';
 import {
     buildStrengthExerciseSeed,
     dataUrlToBlob,
@@ -41,7 +41,7 @@ import {
     resolveStrengthLocalThumbSeed,
     resolveStrengthVideoThumbUrl,
     shouldDeferStrengthThumbUntilUpload
-} from './exercise-media.js?v=629';
+} from './exercise-media.js?v=630';
 import {
     buildHealthConnectStepData,
     buildPersistableStepData,
@@ -50,7 +50,7 @@ import {
     HEALTH_CONNECT_SOURCE,
     normalizeHealthConnectSyncEpoch,
     restoreHealthConnectImportState
-} from './health-connect-utils.js?v=629';
+} from './health-connect-utils.js?v=630';
 import {
     DEFAULT_HABIT_GROUPS,
     EXERCISE_GROUP_ENTRY_FEE_POINTS,
@@ -74,9 +74,9 @@ import {
     summarizeHabitGroupProgress,
     summarizeHabitGroups,
     summarizeWeeklyRunning
-} from './habit-groups.js?v=629';
-import { reconcileMilestoneState } from './milestone-helpers.js?v=629';
-import { getDatesInfo, showToast, hideToast, getKstDateString, onRefreshFailure, withAsyncTimeout } from './ui-helpers.js?v=629';
+} from './habit-groups.js?v=630';
+import { reconcileMilestoneState } from './milestone-helpers.js?v=630';
+import { getDatesInfo, showToast, hideToast, getKstDateString, onRefreshFailure, withAsyncTimeout } from './ui-helpers.js?v=630';
 import {
     DEFAULT_TIME_ZONE,
     formatTimeZoneShortName,
@@ -88,21 +88,21 @@ import {
     rememberMemberTimeZone,
     setActiveMemberTimeZone,
     shouldShowTimeZoneBadge,
-} from './member-time.js?v=629';
-import { runFirestoreQueryViaRest, getFirestoreDocViaRest } from './firestore-rest.js?v=629';
-import { applyDomTranslations, formatDate, getLocale, installLocaleDomObserver, isEnglishLocale, serverErrorText, t } from './i18n.js?v=629';
-import { sanitize, compressImage } from './data-manager.js?v=629';
-import { createSequentialTaskQueue, getResumableUploadTimeouts, resolveUploadNoticeAction } from './upload-performance.js?v=629';
-import { MAX_VIDEO_DURATION_MS, canCompressVideoInBrowser, compressExerciseVideo, probeVideoFile } from './video-compress.js?v=629';
-import { installBugReportCollectors, readAssetVersion, submitBugReport } from './bug-report.js?v=629';
-import { isRenderableVideoFramePixels } from './video-thumbnail-quality.js?v=629';
-import { escapeHtml, isValidStorageUrl, isPersistedStorageUrl, sanitizeText, isValidFileType, checkRateLimit } from './security.js?v=629';
-import { withJosa } from './korean.js?v=629';
-import { buildStreakHighlightHtml, buildAttendanceChipsHtml, buildCommunityEmptyStateHtml } from './community-stats-view.js?v=629';
-import { applyGalleryTranslations, collectGalleryTranslatableFields, getValidTranslations, hashText, pendingTranslationFields } from './gallery-translation.js?v=629';
-import { toDateSafe, getFriendshipOtherUid, isFriendshipExpired, getEffectiveFriendshipStatus, getFriendshipName } from './friendship-utils.js?v=629';
-import { requestDietAnalysis, renderDietAnalysisResult, renderDietDaySummary, renderExerciseAnalysisResult, requestExerciseAnalysis, requestExerciseVideoAnalysis, requestSleepMindAnalysis, renderSleepMindAnalysisResult, requestBloodTestAnalysis, renderBloodTestResult, requestBodyCompositionAnalysis, requestStepScreenshotAnalysis, requestSharedTargetClassification, requestSharedUploadClassification, requestHealthRecordAnalysis, ANALYSIS_CORRECTION_MAX_CHARS } from './diet-analysis.js?v=629';
-import { analysisBasis, buildExerciseAnalysisText, buildSleepAnalysisText, needsExerciseAnalysis, needsSleepAnalysis, sleepBasis } from './health-ai-text.js?v=629';
+} from './member-time.js?v=630';
+import { runFirestoreQueryViaRest, getFirestoreDocViaRest } from './firestore-rest.js?v=630';
+import { applyDomTranslations, formatDate, getLocale, installLocaleDomObserver, isEnglishLocale, serverErrorText, t } from './i18n.js?v=630';
+import { sanitize, compressImage } from './data-manager.js?v=630';
+import { createSequentialTaskQueue, getResumableUploadTimeouts, resolveUploadNoticeAction } from './upload-performance.js?v=630';
+import { MAX_VIDEO_DURATION_MS, canCompressVideoInBrowser, compressExerciseVideo, probeVideoFile } from './video-compress.js?v=630';
+import { installBugReportCollectors, readAssetVersion, submitBugReport } from './bug-report.js?v=630';
+import { isRenderableVideoFramePixels } from './video-thumbnail-quality.js?v=630';
+import { escapeHtml, isValidStorageUrl, isPersistedStorageUrl, sanitizeText, isValidFileType, checkRateLimit } from './security.js?v=630';
+import { withJosa } from './korean.js?v=630';
+import { buildStreakHighlightHtml, buildAttendanceChipsHtml, buildCommunityEmptyStateHtml } from './community-stats-view.js?v=630';
+import { applyGalleryTranslations, collectGalleryTranslatableFields, getValidTranslations, hashText, pendingTranslationFields } from './gallery-translation.js?v=630';
+import { toDateSafe, getFriendshipOtherUid, isFriendshipExpired, getEffectiveFriendshipStatus, getFriendshipName } from './friendship-utils.js?v=630';
+import { requestDietAnalysis, renderDietAnalysisResult, renderDietDaySummary, renderExerciseAnalysisResult, requestExerciseAnalysis, requestExerciseVideoAnalysis, requestSleepMindAnalysis, renderSleepMindAnalysisResult, requestBloodTestAnalysis, renderBloodTestResult, requestBodyCompositionAnalysis, requestStepScreenshotAnalysis, requestSharedTargetClassification, requestSharedUploadClassification, requestHealthRecordAnalysis, ANALYSIS_CORRECTION_MAX_CHARS } from './diet-analysis.js?v=630';
+import { analysisBasis, buildExerciseAnalysisText, buildSleepAnalysisText, needsExerciseAnalysis, needsSleepAnalysis, sleepBasis } from './health-ai-text.js?v=630';
 import {
     APP_EXPERIENCE_STATES,
     DEMO_TABS,
@@ -112,7 +112,7 @@ import {
     isDemoTab,
     loadGuestDemoSession,
     normalizeDemoTab
-} from './guest-demo.js?v=629';
+} from './guest-demo.js?v=630';
 import {
     getKstAccountDay,
     getKstDateKey,
@@ -120,8 +120,8 @@ import {
     resolveActivationMilestone,
     trackProductEvent,
     isInFirstRecordPeriod
-} from './product-events.js?v=629';
-import { addCalendarDays, calculateActivityStreak, countActiveDays, getActiveDateSet } from './activity-days.js?v=629';
+} from './product-events.js?v=630';
+import { addCalendarDays, calculateActivityStreak, countActiveDays, getActiveDateSet } from './activity-days.js?v=630';
 import {
     DIET_PROGRAM_FASTING_PRESET,
     DIET_PROGRAM_METHOD_IDS,
@@ -143,7 +143,7 @@ import {
     normalizeDietProgramEnvelope,
     resolveEatingWindow,
     normalizeDietProgramPreferences
-} from './diet-program.js?v=629';
+} from './diet-program.js?v=630';
 import {
     DEFAULT_MEDITATION_METHOD_ID,
     MEDITATION_COMMON_NOTE,
@@ -155,34 +155,34 @@ import {
     getMeditationPhaseUiState,
     listMeditationMethods,
     normalizeMeditationLog
-} from './meditation-guide.js?v=629';
-import { calculateMetabolicScore, renderMetabolicScoreCard } from './metabolic-score.js?v=629';
-import { parseBodyCompositionCsv } from './body-composition-csv.js?v=629';
-import { buildBloodTestTrend, renderBloodTestTrendHtml, bloodTestDateOf } from './blood-test-trend.js?v=629';
-import { isMeaningfulChange } from './metric-change.js?v=629';
-import { openRecordViewer, storageFileKind, pickFilesForDate, bloodTestSourceUrls } from './record-viewer.js?v=629';
-import { decideWeeklyMissionGate, describeWeeklyMissionGate } from './mission-gate.js?v=629';
-import { decideFeatureAccess, hasHealthProfileData, hasMeasuredScoreData, lockedFeatureList, resolveFeatureUnlockConfig } from './feature-unlock.js?v=629';
-import { parseHealthConnectBodyPayload, describeHealthConnectBody, supportsHealthConnectBody, isOlderThanSavedBody } from './health-connect-body.js?v=629';
-import { buildPlayStoreIntentUrl, maybePromptPlayReview } from './play-review.js?v=629';
-import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=629';
-import { createSharedImportTimeline } from './shared-import-timing.js?v=629';
-import { buildHealthConnectAutoSavePatch, describeHealthConnectAutoSave } from './health-connect-autosave.js?v=629';
-import { resolveHealthHelperCard } from './health-helper-card.js?v=629';
-import { buildHealthSleepCardHtml, buildHealthExerciseCardHtml } from './health-cards.js?v=629';
-import { buildSleepTileModel, buildWorkoutTileModel, drawSleepTile, drawWorkoutTile } from './health-share-tiles.js?v=629';
-import { parseHealthConnectActivity, buildSleepSyncRecord, formatKstClock, supportsHealthConnectActivity, hasHealthConnectSleepCredit, hasHealthConnectExerciseCredit, sanitizeWorkoutDetail } from './health-connect-activity.js?v=629';
-import { DIET_CHECK_KEYS, summarizeDietChecks, bestDietCheckImprovement } from './diet-checks.js?v=629';
-import { DIET_SLOTS, DIET_URL_KEYS } from './diet-slots.js?v=629';
-import { calculateLE8Score, pickBodyWeightForDailyLog, renderLE8ScoreCard, resolveAnalysisSleepHours, resolveDailyActivityMinutes, summarizeWeeklyActivity, WEEKLY_ACTIVITY_TARGET_MINUTES, WEEKLY_ACTIVITY_STRETCH_MINUTES } from './le8-score.js?v=629';
+} from './meditation-guide.js?v=630';
+import { calculateMetabolicScore, renderMetabolicScoreCard } from './metabolic-score.js?v=630';
+import { parseBodyCompositionCsv } from './body-composition-csv.js?v=630';
+import { buildBloodTestTrend, renderBloodTestTrendHtml, bloodTestDateOf } from './blood-test-trend.js?v=630';
+import { isMeaningfulChange } from './metric-change.js?v=630';
+import { openRecordViewer, storageFileKind, pickFilesForDate, bloodTestSourceUrls } from './record-viewer.js?v=630';
+import { decideWeeklyMissionGate, describeWeeklyMissionGate } from './mission-gate.js?v=630';
+import { decideFeatureAccess, hasHealthProfileData, hasMeasuredScoreData, lockedFeatureList, resolveFeatureUnlockConfig } from './feature-unlock.js?v=630';
+import { parseHealthConnectBodyPayload, describeHealthConnectBody, supportsHealthConnectBody, isOlderThanSavedBody } from './health-connect-body.js?v=630';
+import { buildPlayStoreIntentUrl, maybePromptPlayReview } from './play-review.js?v=630';
+import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=630';
+import { createSharedImportTimeline } from './shared-import-timing.js?v=630';
+import { buildHealthConnectAutoSavePatch, describeHealthConnectAutoSave } from './health-connect-autosave.js?v=630';
+import { resolveHealthHelperCard } from './health-helper-card.js?v=630';
+import { buildHealthSleepCardHtml, buildHealthExerciseCardHtml } from './health-cards.js?v=630';
+import { buildSleepTileModel, buildWorkoutTileModel, drawSleepTile, drawWorkoutTile } from './health-share-tiles.js?v=630';
+import { parseHealthConnectActivity, buildSleepSyncRecord, formatKstClock, supportsHealthConnectActivity, hasHealthConnectSleepCredit, hasHealthConnectExerciseCredit, sanitizeWorkoutDetail } from './health-connect-activity.js?v=630';
+import { DIET_CHECK_KEYS, summarizeDietChecks, bestDietCheckImprovement } from './diet-checks.js?v=630';
+import { DIET_SLOTS, DIET_URL_KEYS } from './diet-slots.js?v=630';
+import { calculateLE8Score, pickBodyWeightForDailyLog, renderLE8ScoreCard, resolveAnalysisSleepHours, resolveDailyActivityMinutes, summarizeWeeklyActivity, WEEKLY_ACTIVITY_TARGET_MINUTES, WEEKLY_ACTIVITY_STRETCH_MINUTES } from './le8-score.js?v=630';
 // 기능 옆 ⓘ → 사용법 연재 요약 → 브런치 (2026-10-07). 점수 카드보다 먼저 window.guideHelpButtonHtml 을 준비한다.
-import { initGuideHelp } from './guide-help.js?v=629';
-import { loadRewardMarketSnapshot, getRewardGoalInputs } from './reward-market.js?v=629';
-import { loadGlobalRewards } from './global-rewards.js?v=629';
-import { loadMonthlyCoaching } from './monthly-coaching.js?v=629';
-import { formatBadgedName } from './global-rewards-core.js?v=629';
-import { buildRewardGoalView, describeFirstRecordGoal } from './reward-pace.js?v=629';
-import { isSecondRecordDay, nextMealReminderHour, normalizeReminderPermissionResult, resolveReturnPath, secondRecordReminderHour, shouldOfferSecondRecordReminder } from './first-record-return.js?v=629';
+import { initGuideHelp } from './guide-help.js?v=630';
+import { loadRewardMarketSnapshot, getRewardGoalInputs } from './reward-market.js?v=630';
+import { loadGlobalRewards } from './global-rewards.js?v=630';
+import { loadMonthlyCoaching } from './monthly-coaching.js?v=630';
+import { formatBadgedName } from './global-rewards-core.js?v=630';
+import { buildRewardGoalView, describeFirstRecordGoal } from './reward-pace.js?v=630';
+import { isSecondRecordDay, nextMealReminderHour, normalizeReminderPermissionResult, resolveReturnPath, secondRecordReminderHour, shouldOfferSecondRecordReminder } from './first-record-return.js?v=630';
 import {
     hasSeenRunbickersInvite,
     isRunbickersSpecialInvite,
@@ -194,16 +194,16 @@ import {
     RUNBICKERS_CHAT_URL,
     RUNBICKERS_INVITE_CODE,
     buildMemberInviteUrl
-} from './partner-cover.js?v=629';
+} from './partner-cover.js?v=630';
 import {
     SOCIAL_CHALLENGE_ACTIVITY_LOOKBACK_DAYS,
     buildSocialChallengeLookbackDateStrings,
     summarizeSocialChallengeReadinessLogs
-} from './social-challenge-readiness.js?v=629';
+} from './social-challenge-readiness.js?v=630';
 import {
     getPreviousMonthIdFromKstDateString,
     shouldAttemptMonthlyMvpRewardFromKstDateString
-} from './monthly-mvp-reward.js?v=629';
+} from './monthly-mvp-reward.js?v=630';
 initGuideHelp();
 // 전역 노출 함수 선언 (Hoisting 활용)
 window.loadDataForSelectedDate = loadDataForSelectedDate;
@@ -8632,7 +8632,7 @@ async function changeDisplayName() {
 
 // -------------------------------------------------------------------------
 // blockchain-manager는 동적으로 로드 (실패해도 앱 작동)
-const BLOCKCHAIN_MANAGER_MODULE_PATH = './blockchain-manager.js?v=629';
+const BLOCKCHAIN_MANAGER_MODULE_PATH = './blockchain-manager.js?v=630';
 const ENABLE_HEALTH_CONNECT_STEP_IMPORT = true;
 let updateChallengeProgress = async () => { };
 let getConversionRate = () => 100;
@@ -18929,7 +18929,7 @@ async function analyzeBloodTestFiles(files, fileKind) {
             uploadBody = file;
             // 검진기관 PDF 에는 대개 비밀번호가 걸려 있다. 그대로 올리면 AI 가 열지 못한다.
             // 비밀번호는 이 기기에서만 쓰고, 풀어 낸 PDF 만 올린다.
-            const pdfTools = await import('./blood-test-pdf.js?v=629');
+            const pdfTools = await import('./blood-test-pdf.js?v=630');
             if (pdfTools.pdfLooksEncrypted(new Uint8Array(await file.arrayBuffer()))) {
                 const showPdfMessage = (ko, en) => {
                     if (resultContainer) {
