@@ -19,8 +19,8 @@ import {
     HEALTH_CONNECT_SOURCE,
     buildHealthConnectStepData,
     buildPersistableStepData
-} from './health-connect-utils.js?v=628';
-import { buildSleepSyncRecord, sanitizeWorkoutDetail } from './health-connect-activity.js?v=628';
+} from './health-connect-utils.js?v=629';
+import { buildSleepSyncRecord, sanitizeWorkoutDetail } from './health-connect-activity.js?v=629';
 
 const MAX_HEALTH_SESSIONS = 12;
 
