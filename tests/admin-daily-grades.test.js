@@ -124,7 +124,10 @@ describe('the detail panel is wide enough to read', () => {
     it('colours the direction by whether it is good, not by which way it points', () => {
         // 체중은 오르내림에 좋고 나쁨이 없다. better 가 없으면 화살표만 준다.
         const fn = ADMIN.split('function renderTrendSparklines(')[1].split('\n    }\n')[0];
-        expect(fn).toContain("if (!metric.better || !isMeaningfulChange(metric.key, first, latest)) { dirClass = 'flat';");
+        expect(fn).toContain("if (!metric.better || !isMeaningfulChange(metric.key, first, latest, readings)) { dirClass = 'flat';");
+        // 첫 주·마지막 주에 잰 날 수로 흔들림을 잰다 — 한 번씩 잰 주끼리는 더 크게 움직여야 칠한다.
+        expect(fn).toContain("metric.weeklyReadings[knownAt[0].index]");
+        expect(fn).toContain("metric.weeklyReadings[knownAt[knownAt.length - 1].index]");
         expect(fn).toContain("const good = (metric.better === 'up') === rising;");
     });
 

@@ -116,7 +116,7 @@ const {
     // 하위 컬렉션까지 읽어서 562명에게 한 번에 쓸 수 없다.
     recentWeekKeys,
     extractDailyValues,
-    aggregateWeekly,
+    aggregateWeeklyWithReadings,
     summarizeChange,
 } = require("./health-trends");
 const {
@@ -12480,11 +12480,12 @@ async function buildAdminPrescriptionQueue(todayStr) {
         const trendMetrics = METRIC_SPECS
             .filter((spec) => spec.scope === "both")
             .map((spec) => {
-                const weekly = aggregateWeekly(
+                // 잰 날 수도 함께 센다. 적게 잰 분은 더 크게 움직여야 칭찬·경고가 된다(2026-12-01).
+                const { weekly, readings } = aggregateWeeklyWithReadings(
                     daily.map((day) => ({ date: day.date, value: day.values[spec.key] })),
                     weekKeys
                 );
-                const summary = summarizeChange(weekly, spec);
+                const summary = summarizeChange(weekly, spec, { weeklyReadings: readings });
                 const pool = cohortValues ? cohortValues.get(spec.key) : null;
                 return {
                     key: spec.key, label: spec.label, unit: spec.unit, decimals: spec.decimals,

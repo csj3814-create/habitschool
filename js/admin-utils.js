@@ -1031,6 +1031,9 @@ const PRESCRIPTION_GOOD_ENOUGH = {
  * 크기는 날것과 **화면에 적히는 숫자** 둘 다로 재서 둘 다 넘어야 한다(changeMultipleOf).
  * "100에서 119로" 라고 적힌 카드가 기준 20 을 넘었다고 나가면 읽는 사람이 규칙을 믿을 수 없다.
  *
+ * 잰 날이 적으면 더 크게 움직여야 한다(2026-12-01 대표 승인). 4주에 두 번만 잰 혈압은 10 이 아니라 17 쯤.
+ * 서버가 summary.effectiveReadings 로 준 잰 날 수를 그대로 넘겨, 관제탑 표의 개선·악화와 같은 판단을 한다.
+ *
  * 경보(공복혈당 126·혈압 140/90)는 변화가 아니라 잰 값이 기준을 넘은 것이라 이 문턱과 상관없다.
  * 당화혈색소가 당뇨 진단 기준(6.5%) 이상인 채로 오른 경우도 같은 이유로 이 문턱을 거치지 않는다
  * (아래 worsened 처리 참조).
@@ -1097,8 +1100,10 @@ function changeMultipleOf(metric) {
     const recentRaw = toNumber(metric?.summary?.recent);
     const previousRaw = toNumber(metric?.summary?.previous);
     if (recentRaw === null || previousRaw === null) return null;
-    const raw = changeMultiple(metric?.key, previousRaw, recentRaw);
-    const shown = changeMultiple(metric?.key, roundForDisplay(previousRaw, metric), roundForDisplay(recentRaw, metric));
+    // 잰 날 수(서버 summary.effectiveReadings). 없으면(혈액검사처럼 한 번씩 재는 것) 표의 기준만 쓴다.
+    const readings = metric?.summary?.effectiveReadings || undefined;
+    const raw = changeMultiple(metric?.key, previousRaw, recentRaw, readings);
+    const shown = changeMultiple(metric?.key, roundForDisplay(previousRaw, metric), roundForDisplay(recentRaw, metric), readings);
     if (raw === null || shown === null) return null;
     return Math.min(raw, shown);
 }
@@ -1142,8 +1147,8 @@ function isStillGoodEnough(metric) {
  * 그래서 바닥을 올리고 크기 점수 폭을 좁혀, 같은 종류 안에서만 갈리게 했다.
  *
  * 하한선 아래는 아예 만들지 않는다. 보낼 말이 없으면 보내지 않는 게 맞다.
- * 다만 사소한 변화를 거르는 일은 여기가 아니라 앞에서 한다 — 서버의 FLAT_RATIO(2%)
- * 미만은 flat 이라 넘어오지 않고, 그 위로도 수치별 기준을 못 넘으면 isChangeWorthMentioning 이
+ * 다만 사소한 변화를 거르는 일은 여기가 아니라 앞에서 한다 — 서버가 수치별 기준(잰 날 수 포함)에
+ * 못 미친 것을 flat 으로 보내고, 그래도 넘어온 것 중 화면 숫자로 기준을 못 넘으면 isChangeWorthMentioning 이
  * 초안을 만들지 않는다. 이 하한선은 그 뒤에 남는 것들을 위한 것이다.
  */
 const PRESCRIPTION_SCORE_FLOOR = 30;

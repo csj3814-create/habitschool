@@ -2661,7 +2661,19 @@
         const mark = summary.direction === 'improved' ? '↑ 개선'
             : summary.direction === 'worsened' ? '↓ 악화'
             : TREND_DIR_LABEL[summary.direction] || '–';
-        return `<span class="trend-dir ${summary.direction}">${mark}</span>`;
+        // 기준만큼은 움직였는데 잰 날이 적어 '유지' 로 둔 것. 이유를 적지 않으면 140 → 130 이 왜 유지인지 모른다
+        // (잰 날이 적으면 더 크게 움직여야 개선·악화 — 2026-12-01 대표 승인).
+        const fewReadings = summary.fewReadings
+            ? ' <span title="기준만큼 움직였지만 잰 날이 적거나 한 주에 몰려 있어 흔들림일 수 있습니다. 고르게 더 재면 판단합니다." style="color:#F9A825;font-size:10px;">잰 날 적음</span>'
+            : '';
+        return `<span class="trend-dir ${summary.direction}">${mark}</span>${fewReadings}`;
+    }
+
+    /** 이 4주 동안 값이 있던 날 수. 몇 번 재고 나온 평균인지가 숫자 옆에 보인다(2026-12-01). 0 이면 '–' 로 충분하다. */
+    function renderReadingsTag(count, metric) {
+        if (!(Number(count) > 0)) return '';
+        const unit = metric?.scope === 'member' ? '회' : '일';   // 검사·체성분은 '번', 날마다 적는 것은 '날'
+        return ` <span title="이 4주 동안 값이 있던 ${unit === '회' ? '횟수' : '날'}" style="color:#999;font-size:10px;">${Number(count)}${unit}</span>`;
     }
 
     /** 경보 기준을 넘긴 값. 기준은 서버의 METRIC_SPECS 한 곳에 있다. */
@@ -2700,8 +2712,8 @@
             const counts = metric.counts || {};
             return `<tr>
                 <td><strong>${escapeHtml(metric.label)}</strong>${metric.unit ? `<span style="color:#aaa;font-size:11px;"> ${escapeHtml(metric.unit)}</span>` : ''}</td>
-                <td>${renderRecentValueCell(summary, metric)}</td>
-                <td>${formatTrendValue(summary.previous, metric)}</td>
+                <td>${renderRecentValueCell(summary, metric)}${renderReadingsTag(summary.readings?.recent, metric)}</td>
+                <td>${formatTrendValue(summary.previous, metric)}${renderReadingsTag(summary.readings?.previous, metric)}</td>
                 <td>${formatTrendDelta(summary, metric)}</td>
                 <td>${renderTrendDirectionCell(summary)}</td>
                 ${showPercentile ? `<td>${renderPercentileCell(metric)}</td>` : ''}
@@ -2811,9 +2823,16 @@
         const W = 120, H = 26;
         host.innerHTML = metrics.map((metric) => {
             const weekly = metric.weekly || [];
-            const known = weekly.filter((value) => value !== null && Number.isFinite(Number(value))).map(Number);
+            const knownAt = weekly
+                .map((value, index) => ({ value, index }))
+                .filter((point) => point.value !== null && Number.isFinite(Number(point.value)));
+            const known = knownAt.map((point) => Number(point.value));
             const latest = known.length ? known[known.length - 1] : null;
             const first = known.length ? known[0] : null;
+            // 첫 주와 마지막 주에 잰 날 수. 한 번씩 잰 주끼리는 더 크게 움직여야 칠한다(2026-12-01).
+            const readings = Array.isArray(metric.weeklyReadings) && knownAt.length
+                ? { previous: metric.weeklyReadings[knownAt[0].index], recent: metric.weeklyReadings[knownAt[knownAt.length - 1].index] }
+                : undefined;
             const decimals = Number.isFinite(metric.decimals) ? metric.decimals : 1;
 
             let dirClass = 'flat';
@@ -2823,7 +2842,7 @@
                 // better 가 없는 지표(체중·BMI)는 방향에 좋고 나쁨이 없다. 화살표만 준다.
                 // 수치별 기준(js/metric-change.js)만큼 움직이지 않았으면 색을 칠하지 않는다 —
                 // 옆 표는 '유지' 인데 여기만 빨갛게 칠해지던 자리다(2026-12-01).
-                if (!metric.better || !isMeaningfulChange(metric.key, first, latest)) { dirClass = 'flat'; dirText = rising ? '↑' : '↓'; }
+                if (!metric.better || !isMeaningfulChange(metric.key, first, latest, readings)) { dirClass = 'flat'; dirText = rising ? '↑' : '↓'; }
                 else {
                     const good = (metric.better === 'up') === rising;
                     dirClass = good ? 'up' : 'down';

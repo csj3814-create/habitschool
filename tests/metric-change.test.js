@@ -113,7 +113,9 @@ describe('다른 화면도 같은 기준으로 칠한다', () => {
     const ADMIN = readRepoFile('admin.html');
 
     it('4주 결과지의 체중·혈당·혈압 차이', () => {
-        expect(APP).toContain("const diffTone = (key, first, last, diff) => (!diff || !isMeaningfulChange(key, first, last)) ? '' : diff < 0 ? 'good' : 'warn';");
+        // 첫 측정 한 번과 마지막 측정 한 번을 견주므로 한 번씩 잰 흔들림으로 잰다(혈압 수축기 24 쯤).
+        expect(APP).toContain("const ONE_READING_EACH = { previous: 1, recent: 1 };");
+        expect(APP).toContain("const diffTone = (key, first, last, diff) => (!diff || !isMeaningfulChange(key, first, last, ONE_READING_EACH)) ? '' : diff < 0 ? 'good' : 'warn';");
         for (const key of ['weight', 'glucose', 'bpSystolic']) expect(APP).toContain(`diffTone('${key}',`);
         expect(APP).not.toContain("wDiff < 0 ? 'good'");
     });

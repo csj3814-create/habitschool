@@ -19,6 +19,16 @@
  *   rel  — 값이 높을수록 흔들림도 커지는 수치의 비율 몫. { up, down } 이면 오를 때와 내릴 때가 다르다
  *          (중성지방은 로그정규라 오를 때 더 많이 움직여야 한다).
  *   quietAtOrAbove — 두 값이 모두 이 값 이상이면 움직여도 말하지 않는다(eGFR 90 이상은 정상 범위).
+ *   readingSd / readingCv — 집에서 날마다 재는 수치의 **한 번 잰 값의 흔들림**(같은 단위의 SD, 또는 값에 대한
+ *          비율). 잰 날 수(counts)를 함께 주면 그만큼 기준이 올라간다(아래 readingNoise).
+ *
+ * 잰 날이 적으면 더 크게 움직여야 말한다(2026-12-01 대표 승인 "그렇게 해줘").
+ *   혈압 10/5 는 4주에 6번(이완기 11번)쯤 잰 평균끼리일 때의 기준이다. 4주에 두 번만 잰 평균은 그 자체로
+ *   수축기 17, 이완기 11 쯤 흔들린다. 그래서 아예 말하지 않는 대신 기준을
+ *   max(위 기준, 1.96 × 한 번의 흔들림 × √(1/n직전 + 1/n최근)) 로 올린다. 150 → 125 처럼 크게 움직이면 두 번만
+ *   재도 말한다. 경보(126·140/90)는 잰 값 하나로 판단하므로 이 계산과 상관없다.
+ *   공복혈당 20 은 처음부터 한 번 잰 값끼리의 기준(가정용 혈당계 날마다 SD 7.5 × 2.77)이라 올리지 않는다.
+ *   체중·혈액검사·체성분도 기준이 이미 한 번 잰 값끼리의 흔들림이다.
  *
  * 이 파일은 관제탑·회원 앱이 함께 쓴다. functions/metric-change.js 가 같은 표를 따로 들고 있다
  * (functions 는 js/ 를 읽지 못한다). 두 표가 같은지는 tests/metric-change.test.js 가 본다.
@@ -41,8 +51,9 @@ export const METRIC_MIN_CHANGE = Object.freeze({
     creatinine: Object.freeze({ abs: 0.2, rel: 0.15 }),        // mg/dL
     uricAcid: Object.freeze({ abs: 1.5, rel: 0.25 }),          // mg/dL
     // ── 혈압 (대표 결정 2026-09-15) ──
-    bpSystolic: Object.freeze({ abs: 10 }),                    // mmHg
-    bpDiastolic: Object.freeze({ abs: 5 }),                    // mmHg
+    // 한 번 잰 가정혈압의 날마다 SD: 수축기 약 8.5, 이완기 5.6~6.0 (Stergiou 2002, Guimarães-Neto 2025)
+    bpSystolic: Object.freeze({ abs: 10, readingSd: 8.5 }),    // mmHg. 4주에 6번 넘게 재면 10, 두 번이면 17, 한 번끼리 24
+    bpDiastolic: Object.freeze({ abs: 5, readingSd: 5.8 }),    // mmHg. 11번 넘게 재면 5, 두 번이면 11, 한 번끼리 16
     // ── 몸 ──
     weight: Object.freeze({ abs: 1.5 }),                       // kg
     bmi: Object.freeze({ abs: 0.5 }),                          // kg/m²
@@ -52,8 +63,10 @@ export const METRIC_MIN_CHANGE = Object.freeze({
     muscle: Object.freeze({ abs: 1.5 }),                       // kg (골격근량)
     visceral: Object.freeze({ abs: 2 }),                       // 내장지방 레벨
     // ── 생활 기록 ──
-    steps: Object.freeze({ abs: 1000, rel: 0.2 }),             // 보/일. 5,000보 넘으면 20% (8,000 → 1,600)
-    sleepHours: Object.freeze({ abs: 0.75 }),                  // 시간/밤
+    // 하루 걸음수의 날마다 흔들림 CV 약 30~35% (Demeyer 2016, Brady 2023) — 낮은 쪽을 쓴다.
+    steps: Object.freeze({ abs: 1000, rel: 0.2, readingCv: 0.3 }), // 보/일. 5,000보 넘으면 20%. 14일이면 22%, 7일이면 31%
+    // 밤마다 수면 시간의 개인 내 SD 61~86분 (Messman 2022) — 튀는 밤에 덜 흔들리는 61분(약 1시간)을 쓴다.
+    sleepHours: Object.freeze({ abs: 0.75, readingSd: 1 }),    // 시간/밤. 14밤이면 45분, 7밤이면 63분
     dietGrade: Object.freeze({ abs: 10 }),                     // 점(0~100, 끼니 등급 평균)
     dietChecks: Object.freeze({ abs: 0.5 }),                   // 개(0~5, 끼니당 통과한 식단 체크 수)
     exerciseMinutes: Object.freeze({ abs: 60, rel: 0.4 }),     // 분/주
@@ -80,15 +93,44 @@ export function metricChangeRule(key) {
     return METRIC_MIN_CHANGE[KEY_ALIASES[key] || key] || null;
 }
 
-/** 이 수치가 previous 에서 recent 쪽으로 움직일 때 넘어야 할 크기. 기준이 없으면 null. */
-export function requiredChange(key, previous, recent) {
+/** 95% 양쪽 — 흔들림 계산에 곱하는 수. */
+const Z95 = 1.96;
+
+function positiveCount(value) {
+    const number = toFiniteNumber(value);
+    return number !== null && number > 0 ? number : null;
+}
+
+/**
+ * 잰 날 수만큼 평균이 흔들리는 크기 — 이보다 작은 변화는 흔들림일 수 있다.
+ * counts = { previous: 직전 쪽 잰 날 수, recent: 최근 쪽 잰 날 수 }. 주 평균의 평균이면 유효 횟수를 준다.
+ * 잰 날 수를 모르거나(혈액검사처럼 한 번씩 재는 것) 이 수치에 흔들림 값이 없으면 0 이다.
+ */
+export function readingNoise(key, previous, counts) {
+    const rule = metricChangeRule(key);
+    if (!rule || !counts) return 0;
+    const prev = toFiniteNumber(previous);
+    const spread = rule.readingSd !== undefined ? rule.readingSd
+        : (rule.readingCv !== undefined && prev !== null ? rule.readingCv * Math.abs(prev) : null);
+    if (!(spread > 0)) return 0;
+    const before = positiveCount(counts.previous);
+    const after = positiveCount(counts.recent);
+    if (before === null || after === null) return 0;
+    return Z95 * spread * Math.sqrt(1 / before + 1 / after);
+}
+
+/**
+ * 이 수치가 previous 에서 recent 쪽으로 움직일 때 넘어야 할 크기. 기준이 없으면 null.
+ * counts(잰 날 수)를 주면 적게 잰 만큼 기준이 올라간다(readingNoise).
+ */
+export function requiredChange(key, previous, recent, counts) {
     const rule = metricChangeRule(key);
     const prev = toFiniteNumber(previous);
     if (!rule || prev === null) return null;
     const next = toFiniteNumber(recent);
     let rel = rule.rel || 0;
     if (rel && typeof rel === 'object') rel = (next !== null && next > prev) ? rel.up : rel.down;
-    return Math.max(rule.abs, rel * Math.abs(prev));
+    return Math.max(rule.abs, rel * Math.abs(prev), readingNoise(key, prev, counts));
 }
 
 /**
@@ -96,29 +138,34 @@ export function requiredChange(key, previous, recent) {
  * 지표를 가로질러 "누가 더 크게 움직였나" 를 견줄 때도 이 값을 쓴다 — 걸음수 2,000보와
  * 공복혈당 20 은 단위로는 견줄 수 없지만, 둘 다 '기준의 두 배' 면 같은 크기다.
  */
-export function changeMultiple(key, previous, recent) {
+export function changeMultiple(key, previous, recent, counts) {
     const prev = toFiniteNumber(previous);
     const next = toFiniteNumber(recent);
     const rule = metricChangeRule(key);
     if (!rule || prev === null || next === null) return null;
     if (rule.quietAtOrAbove !== undefined && prev >= rule.quietAtOrAbove && next >= rule.quietAtOrAbove) return 0;
-    const required = requiredChange(key, prev, next);
+    const required = requiredChange(key, prev, next, counts);
     if (!(required > 0)) return null;
     return Math.abs(next - prev) / required;
 }
 
 /** 말할 만큼 움직였나. 1e-9 는 부동소수 오차 몫이다(당화혈색소 7.7 → 8.2 의 차가 0.4999999999999991 이다). */
-export function isMeaningfulChange(key, previous, recent) {
-    const multiple = changeMultiple(key, previous, recent);
+export function isMeaningfulChange(key, previous, recent, counts) {
+    const multiple = changeMultiple(key, previous, recent, counts);
     return multiple !== null && multiple >= 1 - 1e-9;
+}
+
+/** 표의 기준은 넘었는데 잰 날이 적어서 말하지 않는 변화인가. 관제탑이 '유지' 옆에 이유를 적는 데 쓴다. */
+export function isHeldByFewReadings(key, previous, recent, counts) {
+    return isMeaningfulChange(key, previous, recent) && !isMeaningfulChange(key, previous, recent, counts);
 }
 
 /**
  * 좋아졌으면 1, 나빠졌으면 -1, 말할 만큼 움직이지 않았거나 좋고 나쁨이 없으면 0.
  * better: 높을수록 좋으면 1 또는 'up', 낮을수록 좋으면 -1 또는 'down', 없으면 0·null.
  */
-export function judgeChange(key, previous, recent, better) {
+export function judgeChange(key, previous, recent, better, counts) {
     const direction = better === 'up' ? 1 : better === 'down' ? -1 : Math.sign(Number(better) || 0);
-    if (!direction || !isMeaningfulChange(key, previous, recent)) return 0;
+    if (!direction || !isMeaningfulChange(key, previous, recent, counts)) return 0;
     return Math.sign(Number(recent) - Number(previous)) * direction;
 }

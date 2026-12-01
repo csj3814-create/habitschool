@@ -12,7 +12,7 @@
  */
 
 const { isActiveLog } = require("./activity-days");
-const { metricChangeRule, isMeaningfulChange } = require("./metric-change");
+const { metricChangeRule, isMeaningfulChange, isHeldByFewReadings } = require("./metric-change");
 
 /** 식단 등급 배점. js/le8-score.js 의 DIET_GRADE_POINTS 와 같은 값이어야 한다. */
 const DIET_GRADE_POINTS = Object.freeze({ A: 100, B: 80, C: 50, D: 25, F: 0 });
@@ -137,10 +137,10 @@ function extractDailyValues(log, { heightCm = null } = {}) {
 }
 
 /**
- * 날짜별 값 목록 → 주차 키에 맞춘 주간 평균.
- * 기록이 없는 주는 null 로 남긴다. 0 으로 채우면 그 주에 급격히 나빠진 것처럼 보인다.
+ * 날짜별 값 목록 → 주차 키에 맞춘 주간 평균과, 주마다 잰 날 수.
+ * 기록이 없는 주는 null(잰 날 0)로 남긴다. 0 으로 채우면 그 주에 급격히 나빠진 것처럼 보인다.
  */
-function aggregateWeekly(samples, weekKeys) {
+function aggregateWeeklyWithReadings(samples, weekKeys) {
     const buckets = new Map(weekKeys.map((key) => [key, []]));
     for (const sample of samples || []) {
         const key = weekKeyOf(sample && sample.date);
@@ -149,11 +149,33 @@ function aggregateWeekly(samples, weekKeys) {
         if (value === null) continue;
         buckets.get(key).push(value);
     }
-    return weekKeys.map((key) => {
+    const weekly = weekKeys.map((key) => {
         const values = buckets.get(key) || [];
         if (values.length === 0) return null;
         return values.reduce((sum, value) => sum + value, 0) / values.length;
     });
+    const readings = weekKeys.map((key) => (buckets.get(key) || []).length);
+    return { weekly, readings };
+}
+
+/** 날짜별 값 목록 → 주차 키에 맞춘 주간 평균. */
+function aggregateWeekly(samples, weekKeys) {
+    return aggregateWeeklyWithReadings(samples, weekKeys).weekly;
+}
+
+/**
+ * 한 창에서 잰 날 수 — 화면에 적는 실제 횟수(total)와, 흔들림을 잴 때 쓰는 유효 횟수(effective).
+ *
+ * 창 평균은 '주 평균의 평균' 이다. 한 주에 일곱 번, 다른 주에 한 번 쟀으면 여덟 번을 고르게 잰 평균보다
+ * 한 번 잰 주의 몫만큼 더 흔들린다. 그 흔들림과 같은 크기가 되는 횟수가 W² / Σ(1/n주) 다
+ * (주마다 같은 횟수면 실제 횟수와 같다). 소수 둘째 자리까지만 남겨 서버와 관제탑이 같은 값으로 잰다.
+ */
+function readingsOfWindow(readings, start, end) {
+    const perWeek = (readings || []).slice(Math.max(0, start), end).filter((count) => count > 0);
+    const total = perWeek.reduce((sum, count) => sum + count, 0);
+    if (perWeek.length === 0) return { total: 0, effective: null };
+    const inverse = perWeek.reduce((sum, count) => sum + 1 / count, 0);
+    return { total, effective: Math.round((perWeek.length * perWeek.length / inverse) * 100) / 100 };
 }
 
 function meanOfWindow(series, start, end) {
@@ -177,8 +199,15 @@ function bmiBandOf(bmi) {
  *
  * 표본이 모자라면 unknown 이다. 없는 것을 개선이라고 부르면 그 표는 아무 말도 안 하는
  * 것보다 나쁘다 — 읽는 사람이 믿어 버리기 때문이다.
+ *
+ * weeklyReadings(주마다 잰 날 수)를 주면 잰 날이 적은 만큼 더 크게 움직여야 개선·악화가 된다
+ * (2026-12-01 대표 승인 "그렇게 해줘" — js/metric-change.js 머리말). 그때 summary 에
+ *   readings          { previous, recent } 창마다 실제로 잰 날 수 — 관제탑 표가 적는다
+ *   effectiveReadings { previous, recent } 흔들림을 잴 때 쓴 유효 횟수 — 처방 카드가 같은 값으로 다시 잰다
+ *   fewReadings       표의 기준은 넘었지만 잰 날이 적어 '유지' 로 둔 것
+ * 이 붙는다.
  */
-function summarizeChange(series, spec, { averageOfMembers = false } = {}) {
+function summarizeChange(series, spec, { averageOfMembers = false, weeklyReadings = null } = {}) {
     const length = series.length;
     const recent = meanOfWindow(series, length - COMPARE_WINDOW_WEEKS, length);
     const previous = meanOfWindow(series, length - COMPARE_WINDOW_WEEKS * 2, length - COMPARE_WINDOW_WEEKS);
@@ -191,6 +220,17 @@ function summarizeChange(series, spec, { averageOfMembers = false } = {}) {
         delta: (recent !== null && previous !== null) ? recent - previous : null,
         direction: "unknown",
     };
+
+    let counts;
+    if (Array.isArray(weeklyReadings) && weeklyReadings.length === length) {
+        const recentWindow = readingsOfWindow(weeklyReadings, length - COMPARE_WINDOW_WEEKS, length);
+        const previousWindow = readingsOfWindow(weeklyReadings, length - COMPARE_WINDOW_WEEKS * 2, length - COMPARE_WINDOW_WEEKS);
+        summary.readings = { previous: previousWindow.total, recent: recentWindow.total };
+        if (recent !== null && previous !== null) {
+            counts = { previous: previousWindow.effective, recent: recentWindow.effective };
+            summary.effectiveReadings = counts;
+        }
+    }
 
     if (summary.delta === null) return summary;
 
@@ -210,11 +250,13 @@ function summarizeChange(series, spec, { averageOfMembers = false } = {}) {
     // 여러 분의 평균(코호트 표)에는 한 사람을 다시 잴 때의 흔들림 기준을 걸지 않는다. 평균은 훨씬 덜
     // 흔들려서, 걸면 코호트 공복혈당이 112 → 100 으로 내려가도 '유지' 가 된다(2026-12-01 검토).
     // 회원별 개선·악화 인원은 한 사람씩 세므로 수치별 기준을 쓴다.
-    const moved = (!averageOfMembers && metricChangeRule(spec.key))
-        ? isMeaningfulChange(spec.key, previous, recent)
+    const perMember = !averageOfMembers && metricChangeRule(spec.key);
+    const moved = perMember
+        ? isMeaningfulChange(spec.key, previous, recent, counts)
         : Math.abs(summary.delta) / scale >= FLAT_RATIO;
     if (!moved) {
         summary.direction = "flat";
+        if (perMember && counts && isHeldByFewReadings(spec.key, previous, recent, counts)) summary.fewReadings = true;
     } else if (spec.better === "down") {
         summary.direction = summary.delta < 0 ? "improved" : "worsened";
     } else {
@@ -301,11 +343,13 @@ function buildMemberTrends({ logs = [], profile = {}, bloodTests = [], inbodyHis
         else if (blood[spec.key]) samples = blood[spec.key];
         else samples = daily.map((day) => ({ date: day.date, value: day.values[spec.key] }));
 
-        const weekly = aggregateWeekly(samples, weekKeys);
+        const { weekly, readings } = aggregateWeeklyWithReadings(samples, weekKeys);
         return {
             ...spec,
             weekly,
-            summary: summarizeChange(weekly, spec),
+            // 주마다 잰 날 수. 작은 그래프가 첫 주·마지막 주를 견줄 때 이 횟수로 흔들림을 잰다.
+            weeklyReadings: readings,
+            summary: summarizeChange(weekly, spec, { weeklyReadings: readings }),
             // 언제 잰 값인지. 프로필의 숫자 옆에 붙으면 오래된 값이 스스로 오래됐다고 말한다.
             latest: latestSample(samples),
             // 몇 주나 기록했는지. "–" 가 고장인지 미기록인지를 이 숫자가 가른다.
@@ -350,26 +394,28 @@ function buildCohortTrends({ logsByUid = {}, profiles = {}, todayStr, minActiveD
     }
 
     const metrics = specs.map((spec) => {
-        const perMember = members.map((member) => aggregateWeekly(
+        const perMember = members.map((member) => aggregateWeeklyWithReadings(
             member.daily.map((day) => ({ date: day.date, value: day.values[spec.key] })),
             weekKeys
         ));
 
         const weekly = weekKeys.map((_, index) => {
-            const values = perMember.map((series) => series[index]).filter((value) => value !== null);
+            const values = perMember.map((series) => series.weekly[index]).filter((value) => value !== null);
             if (values.length === 0) return null;
             return values.reduce((sum, value) => sum + value, 0) / values.length;
         });
 
+        // 개선·악화 인원은 한 사람씩 센다 — 그 사람이 잰 날 수로(회원 상세 표와 같은 판단).
+        const memberSummaries = perMember.map((series) => summarizeChange(series.weekly, spec, { weeklyReadings: series.readings }));
         const counts = { improved: 0, worsened: 0, flat: 0, neutral: 0, unknown: 0 };
-        for (const series of perMember) {
-            const direction = summarizeChange(series, spec).direction;
+        for (const memberSummary of memberSummaries) {
+            const direction = memberSummary.direction;
             counts[direction] = (counts[direction] || 0) + 1;
         }
 
         // 회원별 '최근 4주 평균' 분포. 개인 화면이 이 안에서 자기 위치를 찾는다.
-        const recentValues = perMember
-            .map((series) => summarizeChange(series, spec).recent)
+        const recentValues = memberSummaries
+            .map((memberSummary) => memberSummary.recent)
             .filter((value) => value !== null);
 
         return {
@@ -405,6 +451,8 @@ module.exports = {
     recentWeekKeys,
     extractDailyValues,
     aggregateWeekly,
+    aggregateWeeklyWithReadings,
+    readingsOfWindow,
     summarizeChange,
     bmiBandOf,
     countActiveDays,

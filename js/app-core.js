@@ -21854,7 +21854,10 @@ window.generate30DayReport = async function () {
                 <div class="report-section-title">${t('report.health.title')}</div>`;
             // 좋아짐(초록)·나빠짐(주황)은 수치별 기준(js/metric-change.js)만큼 움직였을 때만 칠한다.
             // 체중 0.1kg·혈당 1 에도 색을 칠하던 자리다(2026-12-01 대표 결정). 숫자는 그대로 보인다.
-            const diffTone = (key, first, last, diff) => (!diff || !isMeaningfulChange(key, first, last)) ? '' : diff < 0 ? 'good' : 'warn';
+            // 여기는 첫 측정 한 번과 마지막 측정 한 번을 견준다. 한 번씩 잰 혈압은 그 자체로 흔들려서
+            // 수축기 24 쯤은 움직여야 칠한다(잰 날이 적으면 더 크게 — 2026-12-01 대표 승인).
+            const ONE_READING_EACH = { previous: 1, recent: 1 };
+            const diffTone = (key, first, last, diff) => (!diff || !isMeaningfulChange(key, first, last, ONE_READING_EACH)) ? '' : diff < 0 ? 'good' : 'warn';
             if (weights.length >= 2) {
                 const wFirst = weights[0].v, wLast = weights[weights.length - 1].v;
                 const wDiff = (wLast - wFirst).toFixed(1);
