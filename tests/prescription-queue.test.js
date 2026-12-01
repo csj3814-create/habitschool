@@ -74,7 +74,7 @@ describe('the slimmed-down log still produces every kind of draft', () => {
             name: '루미나', logs, todayStr: TODAY,
             trendMetrics: [{
                 key: 'dietGrade', label: '식단 등급', unit: '점', decimals: 0,
-                summary: { recent: 95, previous: 80, delta: 15, direction: 'improved' },
+                summary: { recent: 95, previous: 75, delta: 20, direction: 'improved' },
             }],
         });
         expect(drafts.find((d) => d.key.includes('improved'))).toBeTruthy();

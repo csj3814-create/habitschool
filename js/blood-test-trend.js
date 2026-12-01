@@ -7,6 +7,8 @@
  * 가장 최근 검사를 왼쪽에 둔다. 휴대폰에서는 옆으로 밀지 않아도 최신 값이 먼저 보인다.
  */
 
+import { isMeaningfulChange } from './metric-change.js?v=628';
+
 // better: 낮을수록 좋으면 -1, 높을수록 좋으면 1, 어느 쪽이라고 말할 수 없으면 0.
 export const BLOOD_TREND_METRICS = Object.freeze([
     { key: 'glucose', ko: '공복혈당', en: 'Fasting glucose', better: -1 },
@@ -54,6 +56,8 @@ function metricValue(record, key) {
  * @returns {{ dates: string[], rows: Array<{ key, ko, en, unit, cells: Array<null|{ value, status, diff, judged }> }> }}
  *   dates 와 cells 는 최신이 앞이다. diff 는 그 값이 있는 바로 앞 검사와의 차.
  *   judged 는 좋아졌으면 1, 나빠졌으면 -1, 판단하지 않으면 0.
+ *   같은 사람을 며칠 간격으로 다시 재도 움직이는 만큼(검사 오차 + 몸의 흔들림)은 판단하지 않는다 —
+ *   수치마다 기준이 다르다(js/metric-change.js, 2026-12-01). 화살표와 차이 숫자는 그대로 보인다.
  */
 export function buildBloodTestTrend(records = [], maxTests = BLOOD_TREND_MAX_TESTS) {
     const tests = records
@@ -71,7 +75,8 @@ export function buildBloodTestTrend(records = [], maxTests = BLOOD_TREND_MAX_TES
             if (value === null) return null;
             const older = values.slice(index + 1).find((candidate) => candidate !== null);
             const diff = older === undefined ? null : Math.round((value - older) * 100) / 100;
-            const judged = diff === null || diff === 0 ? 0 : Math.sign(diff) * metric.better;
+            const judged = diff === null || diff === 0 || !isMeaningfulChange(metric.key, older, value)
+                ? 0 : Math.sign(diff) * metric.better;
             const status = String(tests[index].record.metrics?.[metric.key]?.status || '');
             return { value, status, diff, judged };
         });

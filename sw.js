@@ -310,6 +310,7 @@ const STATIC_ASSETS = [
     './js/scroll-lock.js?v=628',
     './js/date-label.js?v=628',
     './js/blood-test-trend.js?v=628',
+    './js/metric-change.js?v=628',
     './js/shared-import-routing.js?v=628',
     './js/shared-import-timing.js?v=628',
     './js/member-time.js?v=628',

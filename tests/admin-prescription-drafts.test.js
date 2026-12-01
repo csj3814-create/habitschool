@@ -73,16 +73,16 @@ describe('a prescription is written from this member, or not written', () => {
             logs: [{ date: TODAY }],
             trendMetrics: [{
                 key: 'dietGrade', label: '식단 등급', unit: '점', decimals: 0, percentile: 79,
-                summary: { recent: 95, previous: 85, delta: 10, direction: 'improved' },
+                summary: { recent: 95, previous: 75, delta: 20, direction: 'improved' },
             }],
             todayStr: TODAY,
         });
         const praise = draftFor(drafts, 'improved');
         expect(praise.tone).toBe('good');
-        expect(praise.message).toContain('85점');
+        expect(praise.message).toContain('75점');
         expect(praise.message).toContain('95점');
         expect(praise.message).toContain('상위 21%');
-        expect(praise.evidence).toContain('85점');
+        expect(praise.evidence).toContain('75점');
     });
 
     it('leaves the ranking out when the cohort position is unknown', () => {
@@ -90,7 +90,7 @@ describe('a prescription is written from this member, or not written', () => {
             logs: [{ date: TODAY }],
             trendMetrics: [{
                 key: 'sleepHours', label: '수면', unit: '시간', decimals: 1,
-                summary: { recent: 7.7, previous: 6.9, delta: 0.8, direction: 'improved' },
+                summary: { recent: 7.7, previous: 6.2, delta: 1.5, direction: 'improved' },
             }],
             todayStr: TODAY,
         });
@@ -299,7 +299,7 @@ describe('the sentences read like a person wrote them', () => {
                 { key: 'steps', label: '걸음수', unit: '보', decimals: 0,
                   summary: { recent: 9549, previous: 7200, delta: 2349, direction: 'improved' } },
                 { key: 'weight', label: '체중', unit: 'kg', decimals: 1,
-                  summary: { recent: 70.5, previous: 69.0, delta: 1.5, direction: 'worsened' } },
+                  summary: { recent: 70.5, previous: 58.5, delta: 12.0, direction: 'worsened' } },
             ],
         });
         const text = drafts.map((d) => d.message).join(String.fromCharCode(10));
@@ -332,15 +332,15 @@ describe('the verb comes from the metric, not from a template', () => {
 
     it('gives each metric the verb that actually fits it', () => {
         expect(praiseFor('steps', '걸음수', '보', 7200, 9549)).toContain('늘려오셨습니다');
-        expect(praiseFor('sleepHours', '수면', '시간', 6.9, 7.7)).toContain('늘리셨습니다');
+        expect(praiseFor('sleepHours', '수면', '시간', 6.2, 7.7)).toContain('늘리셨습니다');
         expect(praiseFor('glucose', '공복혈당', 'mg/dL', 141, 105)).toContain('내리셨습니다');
-        expect(praiseFor('bodyFat', '체지방', 'kg', 28.0, 25.5)).toContain('줄이셨습니다');
-        expect(praiseFor('dietGrade', '식단 등급', '점', 85, 95)).toContain('올리셨습니다');
+        expect(praiseFor('bodyFat', '체지방', 'kg', 28.0, 22.0)).toContain('줄이셨습니다');
+        expect(praiseFor('dietGrade', '식단 등급', '점', 75, 95)).toContain('올리셨습니다');
     });
 
     it('never says a number "stepped up"', () => {
         // 한 틀로 찍어 내던 흔적. 어느 지표에서도 다시 나오면 안 된다.
-        for (const [key, previous, recent] of [['steps', 4000, 7000], ['sleepHours', 6, 7.5], ['glucose', 20, 10],
+        for (const [key, previous, recent] of [['steps', 4000, 7000], ['sleepHours', 6, 7.5], ['glucose', 40, 10],
             ['bodyFat', 20, 10], ['dietGrade', 10, 20], ['muscle', 10, 20]]) {
             expect(praiseFor(key, '지표', '', previous, recent), key).not.toContain('올라섰습니다');
         }
@@ -369,7 +369,7 @@ describe('the verb comes from the metric, not from a template', () => {
             key: 'sleepHours', label: '수면', unit: '시간', decimals: 1, percentile: 100,
             summary: { recent, previous, delta: recent - previous, direction: 'improved' },
         });
-        expect(sleep(7.7, 8.9).message).not.toContain('상위');
+        expect(sleep(7.0, 8.9).message).not.toContain('상위');
         expect(sleep(8.0, 9.6)).toBeUndefined();
     });
 
@@ -397,7 +397,7 @@ describe('the verb comes from the metric, not from a template', () => {
             todayStr: TODAY,
             trendMetrics: [{
                 key: 'weight', label: '체중', unit: 'kg', decimals: 1,
-                summary: { recent: 70.5, previous: 69.0, delta: 1.5, direction: 'worsened' },
+                summary: { recent: 70.5, previous: 58.5, delta: 12.0, direction: 'worsened' },
             }],
         });
         const message = draftFor(drafts, 'worsened').message;
@@ -433,7 +433,7 @@ describe('the verb comes from the metric, not from a template', () => {
                 { key: 'steps', label: '걸음수', unit: '보', decimals: 0, percentile: 79,
                   summary: { recent: 9549, previous: 7200, delta: 2349, direction: 'improved' } },
                 { key: 'sleepHours', label: '수면', unit: '시간', decimals: 1,
-                  summary: { recent: 6.2, previous: 7.7, delta: -1.5, direction: 'worsened' } },
+                  summary: { recent: 6.2, previous: 7.8, delta: -1.6, direction: 'worsened' } },
             ],
         });
         for (const draft of drafts) {
@@ -464,9 +464,9 @@ describe('it reads like a note from the doctor, not a template', () => {
     it('gives each worsened metric its own small thing to try', () => {
         const lines = [
             one('steps', '걸음수', '보', 9000, 6000, 'worsened'),
-            one('sleepHours', '수면', '시간', 6.9, 5.9, 'worsened'),
-            one('bodyFat', '체지방', 'kg', 25, 28, 'worsened'),
-            one('muscle', '골격근량', 'kg', 30, 27, 'worsened'),
+            one('sleepHours', '수면', '시간', 7.4, 5.9, 'worsened'),
+            one('bodyFat', '체지방', 'kg', 25, 30, 'worsened'),
+            one('muscle', '골격근량', 'kg', 30, 24, 'worsened'),
         ].map(secondLine);
         expect(new Set(lines).size).toBe(lines.length);
         expect(lines[1]).toContain('30분');
@@ -475,8 +475,8 @@ describe('it reads like a note from the doctor, not a template', () => {
     it('says what an improvement means for the body instead of "keep it up"', () => {
         const lines = [
             one('steps', '걸음수', '보', 6000, 9000, 'improved'),
-            one('glucose', '공복혈당', 'mg/dL', 121, 105, 'improved'),
-            one('muscle', '골격근량', 'kg', 27, 30, 'improved'),
+            one('glucose', '공복혈당', 'mg/dL', 132, 105, 'improved'),
+            one('muscle', '골격근량', 'kg', 25, 30, 'improved'),
         ].map(secondLine);
         expect(new Set(lines).size).toBe(lines.length);
     });
@@ -484,7 +484,7 @@ describe('it reads like a note from the doctor, not a template', () => {
     it('leaves out the stock phrases that gave it away', () => {
         const drafts = [
             one('steps', '걸음수', '보', 6000, 9000, 'improved'),
-            one('sleepHours', '수면', '시간', 6.9, 5.9, 'worsened'),
+            one('sleepHours', '수면', '시간', 7.4, 5.9, 'worsened'),
             ...buildAdminPrescriptionDrafts({ logs: [{ date: TODAY }], streak: 150, todayStr: TODAY }),
             ...buildAdminPrescriptionDrafts({ logs: [{ date: TODAY }], streak: 40, todayStr: TODAY }),
         ];

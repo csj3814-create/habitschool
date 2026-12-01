@@ -159,6 +159,7 @@ import {
 import { calculateMetabolicScore, renderMetabolicScoreCard } from './metabolic-score.js?v=628';
 import { parseBodyCompositionCsv } from './body-composition-csv.js?v=628';
 import { buildBloodTestTrend, renderBloodTestTrendHtml, bloodTestDateOf } from './blood-test-trend.js?v=628';
+import { isMeaningfulChange } from './metric-change.js?v=628';
 import { openRecordViewer, storageFileKind, pickFilesForDate, bloodTestSourceUrls } from './record-viewer.js?v=628';
 import { decideWeeklyMissionGate, describeWeeklyMissionGate } from './mission-gate.js?v=628';
 import { decideFeatureAccess, hasHealthProfileData, hasMeasuredScoreData, lockedFeatureList, resolveFeatureUnlockConfig } from './feature-unlock.js?v=628';
@@ -17944,10 +17945,10 @@ window.loadInbodyHistory = async function () {
         };
         // better: 늘면 좋은 값 1, 줄면 좋은 값 -1, 어느 쪽도 아닌 값 0 (체중은 사람마다 다르다)
         const TREND_METRICS = [
-            { label: t('profile.trend.weight'), unit: 'kg', icon: '⚖️', value: (r) => num(r.weight), better: 0 },
-            { label: t('profile.trend.muscle'), unit: 'kg', icon: '💪', value: (r) => num(r.smm), better: 1 },
-            { label: t('profile.trend.fatPct'), unit: '%', icon: '🔥', value: fatPctOf, better: -1 },
-            { label: t('profile.trend.waist'), unit: 'cm', icon: '📏', value: (r) => num(r.waistCm), better: -1 }
+            { key: 'weight', label: t('profile.trend.weight'), unit: 'kg', icon: '⚖️', value: (r) => num(r.weight), better: 0 },
+            { key: 'muscle', label: t('profile.trend.muscle'), unit: 'kg', icon: '💪', value: (r) => num(r.smm), better: 1 },
+            { key: 'bodyFatPct', label: t('profile.trend.fatPct'), unit: '%', icon: '🔥', value: fatPctOf, better: -1 },
+            { key: 'waist', label: t('profile.trend.waist'), unit: 'cm', icon: '📏', value: (r) => num(r.waistCm), better: -1 }
         ];
         // 한 번도 잰 적 없는 값의 열은 감춘다. 빈칸만 있는 열은 자리만 차지한다.
         const shownMetrics = TREND_METRICS.filter((metric) => records.some((r) => metric.value(r) !== null));
@@ -17964,7 +17965,9 @@ window.loadInbodyHistory = async function () {
                 if (before === null || after === null) return;
                 const diff = Math.round((after - before) * 10) / 10;
                 const sign = diff > 0 ? '+' : '';
-                const judged = diff * metric.better;
+                // 기계 오차만큼 움직인 것은 칠하지 않는다 — 골격근량 1.5kg·체지방률 3%p·허리 4cm 부터
+                // 초록·빨강이다(js/metric-change.js, 2026-12-01). 0.1 차이에도 칠하던 자리다.
+                const judged = isMeaningfulChange(metric.key, before, after) ? diff * metric.better : 0;
                 const color = judged > 0 ? '#2E7D32' : judged < 0 ? '#C62828' : '#888';
                 changes.push(`<span style="color:${color}">${metric.icon} ${metric.label} ${sign}${diff.toFixed(1)}${metric.unit}</span>`);
             });
@@ -21849,23 +21852,26 @@ window.generate30DayReport = async function () {
         if (!clinicName && (weights.length >= 2 || glucoses.length >= 2 || bpSys.length >= 2)) {
             html += `<div class="report-section" data-report-section="health">
                 <div class="report-section-title">${t('report.health.title')}</div>`;
+            // 좋아짐(초록)·나빠짐(주황)은 수치별 기준(js/metric-change.js)만큼 움직였을 때만 칠한다.
+            // 체중 0.1kg·혈당 1 에도 색을 칠하던 자리다(2026-12-01 대표 결정). 숫자는 그대로 보인다.
+            const diffTone = (key, first, last, diff) => (!diff || !isMeaningfulChange(key, first, last)) ? '' : diff < 0 ? 'good' : 'warn';
             if (weights.length >= 2) {
                 const wFirst = weights[0].v, wLast = weights[weights.length - 1].v;
                 const wDiff = (wLast - wFirst).toFixed(1);
                 const wSign = wDiff > 0 ? '+' : '';
-                html += `<div class="report-metric-summary">${t('report.health.weight')}: ${wFirst}kg → ${wLast}kg <span class="report-metric-diff ${wDiff < 0 ? 'good' : wDiff > 0 ? 'warn' : ''}">(${wSign}${wDiff}kg)</span></div>`;
+                html += `<div class="report-metric-summary">${t('report.health.weight')}: ${wFirst}kg → ${wLast}kg <span class="report-metric-diff ${diffTone('weight', wFirst, wLast, Number(wDiff))}">(${wSign}${wDiff}kg)</span></div>`;
             }
             if (glucoses.length >= 2) {
                 const gFirst = glucoses[0].v, gLast = glucoses[glucoses.length - 1].v;
                 const gDiff = Math.round(gLast - gFirst);
                 const gSign = gDiff > 0 ? '+' : '';
-                html += `<div class="report-metric-summary">${t('report.health.glucose')}: ${gFirst} → ${gLast}mg/dL <span class="report-metric-diff ${gDiff < 0 ? 'good' : gDiff > 0 ? 'warn' : ''}">(${gSign}${gDiff})</span></div>`;
+                html += `<div class="report-metric-summary">${t('report.health.glucose')}: ${gFirst} → ${gLast}mg/dL <span class="report-metric-diff ${diffTone('glucose', gFirst, gLast, gDiff)}">(${gSign}${gDiff})</span></div>`;
             }
             if (bpSys.length >= 2) {
                 const sFirst = bpSys[0].v, sLast = bpSys[bpSys.length - 1].v;
                 const sDiff = Math.round(sLast - sFirst);
                 const sSign = sDiff > 0 ? '+' : '';
-                html += `<div class="report-metric-summary">${t('report.health.systolic')}: ${sFirst} → ${sLast}mmHg <span class="report-metric-diff ${sDiff < 0 ? 'good' : sDiff > 0 ? 'warn' : ''}">(${sSign}${sDiff})</span></div>`;
+                html += `<div class="report-metric-summary">${t('report.health.systolic')}: ${sFirst} → ${sLast}mmHg <span class="report-metric-diff ${diffTone('bpSystolic', sFirst, sLast, sDiff)}">(${sSign}${sDiff})</span></div>`;
             }
             html += `<canvas id="report-chart-health" class="report-canvas"></canvas></div>`;
         }

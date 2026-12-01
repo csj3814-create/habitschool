@@ -38,6 +38,7 @@ const admin = require("firebase-admin");
 const { getMemberToday } = require("./member-time");
 // 포인트를 받은 날만 기록한 날이다(functions/activity-days.js 한 곳에서 정한다).
 const { isActiveAward } = require("./activity-days");
+const { isMeaningfulChange } = require("./metric-change");
 
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
 
@@ -241,6 +242,8 @@ function summarizeCoachingLogs(logs = [], { todayStr, windowDays = MONTHLY_COACH
         from: start,
         to: todayStr,
         recordedDays: recordedDates.size,
+        // 창 안의 첫 기록 날. 주 합계(운동 분)를 견줄 때 주 중간에 시작한 첫 주를 가려낸다.
+        firstLogDate: inWindow[0]?.date || null,
         weekly,
         dietScoredMeals: scoredMeals,
         dietCheckedMeals: checkedMeals,
@@ -304,15 +307,71 @@ function weekHasAnyRecord(week) {
  *
  * 회원 상세·편지 화면의 stats.weekly 는 4주 그대로 둔다. 이 함수는 프롬프트에만 쓴다.
  */
+/**
+ * 주마다 오르내린 것 가운데 **말해도 되는 변화**만 골라 둔다.
+ *
+ * 2026-12-01 대표 결정: 너무 작은 수치 변화는 칭찬도 경고도 하지 않는다. 수치마다 기준이 다르다
+ * (metric-change.js — 체중 1.5kg, 공복혈당 20, 혈압 10/5, 걸음수 1,000보, 수면 45분, 식단 체크 0.5개,
+ * 운동 주 60분). 숫자만 넘기면 AI 는 체중 0.2kg 이나 걸음수 300보도 "줄었어요" 라고 쓴다.
+ * 그래서 첫 기록 주와 마지막 기록 주를 견줘 기준을 넘은 것만 meaningfulChanges 에 담고,
+ * 프롬프트는 여기 있는 것만 변화로 말하게 한다.
+ */
+const COACHING_CHANGE_FIELDS = Object.freeze([
+    { field: "weightAvg", key: "weight", name: "weight" },
+    { field: "glucoseAvg", key: "glucose", name: "glucose" },
+    { field: "bpAvg", key: "bpSystolic", name: "bpSystolic", pick: (bp) => bpPart(bp, 0) },
+    { field: "bpAvg", key: "bpDiastolic", name: "bpDiastolic", pick: (bp) => bpPart(bp, 1) },
+    { field: "sleepHoursAvg", key: "sleepHours", name: "sleepHours" },
+    { field: "stepsAvg", key: "steps", name: "steps" },
+    { field: "dietScoreAvg", key: "dietChecks", name: "dietScoreAvg" },
+    // 운동 분은 주 합계다. 주 중간에 시작한 분의 첫 주(이틀치 60분)와 다음 주(이레치 210분)를 견주면 매일
+    // 30분 그대로인데 '늘었다' 가 된다(2026-12-01 검토). 그래서 첫 기록 전 날이 낀 주는 빼고 온전한 주끼리
+    // 견준다. 기록한 날로 나눠 환산하면 운동한 날만 적는 분은 '한 번에 몇 분' 이 되어 주 120분 → 240분이
+    // 안 보이고, 없던 숫자(주 420분)가 생긴다. 아무것도 안 적은 주의 0분도 '줄었다' 로 읽지 않는다.
+    { field: "exerciseMinutes", key: "exerciseMinutes", name: "exerciseMinutes", onlyRecordedWeeks: true, wholeWeeksOnly: true },
+]);
+
+function bpPart(bp, index) {
+    const match = String(bp || "").match(/^(\d+)\/(\d+)$/);
+    return match ? Number(match[index + 1]) : null;
+}
+
+function meaningfulCoachingChanges(weekly = [], { firstLogDate = "" } = {}) {
+    const changes = [];
+    for (const spec of COACHING_CHANGE_FIELDS) {
+        const points = weekly
+            .filter((week) => !spec.onlyRecordedWeeks || Number(week.recordedDays) > 0)
+            // 첫 기록 날보다 앞선 날이 낀 주(주 중간에 시작한 첫 주)는 합계가 작게 나와 견줄 수 없다.
+            .filter((week) => !spec.wholeWeeksOnly || !firstLogDate || !week.from || week.from >= firstLogDate)
+            .map((week) => ({ week: week.week, value: spec.pick ? spec.pick(week[spec.field]) : week[spec.field] }))
+            .filter((point) => point.value !== null && point.value !== undefined && Number.isFinite(Number(point.value)));
+        if (points.length < 2) continue;
+        const first = points[0];
+        const last = points[points.length - 1];
+        if (!isMeaningfulChange(spec.key, first.value, last.value)) continue;
+        changes.push({
+            metric: spec.name,
+            fromWeek: first.week,
+            from: Number(first.value),
+            toWeek: last.week,
+            to: Number(last.value),
+            direction: Number(last.value) > Number(first.value) ? "up" : "down",
+        });
+    }
+    return changes;
+}
+
 function coachingPromptData(summary, { joinedDate = "" } = {}) {
     const weekly = Array.isArray(summary?.weekly) ? summary.weekly : [];
     const firstIndex = weekly.findIndex(weekHasAnyRecord);
     const kept = firstIndex > 0 ? weekly.slice(firstIndex) : weekly;
     const from = kept[0]?.from || summary?.from;
+    const keptWeekly = kept.map((week, index) => ({ ...week, week: index + 1 }));
     return {
         ...summary,
         from,
-        weekly: kept.map((week, index) => ({ ...week, week: index + 1 })),
+        weekly: keptWeekly,
+        meaningfulChanges: meaningfulCoachingChanges(keptWeekly, { firstLogDate: summary?.firstLogDate || "" }),
         recordedWeeks: kept.length,
         // 첫 기록 주 안이나 그 뒤에 가입했으면 '입학 후', 아니면 쉬었다 돌아온 분이다.
         joinedRecently: /^\d{4}-\d{2}-\d{2}$/.test(String(joinedDate)) && joinedDate >= String(summary?.from || ""),
@@ -352,6 +411,7 @@ Write a short 4-week coaching letter:
 - nextSteps: exactly 3 changes for the next 4 weeks. title = the change (short), how = one concrete, doable action (when, what, how much). Base them on the weakest areas in the data. Mention specific foods from topFoods if useful.
 - caution: if glucose average ≥ 126, blood pressure average ≥ 140/90, or sleep average < 5 hours, one sentence suggesting they talk to a doctor. Otherwise null.
 - doctorDraft: a 2–3 sentence DRAFT for Dr. Choi (the emergency physician who runs the app) to edit and send himself. Write it in his first-person voice, picking the one thing a doctor would care most about in this data. The member never sees this draft as-is. Quote one real number from the data (e.g. weekly exercise minutes). If you ask for a change, give a concrete target (e.g. "at least 7 hours of sleep"). If any week has 500+ exercise minutes, add a short line about not overloading the knees and joints.
+Small week-to-week wobble is not a change. You may say a number improved, worsened, went up or went down ONLY if it is listed in meaningfulChanges (it lists only changes past a per-metric threshold: weight 1.5kg, glucose 20, blood pressure 10/5, steps 1,000, sleep 45 minutes, meal checks 0.5, exercise 60 minutes a week). For numbers not listed there, do not describe a change or praise/warn about it; at most say it stayed about the same. This applies to headline, summary, wins, nextSteps and doctorDraft.
 Do not diagnose or mention medication. Do not invent records that are not in the data. Plain, kind English.
 ${shortRule}
 Data:
@@ -368,6 +428,7 @@ dietScoreAvg 는 끼니마다 식단 체크 5개 중 통과한 수의 평균입�
 - nextSteps: 다음 4주에 바꿀 것 정확히 3가지. title 은 바꿀 것(짧게), how 는 바로 할 수 있는 행동 하나(언제·무엇을·얼마나). 데이터에서 가장 약한 부분을 고르세요. topFoods 의 음식 이름을 써도 좋습니다.
 - caution: 혈당 평균 126 이상, 혈압 평균 140/90 이상, 수면 평균 5시간 미만 중 하나라도 있으면 병원 상담을 권하는 한 문장. 없으면 null.
 - doctorDraft: 앱을 만든 응급의학과 전문의 최석재(해빛닥터)가 고쳐서 직접 보낼 **초안** 2~3문장. 그의 1인칭 목소리로, 이 데이터에서 의사가 가장 마음 쓸 한 가지를 짚어 주세요. 회원은 이 초안을 그대로 보지 않습니다. 데이터의 실제 숫자를 하나 넣으세요(예: 한 주 운동 분). 바꿀 것을 권할 때는 기준을 숫자로 말하세요(예: "수면은 최소 7시간"). 한 주라도 운동이 500분을 넘으면 무릎·관절에 무리 가지 않게 하라는 한 마디를 넣으세요.
+주마다 조금씩 오르내리는 것은 변화가 아닙니다. 수치가 좋아졌다·나빠졌다·늘었다·줄었다·올랐다·내려갔다고 말해도 되는 것은 meaningfulChanges 에 있는 항목뿐입니다(수치마다 의미 있는 변화의 기준을 넘은 것만 담았습니다: 체중 1.5kg, 공복혈당 20, 혈압 10/5, 걸음수 1,000보, 수면 45분, 식단 체크 0.5개, 운동 주 60분). 거기 없는 수치는 변화를 말하거나 그것으로 칭찬·경고하지 말고, 필요하면 "비슷하게 유지" 로만 쓰세요. headline·summary·wins·nextSteps·doctorDraft 모두 같습니다.
 진단하거나 약 이야기를 하지 마세요. 데이터에 없는 기록을 지어내지 마세요. 쉬운 존댓말로.
 ${shortRule}
 데이터:
@@ -669,6 +730,7 @@ exports._test = {
     MONTHLY_COACHING_WINDOW_DAYS,
     buildCoachingPrompt,
     coachingPromptData,
+    meaningfulCoachingChanges,
     memberJoinedDate,
     MONTHLY_COACHING_INTERVAL_DAYS,
     canBuyCoachingOn,

@@ -35,15 +35,15 @@ const ALL_DRAFTS = () => [
     alertOf({ bpSystolic: 132, bpDiastolic: 97 }, { bpSystolic: 130, bpDiastolic: 96 }),
     ...[
         metric('steps', '걸음수', '보', 0, 7200, 5100, 'worsened'),
-        metric('glucose', '공복혈당', ' mg/dL', 0, 98, 112, 'worsened'),
-        metric('hba1c', '당화혈색소', '%', 1, 5.8, 6.2, 'worsened'),
+        metric('glucose', '공복혈당', ' mg/dL', 0, 98, 118, 'worsened'),
+        metric('hba1c', '당화혈색소', '%', 1, 5.2, 6.3, 'worsened'),
         metric('visceral', '내장지방', '', 0, 8, 10, 'worsened'),
         metric('steps', '걸음수', '보', 0, 7200, 9549, 'improved', 85),
         metric('steps', '걸음수', '보', 0, 3200, 4300, 'improved', 20),
-        metric('nonHdl', 'non-HDL', ' mg/dL', 0, 150, 128, 'improved'),
-        metric('muscle', '골격근량', 'kg', 1, 26, 27.5, 'improved'),
-        metric('bodyFat', '체지방률', '%', 1, 28, 25, 'improved'),
-        metric('visceral', '내장지방', '', 0, 11, 9, 'improved'),
+        metric('nonHdl', 'non-HDL', ' mg/dL', 0, 150, 120, 'improved'),
+        metric('muscle', '골격근량', 'kg', 1, 25, 30, 'improved'),
+        metric('bodyFat', '체지방률', '%', 1, 28, 22, 'improved'),
+        metric('visceral', '내장지방', '', 0, 11, 8, 'improved'),
     ].map(one),
     ...[7, 10, 20, 45, 100, 400].map((streak) =>
         buildAdminPrescriptionDrafts({ logs: [{ date: TODAY }], streak, todayStr: TODAY })[0]),
@@ -93,7 +93,7 @@ describe('기준은 이름과 함께, 맞는 말로', () => {
     });
 
     it('근육은 식사 뒤 혈당을 가장 많이 받아 쓰는 곳이라고, 조건까지 말한다', () => {
-        const note = one(metric('muscle', '골격근량', 'kg', 1, 26, 27.5, 'improved')).message;
+        const note = one(metric('muscle', '골격근량', 'kg', 1, 25, 30, 'improved')).message;
         expect(note).toContain('식사 뒤 혈당을 제일 많이 받아 쓰는 곳');
     });
 });
@@ -124,7 +124,7 @@ describe('검토에서 찾은 자리(2026-11-30)', () => {
         expect(over).not.toContain('잡곡밥');
         // 머리 줄도 본문과 같은 말을 한다.
         expect(overDraft.summary).toContain('병원에 한번 가 보셔야 해요');
-        const under = one(metric('hba1c', '당화혈색소', '%', 1, 5.8, 6.2, 'worsened')).message;
+        const under = one(metric('hba1c', '당화혈색소', '%', 1, 5.2, 6.3, 'worsened')).message;
         expect(under).toContain('잡곡밥');
         expect(under).not.toContain('진료');
     });

@@ -21,8 +21,8 @@ const test = (id, testDate, values) => ({
 describe('blood tests line up side by side', () => {
     const records = [
         test('2026-11-13', '2026-11-01', { glucose: 98, hdl: 58, totalCholesterol: 192 }),
-        test('2026-05-20', '2026-05-10', { glucose: 104, hdl: 52 }),
-        test('2026-11-12', '2025-11-03', { glucose: 101, totalCholesterol: 205 })
+        test('2026-05-20', '2026-05-10', { glucose: 124, hdl: 46 }),
+        test('2026-11-12', '2025-11-03', { glucose: 101, totalCholesterol: 235 })
     ];
     const trend = buildBloodTestTrend(records);
 
@@ -38,15 +38,32 @@ describe('blood tests line up side by side', () => {
 
     it('compares each value with the test before it and says which way is better', () => {
         const glucose = trend.rows.find((row) => row.key === 'glucose').cells;
-        expect(glucose[0]).toMatchObject({ value: 98, diff: -6, judged: 1 });
-        expect(glucose[1]).toMatchObject({ value: 104, diff: 3, judged: -1 });
+        expect(glucose[0]).toMatchObject({ value: 98, diff: -26, judged: 1 });
+        expect(glucose[1]).toMatchObject({ value: 124, diff: 23, judged: -1 });
         expect(glucose[2]).toMatchObject({ value: 101, diff: null, judged: 0 });
         const hdl = trend.rows.find((row) => row.key === 'hdl').cells;
-        expect(hdl[0]).toMatchObject({ value: 58, diff: 6, judged: 1 });
+        expect(hdl[0]).toMatchObject({ value: 58, diff: 12, judged: 1 });
         expect(hdl[2]).toBe(null);
         // 중간 검사에 값이 없으면 그 앞 검사와 견준다.
         const chol = trend.rows.find((row) => row.key === 'totalCholesterol').cells;
-        expect(chol[0]).toMatchObject({ value: 192, diff: -13, judged: 1 });
+        expect(chol[0]).toMatchObject({ value: 192, diff: -43, judged: 1 });
+    });
+
+    it('shows a small change but does not call it better or worse', () => {
+        // 2026-12-01: 같은 사람을 다시 재도 움직이는 만큼은 칠하지 않는다(js/metric-change.js).
+        // 공복혈당 104 → 98(6), HDL 52 → 58(6), 총콜레스테롤 205 → 192(13)는 차이만 보인다.
+        const small = buildBloodTestTrend([
+            test('b', '2026-11-01', { glucose: 98, hdl: 58, totalCholesterol: 192 }),
+            test('a', '2026-05-10', { glucose: 104, hdl: 52, totalCholesterol: 205 }),
+        ]);
+        for (const row of small.rows) {
+            expect(row.cells[0].diff, row.key).not.toBe(0);
+            expect(row.cells[0].judged, row.key).toBe(0);
+        }
+        const html = renderBloodTestTrendHtml(small, { escapeHtml });
+        expect(html).toContain('▼6');
+        expect(html).not.toContain('is-better');
+        expect(html).not.toContain('is-worse');
     });
 
     it('keeps at most six tests so the table stays a table', () => {

@@ -12,6 +12,7 @@
  */
 
 const { isActiveLog } = require("./activity-days");
+const { metricChangeRule, isMeaningfulChange } = require("./metric-change");
 
 /** 식단 등급 배점. js/le8-score.js 의 DIET_GRADE_POINTS 와 같은 값이어야 한다. */
 const DIET_GRADE_POINTS = Object.freeze({ A: 100, B: 80, C: 50, D: 25, F: 0 });
@@ -37,7 +38,13 @@ const COMPARE_WINDOW_WEEKS = 4;
 /** 한 창에 이만큼은 값이 있어야 평균을 말한다. 한 주짜리 평균은 그 주의 기분이다. */
 const MIN_WEEKS_PER_WINDOW = 2;
 
-/** 이보다 작은 변화는 방향이라고 부르지 않는다(직전 평균 대비 비율). */
+/**
+ * 이보다 작은 변화는 방향이라고 부르지 않는다(직전 평균 대비 비율).
+ *
+ * 2026-12-01 부터는 metric-change.js 표에 기준이 있는 지표(지금은 전부)는 그 기준을 쓰고,
+ * 이 비율은 표에 없는 지표에만 남는다. 2% 로는 공복혈당 104 → 101 이 '개선' 이 되어
+ * 관제탑 표에는 개선, 처방 카드에는 아무 말 없음으로 갈렸다.
+ */
 const FLAT_RATIO = 0.02;
 
 /** 꾸준 활동 기준 — 최근 30일 중 며칠 이상 기록했는가. */
@@ -171,7 +178,7 @@ function bmiBandOf(bmi) {
  * 표본이 모자라면 unknown 이다. 없는 것을 개선이라고 부르면 그 표는 아무 말도 안 하는
  * 것보다 나쁘다 — 읽는 사람이 믿어 버리기 때문이다.
  */
-function summarizeChange(series, spec) {
+function summarizeChange(series, spec, { averageOfMembers = false } = {}) {
     const length = series.length;
     const recent = meanOfWindow(series, length - COMPARE_WINDOW_WEEKS, length);
     const previous = meanOfWindow(series, length - COMPARE_WINDOW_WEEKS * 2, length - COMPARE_WINDOW_WEEKS);
@@ -197,8 +204,16 @@ function summarizeChange(series, spec) {
         return summary;
     }
 
+    // 수치마다 '말할 만큼 움직였다' 는 기준이 다르다(metric-change.js, 2026-12-01 대표 결정).
+    // 관제탑 표의 개선·악화, 꾸준 회원 개선·악화 인원, 주간 처방 카드가 모두 이 판단을 따른다.
     const scale = Math.abs(previous) || 1;
-    if (Math.abs(summary.delta) / scale < FLAT_RATIO) {
+    // 여러 분의 평균(코호트 표)에는 한 사람을 다시 잴 때의 흔들림 기준을 걸지 않는다. 평균은 훨씬 덜
+    // 흔들려서, 걸면 코호트 공복혈당이 112 → 100 으로 내려가도 '유지' 가 된다(2026-12-01 검토).
+    // 회원별 개선·악화 인원은 한 사람씩 세므로 수치별 기준을 쓴다.
+    const moved = (!averageOfMembers && metricChangeRule(spec.key))
+        ? isMeaningfulChange(spec.key, previous, recent)
+        : Math.abs(summary.delta) / scale >= FLAT_RATIO;
+    if (!moved) {
         summary.direction = "flat";
     } else if (spec.better === "down") {
         summary.direction = summary.delta < 0 ? "improved" : "worsened";
@@ -360,7 +375,7 @@ function buildCohortTrends({ logsByUid = {}, profiles = {}, todayStr, minActiveD
         return {
             ...spec,
             weekly,
-            summary: summarizeChange(weekly, spec),
+            summary: summarizeChange(weekly, spec, { averageOfMembers: true }),
             counts,
             recentValues,
             weeksWithData: weekly.filter((value) => value !== null).length,

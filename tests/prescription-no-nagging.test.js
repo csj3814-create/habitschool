@@ -28,19 +28,28 @@ describe('nobody is nagged for slipping while still doing well', () => {
         // 관제탑 화면에 실제로 있던 두 줄.
         expect(worsenedDraft('steps', '걸음수', '보', 0, 23816, 21851)).toBeUndefined();
         expect(worsenedDraft('steps', '걸음수', '보', 0, 16152, 14832)).toBeUndefined();
+        // 위 두 줄은 2026-12-01 부터 20% 문턱에도 걸린다. 기준 규칙이 따로 서는지는 20% 넘게 줄어도
+        // 기준 안쪽인 값으로 본다.
+        expect(worsenedDraft('steps', '걸음수', '보', 0, 30000, 23816)).toBeUndefined();
     });
 
     it('leaves a 90-point diet alone', () => {
         expect(worsenedDraft('dietGrade', '식단 등급', '점', 0, 95, 90)).toBeUndefined();
+        expect(worsenedDraft('dietGrade', '식단 등급', '점', 0, 100, 80)).toBeUndefined();   // 20% 지만 80점
+    });
+
+    it('stays quiet inside the line even after a 20% drop', () => {
+        expect(worsenedDraft('sleepHours', '수면', '시간', 1, 9.0, 7.2)).toBeUndefined();
+        expect(worsenedDraft('glucose', '공복혈당', 'mg/dL', 0, 80, 96)).toBeUndefined();
     });
 
     it('still speaks up when the recent value is under the line', () => {
         // 이것이 요청의 나머지 절반이다 — 기준보다 못하면 말해야 한다.
-        expect(worsenedDraft('dietGrade', '식단 등급', '점', 0, 85, 77)).toBeTruthy();
-        expect(worsenedDraft('dietGrade', '식단 등급', '점', 0, 83, 76)).toBeTruthy();
+        expect(worsenedDraft('dietGrade', '식단 등급', '점', 0, 97, 77)).toBeTruthy();
+        expect(worsenedDraft('dietGrade', '식단 등급', '점', 0, 95, 76)).toBeTruthy();
         expect(worsenedDraft('steps', '걸음수', '보', 0, 7000, 5200)).toBeTruthy();
-        expect(worsenedDraft('sleepHours', '수면', '시간', 1, 6.9, 5.8)).toBeTruthy();
-        expect(worsenedDraft('glucose', '공복혈당', 'mg/dL', 0, 101, 115)).toBeTruthy();
+        expect(worsenedDraft('sleepHours', '수면', '시간', 1, 7.3, 5.8)).toBeTruthy();
+        expect(worsenedDraft('glucose', '공복혈당', 'mg/dL', 0, 101, 122)).toBeTruthy();
     });
 
     it('measures walking with the same ruler the activity score uses', () => {
@@ -69,7 +78,7 @@ describe('nobody is nagged for slipping while still doing well', () => {
         for (const key of ['bodyFat', 'muscle', 'visceral']) {
             expect(GOOD_ENOUGH[key], key).toBeUndefined();
         }
-        expect(worsenedDraft('bodyFat', '체지방', 'kg', 1, 22.0, 25.0)).toBeTruthy();
+        expect(worsenedDraft('bodyFat', '체지방', 'kg', 1, 21.0, 25.5)).toBeTruthy();
     });
 
     it('does not touch praise — only the scolding half', () => {
@@ -77,7 +86,7 @@ describe('nobody is nagged for slipping while still doing well', () => {
             name: '루미나', logs: [FULL_DAY], todayStr: TODAY,
             trendMetrics: [{
                 key: 'steps', label: '걸음수', unit: '보', decimals: 0,
-                summary: { recent: 23816, previous: 21851, delta: 1965, direction: 'improved' },
+                summary: { recent: 23816, previous: 19000, delta: 4816, direction: 'improved' },
             }],
         }).find((d) => d.key.includes('improved'));
         expect(praise).toBeTruthy();

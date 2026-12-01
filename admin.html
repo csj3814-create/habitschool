@@ -1111,6 +1111,7 @@
         buildAdminDailySeriesView,
     } from './js/admin-utils.js';
     import { isActiveAward } from './js/activity-days.js';
+    import { isMeaningfulChange } from './js/metric-change.js';
     import { escapeHtml, isPersistedStorageUrl } from './js/security.js';
 
     /**
@@ -2820,7 +2821,9 @@
             if (known.length >= 2 && first !== latest) {
                 const rising = latest > first;
                 // better 가 없는 지표(체중·BMI)는 방향에 좋고 나쁨이 없다. 화살표만 준다.
-                if (!metric.better) { dirClass = 'flat'; dirText = rising ? '↑' : '↓'; }
+                // 수치별 기준(js/metric-change.js)만큼 움직이지 않았으면 색을 칠하지 않는다 —
+                // 옆 표는 '유지' 인데 여기만 빨갛게 칠해지던 자리다(2026-12-01).
+                if (!metric.better || !isMeaningfulChange(metric.key, first, latest)) { dirClass = 'flat'; dirText = rising ? '↑' : '↓'; }
                 else {
                     const good = (metric.better === 'up') === rising;
                     dirClass = good ? 'up' : 'down';

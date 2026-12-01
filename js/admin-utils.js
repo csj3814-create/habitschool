@@ -2,6 +2,7 @@ import { WEEKLY_ACTIVITY_TARGET_MINUTES } from './le8-score.js';
 // 조사는 회원 앱도 쓴다. 두 벌로 두면 갈라지므로 공용 모듈에 둔다.
 export { withJosa } from './korean.js';
 import { withJosa } from './korean.js';
+import { changeMultiple, METRIC_MIN_CHANGE } from './metric-change.js';
 import { DIET_SLOTS } from './diet-slots.js';
 import { dietMealGrade, averageDietGrade } from './diet-checks.js';
 
@@ -772,6 +773,19 @@ function isHba1cOverDiabetesLine(metric) {
     return metric?.key === "hba1c" && toNumber(metric?.summary?.recent) >= HBA1C_DIABETES_LINE;
 }
 
+/**
+ * 당화혈색소가 6.5% 이상인 채로 올랐다. 서버는 0.5%p 아래로 오른 것을 'flat' 으로 넘기지만
+ * (수치별 기준), 진료 권유는 변화 크기가 아니라 기준선의 일이라 그대로 카드가 되어야 한다.
+ */
+function isHba1cRisingOverLine(metric) {
+    if (!isHba1cOverDiabetesLine(metric)) return false;
+    const recent = toNumber(metric?.summary?.recent);
+    const previous = toNumber(metric?.summary?.previous);
+    if (recent === null || previous === null) return false;
+    // 화면에 적히는 숫자로 올라야 한다. 7.0 → 7.05 를 넘기면 "7.0%에서 7.0%로 올랐습니다" 가 나간다.
+    return roundForDisplay(recent, metric) > roundForDisplay(previous, metric);
+}
+
 function worsenedTip(metric) {
     if (isHba1cOverDiabetesLine(metric)) return HBA1C_OVER_LINE_TIP;
     return METRIC_WORSENED_TIPS[metric?.key] || METRIC_WORSENED_TIP_DEFAULT;
@@ -793,11 +807,12 @@ const METRIC_IMPROVED_NOTES = {
     steps: "이만큼 걸으시면 혈당과 혈압에도 도움이 돼요.",
     sleepHours: "이렇게 7시간을 채워 주무시면 다음 날 식욕도 덜 흔들려요.",
     dietGrade: "이렇게 바뀐 식단이 이어지면 몇 달 뒤 피검사 숫자에서도 보일 거예요.",
-    // 공복혈당은 최소 변화폭을 따로 두지 않아 작게 움직여도 이 카드가 나간다. 크기를 장담하지 않는다.
+    // 2026-12-01 부터 20 이상 내려가야 이 카드가 나간다(130 → 108 처럼). 104 → 101 에는 나가지 않는다.
     glucose: "공복혈당은 쉽게 내려가지 않는 숫자인데, 애쓰셨어요.",
     hba1c: "당화혈색소는 석 달 평균이라 더 반가운 숫자예요.",
     nonHdl: "non-HDL은 혈관 벽에 쌓이는 쪽 콜레스테롤이라, 내려간 만큼 혈관 부담이 덜해요.",
-    bpSystolic: "혈압은 이만큼만 내려도 심장·뇌혈관 위험이 같이 줄어요.",
+    // '이만큼만 내려도' 는 작게 내려간 것을 달래는 말이다. 10 넘게 내려간 분께는 맞지 않는다(2026-12-01).
+    bpSystolic: "혈압이 이만큼 내려가면 심장·뇌혈관 위험도 같이 줄어요.",
     bpDiastolic: "아래 혈압이 이만큼 내려왔다는 건 심장이 쉬는 사이에도 혈관 벽이 받는 압력이 줄었다는 뜻이에요.",
     bodyFat: "체중은 근육이 빠져도 줄기 때문에, 저는 체중보다 이 숫자를 더 눈여겨봐요.",
     visceral: "내장지방이 줄면 혈당이나 혈압도 따라 내려가는 경우가 많아서, 그쪽 숫자도 기대하고 있을게요.",
@@ -996,30 +1011,31 @@ const PRESCRIPTION_GOOD_ENOUGH = {
 };
 
 /**
- * "실제로 움직였다" 고 말할 수 있는 최소 변화폭.
+ * "실제로 움직였다" 고 말할 수 있는 최소 변화 — 수치마다 다르다(js/metric-change.js).
  *
  * 2026-09-15 지적: "이완기 혈압, 수축기 혈압 이정도 차이는 임상적으로 별 의미
  * 없는 차이야. 최소 수축기 10 이상, 이완기 5 이상은 차이가 나야 칭찬할 만
  * 하다고 할 수 있겠어."
+ * 2026-11-25: 걸음수 4,103보 → 4,278보(175보, 4%)를 "한 달 새 늘려오셨습니다" 로 보냈다.
+ * 2026-12-01 대표: "조금만 내려가도 또는 올라가도 칭찬이나 경고하지 말고 20% 이상 변화가 있을 때"
+ *   → 같은 날 "일괄적으로 20%로 하니까 검사마다 수치마다 기준이 다르다는 문제가 있네. 각 수치별로
+ *   칭찬, 경고의 기준을 다르게 정해야 할 것 같다."
  *
- * 그때까지 문턱은 health-trends.js 의 FLAT_RATIO(2%) **상대값** 하나뿐이었다.
- * 수축기 108 의 2% 는 2.2mmHg 라 3mmHg 움직인 것이 '개선' 으로 올라왔고,
- * 이완기 75 의 2% 는 1.5mmHg 라 4mmHg 도 통과했다. 혈압처럼 재는 자체에
- * 흔들림이 있는 값은 비율이 아니라 절대 변화폭으로 봐야 한다.
+ * 그래서 처방 카드도 회원 화면과 같은 표를 쓴다. 공복혈당 20(약 133 넘으면 15%), 당화혈색소 0.5%p,
+ * 혈압 10/5, 걸음수 1,000보(5,000보 넘으면 20%), 수면 45분 …. 일괄 20% 로는 당화혈색소·혈압이
+ * 한 달 새 20% 를 넘을 일이 없어 칭찬이 아예 나갈 수 없었다.
  *
  * 칭찬만이 아니라 악화 쪽에도 똑같이 건다. 3mmHg 올랐다고 "나빠졌습니다" 라고
  * 하는 것도 같은 정도로 근거가 없다.
+ *
+ * 크기는 날것과 **화면에 적히는 숫자** 둘 다로 재서 둘 다 넘어야 한다(changeMultipleOf).
+ * "100에서 119로" 라고 적힌 카드가 기준 20 을 넘었다고 나가면 읽는 사람이 규칙을 믿을 수 없다.
+ *
+ * 경보(공복혈당 126·혈압 140/90)는 변화가 아니라 잰 값이 기준을 넘은 것이라 이 문턱과 상관없다.
+ * 당화혈색소가 당뇨 진단 기준(6.5%) 이상인 채로 오른 경우도 같은 이유로 이 문턱을 거치지 않는다
+ * (아래 worsened 처리 참조).
  */
-//
-// 2026-11-25: 걸음수 4,103보 → 4,278보(175보, 4%)를 "한 달 새 늘려오셨습니다" 로 보냈다.
-// 날마다 수천 보씩 흔들리는 값이라 175보는 움직인 게 아니다. 하루 500보(식사 뒤 5분 남짓)와
-// 수면 30분을 말할 만한 최소로 둔다.
-const PRESCRIPTION_MIN_ABSOLUTE_CHANGE = {
-    bpSystolic: 10,
-    bpDiastolic: 5,
-    steps: 500,
-    sleepHours: 0.5,
-};
+const PRESCRIPTION_MIN_CHANGE = METRIC_MIN_CHANGE;
 
 /**
  * 회원 순위를 문장에 넣는 선. **위쪽일 때만** 말한다.
@@ -1063,14 +1079,38 @@ function daysSinceFirstRecord(logs, todayStr) {
     );
 }
 
-/** 변화폭이 말할 만한가. 정한 값이 없는 지표는 FLAT_RATIO 가 이미 걸러 준다. */
+/** 화면에 적히는 자릿수로 반올림한 값. formatMetricValue 와 같은 규칙. */
+function roundForDisplay(number, metric = {}) {
+    const decimals = Number.isFinite(metric.decimals) ? metric.decimals : 1;
+    return decimals === 0 ? Math.round(number) : Number(number.toFixed(decimals));
+}
+
+/**
+ * 기준의 몇 배만큼 움직였나(1 이상이면 말할 만하다). **날것과 화면 숫자 중 작은 쪽**을 돌려준다.
+ * 값이 없거나 기준이 없는 지표면 null.
+ *
+ * 화면 숫자만 보면 반올림 때문에 날것으로는 기준에 못 미친 변화가 넘은 것처럼 적힌다(내장지방
+ * 5.4 → 7.3 은 1.9 인데 "5에서 7"). 날것만 보면 그 반대가 생긴다. 둘 다 넘어야 카드가 되므로,
+ * 나가는 카드는 늘 적힌 숫자로도 기준 이상이다.
+ */
+function changeMultipleOf(metric) {
+    const recentRaw = toNumber(metric?.summary?.recent);
+    const previousRaw = toNumber(metric?.summary?.previous);
+    if (recentRaw === null || previousRaw === null) return null;
+    const raw = changeMultiple(metric?.key, previousRaw, recentRaw);
+    const shown = changeMultiple(metric?.key, roundForDisplay(previousRaw, metric), roundForDisplay(recentRaw, metric));
+    if (raw === null || shown === null) return null;
+    return Math.min(raw, shown);
+}
+
+/**
+ * 변화폭이 말할 만한가 — 그 수치의 기준(js/metric-change.js) 이상.
+ * 기준이 없는 지표(표에 없는 키)는 말하지 않는다. 모르면서 칭찬하는 것보다 조용한 편이 낫다.
+ * 1e-9 는 부동소수 오차 몫이다. 당화혈색소 7.7 → 8.2 의 차는 0.4999999999999991 이다.
+ */
 function isChangeWorthMentioning(metric) {
-    const minimum = PRESCRIPTION_MIN_ABSOLUTE_CHANGE[metric?.key];
-    if (minimum === undefined) return true;
-    const recent = toNumber(metric?.summary?.recent);
-    const previous = toNumber(metric?.summary?.previous);
-    if (recent === null || previous === null) return false;
-    return Math.abs(recent - previous) >= minimum;
+    const multiple = changeMultipleOf(metric);
+    return multiple !== null && multiple >= 1 - 1e-9;
 }
 
 /** 최근 값이 기준 안쪽인가. 기준이 없는 지표는 판단하지 않는다(false). */
@@ -1094,25 +1134,50 @@ function isStillGoodEnough(metric) {
  * 건너뛰는 역전은 일어나지 않는다 — 걸음수가 아무리 늘어도 혈당 경보를 밀어내지
  * 못한다.
  *
+ * 종류별 자리(2026-12-01 다시 맞춤):
+ *   경보 75~100 · 나빠짐 64~74 · 좋아짐 55~61 · 빈자리 ~54 · 꾸준함 25~45
+ * 칭찬·경고는 이제 수치별 기준을 넘은 것만 나온다. 예전 점수(나빠짐 55+0~20, 좋아짐 35+0~20)를
+ * 기준~기준의 세 배에 맞춰 다시 펴면 좋아짐이 빈자리·꾸준함 아래로, 나빠짐이 좋아짐과 겹치는 자리로
+ * 내려간다 — 한 회원에게 한 장만 보이는 대기열에서는 그게 곧 경고가 칭찬 뒤에 숨는 일이다.
+ * 그래서 바닥을 올리고 크기 점수 폭을 좁혀, 같은 종류 안에서만 갈리게 했다.
+ *
  * 하한선 아래는 아예 만들지 않는다. 보낼 말이 없으면 보내지 않는 게 맞다.
- * 다만 사소한 변화를 거르는 일은 여기가 아니라 서버가 먼저 한다 —
- * health-trends.js 의 FLAT_RATIO(2%) 미만은 improved/worsened 가 아니라 flat 이라
- * 초안 자체가 만들어지지 않는다. 이 하한선은 그 뒤에 남는 것들을 위한 것이다.
+ * 다만 사소한 변화를 거르는 일은 여기가 아니라 앞에서 한다 — 서버의 FLAT_RATIO(2%)
+ * 미만은 flat 이라 넘어오지 않고, 그 위로도 수치별 기준을 못 넘으면 isChangeWorthMentioning 이
+ * 초안을 만들지 않는다. 이 하한선은 그 뒤에 남는 것들을 위한 것이다.
  */
 const PRESCRIPTION_SCORE_FLOOR = 30;
+const PRESCRIPTION_WORSENED_BASE = 64;   // + 0~10 → 64~74, 경보(75~) 아래
+const PRESCRIPTION_IMPROVED_BASE = 55;   // + 0~4 + 순위 2 → 55~61, 나빠짐(64~) 아래·빈자리(~54) 위
 
 /**
- * 4주 사이 상대 변화율을 0~20점으로. 20% 넘게 움직였으면 만점.
+ * 변화 크기를 0~20점으로. 기준만큼 움직이면 0점, 기준의 세 배 넘게 움직였으면 만점.
  *
- * 절대값이 아니라 비율로 재는 이유: 걸음수 2,000보와 수면 0.5시간은 절대값으로
- * 견줄 수 없다. 자기 자신 대비 얼마나 움직였는지가 지표를 가로질러 비교된다.
+ * 단위가 아니라 '기준의 몇 배' 로 재는 이유: 걸음수 2,000보와 수면 0.5시간은 단위로는
+ * 견줄 수 없다. 그 수치에서 말할 만한 변화의 몇 배인지가 지표를 가로질러 비교된다.
  */
-function changeMagnitudeScore(summary) {
-    const recent = toNumber(summary?.recent);
-    const previous = toNumber(summary?.previous);
-    if (recent === null || previous === null || previous === 0) return 0;
-    const ratio = Math.abs((recent - previous) / previous) * 100;
-    return Math.min(20, Math.round(ratio));
+/** 직전·최근 값이 둘 다 있어야 "…에서 …로" 문장을 쓸 수 있다. */
+function hasBothValues(metric) {
+    return !!formatMetricValue(metric?.summary?.recent, metric) && !!formatMetricValue(metric?.summary?.previous, metric);
+}
+
+/**
+ * 더 크게 움직인 지표가 앞으로 — '기준의 몇 배' 로 견준다. 같으면 지표 순서(서버가 준 순서)를
+ * 지킨다(안정 정렬).
+ */
+function byLargerChange(a, b) {
+    const ra = changeMultipleOf(a) ?? 0;
+    const rb = changeMultipleOf(b) ?? 0;
+    if (ra === rb) return 0;
+    return rb > ra ? 1 : -1;
+}
+
+// 두 장을 고르는 정렬(byLargerChange)과 같은 값(changeMultipleOf)으로 잰다. 따로 재면 정렬에서
+// 앞섰던 카드가 점수에서는 뒤로 가고, 셋째 지표가 끼면 점수 높은 카드가 잘리는 일이 생긴다(2026-12-01 재검토).
+function changeMagnitudeScore(metric) {
+    const multiple = changeMultipleOf(metric);
+    if (multiple === null) return 0;
+    return Math.max(0, Math.min(20, Math.round((multiple - 1) * 10)));
 }
 
 /**
@@ -1282,24 +1347,33 @@ export function buildAdminPrescriptionDrafts({
         });
     }
 
-    // ── 2. 나빠진 지표 — 서버가 방향을 정해 준 것만
+    // ── 2. 나빠진 지표 — 서버가 방향을 정해 준 것 중 말할 만한 것만
+    //
+    // 두 개로 자르기 **전에** 거른다. 자르고 나서 거르면 기준을 못 넘는 작은 변화가 지표 순서대로
+    // 두 칸을 먼저 차지해, 뒤에 있는 40% 변화나 당화혈색소 진료 권유가 조용히 빠진다(2026-12-01 검토).
     const worsened = (Array.isArray(trendMetrics) ? trendMetrics : [])
-        .filter((metric) => metric?.summary?.direction === "worsened");
+        .filter((metric) => (metric?.summary?.direction === "worsened" || isHba1cRisingOverLine(metric)) && hasBothValues(metric))
+        // 기준 안쪽이면 줄었어도 연락할 일이 아니다. 2만보 걷는 분께
+        // "걸음수가 줄었습니다" 는 잔소리다.
+        .filter((metric) => !isStillGoodEnough(metric))
+        // 재는 자체의 흔들림만큼 움직인 것은 움직인 것이 아니다. 수치별 기준을 못 넘으면 경고하지 않는다.
+        // 당화혈색소가 당뇨 진단 기준(6.5%) 이상인 채로 오른 것만은 예외다. 6.3 → 6.6 은 0.3%p 지만
+        // 진료를 권할 자리라, 공복혈당 126·혈압 140/90 경보처럼 기준선으로 본다.
+        .filter((metric) => isHba1cOverDiabetesLine(metric) || isChangeWorthMentioning(metric))
+        .sort((a, b) => Number(isHba1cOverDiabetesLine(b)) - Number(isHba1cOverDiabetesLine(a)) || byLargerChange(a, b));
     for (const metric of worsened.slice(0, 2)) {
         const recent = formatMetricValue(metric.summary.recent, metric);
         const previous = formatMetricValue(metric.summary.previous, metric);
-        if (!recent || !previous) continue;
-        // 기준 안쪽이면 줄었어도 연락할 일이 아니다. 2만보 걷는 분께
-        // "걸음수가 줄었습니다" 는 잔소리다.
-        if (isStillGoodEnough(metric)) continue;
-        // 재는 자체의 흔들림만큼 움직인 것은 움직인 것이 아니다.
-        if (!isChangeWorthMentioning(metric)) continue;
         drafts.push({
             key: `worsened-${metric.key}`,
             tone: "warn",
             label: `📉 ${metric.label} 되돌리기`,
             evidence: `${metric.label} 직전 4주 ${previous} → 최근 4주 ${recent}`,
-            score: 55 + changeMagnitudeScore(metric.summary),
+            // 진료 권유(당화혈색소 6.5% 이상)는 변화 크기와 상관없이 나빠짐 맨 위에 둔다. 대기열은
+            // 회원마다 한 장만 보이므로, 걸음수가 크게 줄었다는 카드 뒤에 숨으면 안 된다.
+            score: isHba1cOverDiabetesLine(metric)
+                ? PRESCRIPTION_WORSENED_BASE + 10
+                : PRESCRIPTION_WORSENED_BASE + Math.round(changeMagnitudeScore(metric) / 2),
             // '이번 주 한 가지만' 은 명사로 끊겨 메모처럼 읽혔다. 근력·수면·혈압 팁은 두 갈래라
             // '하나만' 도 맞지 않는다. '이것부터' 처럼 가리키는 말은 접힌 카드에서 낚시 제목이 된다.
             summary: `${metric.label} ${previous} → ${recent}, `
@@ -1309,17 +1383,19 @@ export function buildAdminPrescriptionDrafts({
         });
     }
 
-    // ── 3. 좋아진 지표 — 칭찬도 숫자로 한다
+    // ── 3. 좋아진 지표 — 칭찬도 숫자로 한다. 나빠진 지표처럼 거른 뒤에 두 개로 자른다.
     const improved = (Array.isArray(trendMetrics) ? trendMetrics : [])
-        .filter((metric) => metric?.summary?.direction === "improved");
+        .filter((metric) => metric?.summary?.direction === "improved" && hasBothValues(metric))
+        // 3mmHg 내려간 것을 "잘 내리셨습니다" 라고 하면 칭찬이 아니라 빈말이 된다. 수치별 기준 이상만 칭찬한다.
+        .filter((metric) => isChangeWorthMentioning(metric))
+        .filter((metric) => {
+            const ceiling = PRESCRIPTION_IMPROVED_CEILING[metric.key];
+            return ceiling === undefined || toNumber(metric.summary.recent) <= ceiling;
+        })
+        .sort(byLargerChange);
     for (const metric of improved.slice(0, 2)) {
         const recent = formatMetricValue(metric.summary.recent, metric);
         const previous = formatMetricValue(metric.summary.previous, metric);
-        if (!recent || !previous) continue;
-        // 3mmHg 내려간 것을 "잘 내리셨습니다" 라고 하면 칭찬이 아니라 빈말이 된다.
-        if (!isChangeWorthMentioning(metric)) continue;
-        const ceiling = PRESCRIPTION_IMPROVED_CEILING[metric.key];
-        if (ceiling !== undefined && toNumber(metric.summary.recent) > ceiling) continue;
         const percentile = toNumber(metric.percentile);
         const top = topRankPercent(metric);
         const rank = top !== null ? ` 회원분들 중에서도 상위 ${top}%예요.` : "";
@@ -1332,9 +1408,9 @@ export function buildAdminPrescriptionDrafts({
             tone: "good",
             label: `📈 ${metric.label} 칭찬`,
             evidence: `${metric.label} 직전 4주 ${previous} → 최근 4주 ${recent}${percentile !== null ? ` · 상위 ${Math.max(1, 100 - Math.round(percentile))}%` : ""}`,
-            // 나빠진 것보다는 덜 급하지만, 크게 좋아진 것은 작게 나빠진 것보다 할 말이 많다.
-            score: 35 + changeMagnitudeScore(metric.summary)
-                + (percentile !== null && percentile >= 75 ? 5 : 0),
+            // 나빠진 것보다는 덜 급하다. 순위가 위쪽이면 조금 더 얹는다.
+            score: PRESCRIPTION_IMPROVED_BASE + Math.round(changeMagnitudeScore(metric) / 5)
+                + (percentile !== null && percentile >= 75 ? 2 : 0),
             summary: `${metric.label} ${previous} → ${recent}, 잘하셨어요`,
             message: `한 달 새 ${withJosa(metric.label, "을를")} ${previous}에서 ${recent}까지 ${metricVerb(metric, "improved")}.${rank}\n`
                 + note,
@@ -1430,7 +1506,7 @@ export function buildAdminPrescriptionDrafts({
 export const ADMIN_PRESCRIPTION_ALERT_THRESHOLDS = PRESCRIPTION_ALERT_THRESHOLDS;
 export const ADMIN_PRESCRIPTION_ALERT_MIN_REPEATS_ALONE = PRESCRIPTION_ALERT_MIN_REPEATS_ALONE;
 export const ADMIN_PRESCRIPTION_GOOD_ENOUGH = PRESCRIPTION_GOOD_ENOUGH;
-export const ADMIN_PRESCRIPTION_MIN_ABSOLUTE_CHANGE = PRESCRIPTION_MIN_ABSOLUTE_CHANGE;
+export const ADMIN_PRESCRIPTION_MIN_CHANGE = PRESCRIPTION_MIN_CHANGE;
 export const ADMIN_PRESCRIPTION_GAP_MIN_HISTORY_DAYS = PRESCRIPTION_GAP_MIN_HISTORY_DAYS;
 export const ADMIN_PRESCRIPTION_GAP_MIN_STRONG_DAYS = PRESCRIPTION_GAP_MIN_STRONG_DAYS;
 export const ADMIN_PRESCRIPTION_GAP_MAX_TARGET_DAYS = PRESCRIPTION_GAP_MAX_TARGET_DAYS;

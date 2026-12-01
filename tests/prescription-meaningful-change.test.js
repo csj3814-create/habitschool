@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     buildAdminPrescriptionDrafts,
-    ADMIN_PRESCRIPTION_MIN_ABSOLUTE_CHANGE as MIN_CHANGE,
+    ADMIN_PRESCRIPTION_MIN_CHANGE as MIN_CHANGE,
 } from '../js/admin-utils.js';
 import { FLAT_RATIO } from '../functions/health-trends.js';
 
@@ -33,8 +33,9 @@ describe('blood pressure has to move enough to be worth a word', () => {
     });
 
     it('holds systolic at 10 and diastolic at 5', () => {
-        expect(MIN_CHANGE.bpSystolic).toBe(10);
-        expect(MIN_CHANGE.bpDiastolic).toBe(5);
+        // 수치별 기준표(js/metric-change.js)에도 대표 결정 그대로 들어 있다.
+        expect(MIN_CHANGE.bpSystolic).toEqual({ abs: 10 });
+        expect(MIN_CHANGE.bpDiastolic).toEqual({ abs: 5 });
         expect(bpDraft('bpSystolic', '수축기혈압', 140, 131)).toBeUndefined();
         expect(bpDraft('bpSystolic', '수축기혈압', 140, 130)).toBeTruthy();
         expect(bpDraft('bpDiastolic', '이완기혈압', 90, 86)).toBeUndefined();
@@ -56,13 +57,13 @@ describe('blood pressure has to move enough to be worth a word', () => {
         }
     });
 
-    it('leaves the metrics it was not asked about to the relative test', () => {
-        // 혈당·당화혈색소도 같은 질문이 있지만 임상 기준은 정해 주신 것만 쓴다.
-        // (걸음수 500보·수면 30분은 2026-11-25 「4,103보 → 4,278보 칭찬」 뒤에 더했다.)
-        expect(MIN_CHANGE.steps).toBe(500);
-        expect(MIN_CHANGE.sleepHours).toBe(0.5);
-        for (const key of ['glucose', 'hba1c', 'dietGrade', 'nonHdl']) {
-            expect(MIN_CHANGE[key], key).toBeUndefined();
+    it('gives every metric on the card its own floor', () => {
+        // 2026-12-01: 일괄 20% 대신 수치마다 기준을 둔다(prescription-per-metric-threshold.test.js).
+        // 걸음수 500보·수면 30분(2026-11-25)은 날마다의 흔들림을 따져 1,000보·45분으로 올렸다.
+        expect(MIN_CHANGE.steps).toEqual({ abs: 1000, rel: 0.2 });
+        expect(MIN_CHANGE.sleepHours).toEqual({ abs: 0.75 });
+        for (const key of ['glucose', 'hba1c', 'dietGrade', 'nonHdl', 'bodyFat', 'muscle', 'visceral', 'weight', 'bmi']) {
+            expect(MIN_CHANGE[key]?.abs, key).toBeGreaterThan(0);
         }
     });
 

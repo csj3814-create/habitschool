@@ -91,23 +91,38 @@ describe('주간 집계', () => {
 });
 
 describe('방향', () => {
-    // 앞 4주 100, 뒤 4주 90 → 10 내려갔다.
-    const falling = [null, null, null, null, null, 100, 100, 100, 100, 90, 90, 90, 90];
-    const rising = [null, null, null, null, null, 90, 90, 90, 90, 100, 100, 100, 100];
+    // 앞 4주 a, 뒤 4주 b.
+    const series = (a, b) => [null, null, null, null, null, a, a, a, a, b, b, b, b];
 
     it('내려가면 좋은 지표는 내려갈 때 개선', () => {
-        expect(summarizeChange(falling, spec('glucose')).direction).toBe('improved');
-        expect(summarizeChange(rising, spec('glucose')).direction).toBe('worsened');
+        expect(summarizeChange(series(120, 100), spec('glucose')).direction).toBe('improved');
+        expect(summarizeChange(series(100, 120), spec('glucose')).direction).toBe('worsened');
     });
 
     it('올라가면 좋은 지표는 반대', () => {
-        expect(summarizeChange(rising, spec('steps')).direction).toBe('improved');
-        expect(summarizeChange(falling, spec('steps')).direction).toBe('worsened');
+        expect(summarizeChange(series(4000, 5200), spec('steps')).direction).toBe('improved');
+        expect(summarizeChange(series(5200, 4000), spec('steps')).direction).toBe('worsened');
     });
 
     it('거의 안 바뀌었으면 방향이라고 부르지 않는다', () => {
-        const barely = [null, null, null, null, null, 100, 100, 100, 100, 100.5, 100.5, 100.5, 100.5];
-        expect(summarizeChange(barely, spec('glucose')).direction).toBe('flat');
+        expect(summarizeChange(series(100, 100.5), spec('glucose')).direction).toBe('flat');
+    });
+
+    it('여러 분의 평균(코호트)에는 한 사람 기준을 걸지 않는다', () => {
+        // 코호트 공복혈당 평균 112 → 100 은 한 사람 기준(20)에는 못 미쳐도 평균으로는 분명한 변화다.
+        expect(summarizeChange(series(112, 100), spec('glucose'), { averageOfMembers: true }).direction).toBe('improved');
+        expect(summarizeChange(series(112, 100), spec('glucose')).direction).toBe('flat');
+    });
+
+    it('수치마다 다른 기준을 쓴다 — 2% 가 아니다(2026-12-01)', () => {
+        // 공복혈당은 20, 걸음수는 1,000보(5,000보 넘으면 20%), 혈압은 10/5 (js·functions metric-change).
+        expect(summarizeChange(series(104, 101), spec('glucose')).direction).toBe('flat');
+        expect(summarizeChange(series(100, 90), spec('glucose')).direction).toBe('flat');
+        expect(summarizeChange(series(5000, 5800), spec('steps')).direction).toBe('flat');
+        expect(summarizeChange(series(8000, 9500), spec('steps')).direction).toBe('flat');   // 8,000보의 20% = 1,600
+        expect(summarizeChange(series(8000, 9600), spec('steps')).direction).toBe('improved');
+        expect(summarizeChange(series(130, 121), spec('bpSystolic')).direction).toBe('flat');
+        expect(summarizeChange(series(130, 120), spec('bpSystolic')).direction).toBe('improved');
     });
 
     it('표본이 모자라면 unknown 이고 값도 내놓지 않는다', () => {
@@ -120,7 +135,7 @@ describe('방향', () => {
 
     it('체중은 방향 대신 구간 이동으로 읽는다', () => {
         // 감량이 언제나 개선인 것은 아니다 — 저체중인 사람에게는 반대다.
-        const result = summarizeChange(falling, spec('weight'));
+        const result = summarizeChange(series(100, 90), spec('weight'));
         expect(result.direction).toBe('neutral');
         expect(result.delta).toBe(-10);
     });
@@ -185,6 +200,25 @@ describe('코호트', () => {
     const daily = (uid, count, value) => Array.from({ length: count }, (_, i) => {
         const date = new Date(Date.UTC(2026, 7, 3) + i * 86400000).toISOString().slice(0, 10);
         return { date, metrics: { glucose: value }, awardedPoints: { dietPoints: 10 } };
+    });
+
+    it('평균 방향은 평균의 기준으로, 사람 수는 한 사람 기준으로 센다(2026-12-01)', () => {
+        // 두 분 모두 앞 4주 공복혈당 112, 뒤 4주 100. 한 사람 기준(20)에는 못 미쳐 두 분 다 '유지' 지만,
+        // 평균 112 → 100 은 평균으로는 분명한 변화라 표의 방향은 '개선' 이다.
+        const steady = () => Array.from({ length: 56 }, (_, i) => {
+            const date = new Date(Date.UTC(2026, 7, 3) + i * 86400000).toISOString().slice(0, 10);
+            return { date, metrics: { glucose: i < 28 ? 112 : 100 }, awardedPoints: { dietPoints: 10 } };
+        });
+        const result = buildCohortTrends({
+            todayStr: '2026-09-27',
+            logsByUid: { a: steady(), b: steady() },
+            profiles: {}
+        });
+        const glucose = result.metrics.find((m) => m.key === 'glucose');
+        expect(result.memberCount).toBe(2);
+        expect(glucose.summary.direction).toBe('improved');
+        expect(glucose.counts.flat).toBe(2);
+        expect(glucose.counts.improved).toBe(0);
     });
 
     it('15일 미만 기록자는 빼고 센다', () => {

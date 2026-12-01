@@ -1,3 +1,5 @@
+const { isMeaningfulChange } = require("./metric-change");
+
 /**
  * 비어 있던 기간을 사람이 읽는 말로. 숫자를 문구에 박아 두면 보내는 시점을 옮길 때
  * 메일이 거짓말을 한다 — 이틀째에 보내면서 "최근 3일간" 이라고 적는 식으로.
@@ -414,6 +416,9 @@ function dayGap(fromDateStr, toDateStr) {
 /**
  * 체중 변화. 오입력(59 → 159 같은)은 그분 체중의 가운데 값에서 15% 넘게 벗어나면 뺀다.
  * 줄어든 경우에만 돌려준다 — 편지는 해낸 것만 말한다.
+ *
+ * 얼마나 줄어야 말하는지는 앱 전체의 체중 기준(metric-change.js, 1.5kg)을 따른다. 2026-12-01 전에는
+ * 1kg 이었다 — 하루 사이에도 그만큼은 오르내려서, 재는 시각만 달라도 '줄었습니다' 가 될 수 있었다.
  */
 function describeWeightLoss(weighIns = []) {
     const rows = weighIns
@@ -428,13 +433,13 @@ function describeWeightLoss(weighIns = []) {
     const [endDate, endKg] = sane[sane.length - 1];
     if (startDate === endDate) return null;
     const lossKg = Math.round((startKg - endKg) * 10) / 10;
-    if (lossKg < 1) return null;
+    if (lossKg <= 0 || !isMeaningfulChange("weight", startKg, endKg)) return null;
     return { startKg, endKg, lossKg, startDate, endDate };
 }
 
 /**
  * 한 분의 daily_logs 로 편지에 쓸 숫자를 만든다. 지어내는 숫자가 없게, 여기서 센 것만 쓴다.
- * highlight 는 하나만: 체중이 1kg 이상 줄었으면 그것, 아니면 가장 긴 연속 기록(3일 이상),
+ * highlight 는 하나만: 체중이 1.5kg 이상 줄었으면 그것, 아니면 가장 긴 연속 기록(3일 이상),
  * 아니면 운동한 날(5일 이상), 아무것도 아니면 null.
  */
 function summarizeWinbackHistory(logs = [], todayStr = "") {

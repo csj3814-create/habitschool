@@ -28,25 +28,25 @@ const scoreOf = (drafts, keyPart) => drafts.find((d) => d.key.includes(keyPart))
 describe('drafts are ranked by how much they actually matter', () => {
     it('ranks a big change above a small one of the same kind', () => {
         const small = buildAdminPrescriptionDrafts({
-            logs: [FULL_DAY], todayStr: TODAY, trendMetrics: [stepsTrend(7200, 7800)],
+            logs: [FULL_DAY], todayStr: TODAY, trendMetrics: [stepsTrend(7200, 8700)],
         });
         const big = buildAdminPrescriptionDrafts({
-            logs: [FULL_DAY], todayStr: TODAY, trendMetrics: [stepsTrend(7200, 10200)],
+            logs: [FULL_DAY], todayStr: TODAY, trendMetrics: [stepsTrend(7200, 12000)],
         });
         expect(scoreOf(big, 'improved')).toBeGreaterThan(scoreOf(small, 'improved'));
     });
 
     it('measures the change against the member, not in raw units', () => {
-        // 걸음수 2,000보와 수면 0.5시간은 절대값으로 견줄 수 없다. 같은 비율로
-        // 움직였으면 같은 크기 점수를 받아야 지표를 가로질러 비교된다.
+        // 걸음수 2,000보와 수면 0.5시간은 절대값으로 견줄 수 없다. 그 수치의 기준(js/metric-change.js)
+        // 몇 배만큼 움직였는지가 같으면 같은 크기 점수를 받아야 지표를 가로질러 비교된다.
         const steps = buildAdminPrescriptionDrafts({
-            logs: [FULL_DAY], todayStr: TODAY, trendMetrics: [stepsTrend(8000, 9600)], // +20%
+            logs: [FULL_DAY], todayStr: TODAY, trendMetrics: [stepsTrend(8000, 11200)], // 3,200보 = 기준 1,600보의 두 배
         });
         const sleep = buildAdminPrescriptionDrafts({
             logs: [FULL_DAY], todayStr: TODAY,
             trendMetrics: [{
                 key: 'sleepHours', label: '수면', unit: '시간', decimals: 1,
-                summary: { recent: 7.2, previous: 6.0, delta: 1.2, direction: 'improved' }, // +20%
+                summary: { recent: 7.5, previous: 6.0, delta: 1.5, direction: 'improved' }, // 1.5시간 = 기준 45분의 두 배
             }],
         });
         expect(scoreOf(steps, 'improved')).toBe(scoreOf(sleep, 'improved'));
@@ -80,9 +80,9 @@ describe('a bigger number never outranks a more urgent kind', () => {
         const drafts = buildAdminPrescriptionDrafts({
             logs: [FULL_DAY], todayStr: TODAY,
             trendMetrics: [
-                stepsTrend(7200, 10800), // +50% 개선
+                stepsTrend(7200, 14400, { percentile: 90 }), // +100%, 순위까지 — 좋아짐의 맨 위
                 { key: 'glucose', label: '공복혈당', unit: 'mg/dL', decimals: 0,
-                  summary: { recent: 118, previous: 110, delta: 8, direction: 'worsened' } }, // +7% 악화
+                  summary: { recent: 132, previous: 110, delta: 22, direction: 'worsened' } }, // +20% 악화
             ],
         });
         expect(scoreOf(drafts, 'worsened')).toBeGreaterThan(scoreOf(drafts, 'improved'));
