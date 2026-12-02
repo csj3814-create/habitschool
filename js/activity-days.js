@@ -39,6 +39,25 @@ export function calculateActivityStreak(logs = [], todayStr = '') {
     return streak;
 }
 
+/**
+ * 기록한 날이 하루도 빠짐없이 이어진 가장 긴 구간의 길이(4주 결과지 '최대 연속').
+ *
+ * 날짜가 이어지는지를 본다. 예전 결과지는 기록 문서를 차례로 셌을 뿐이라 문서가 아예 없는 날은
+ * 연속을 끊지 않았다 — 2026-12-01 운영: 결과지가 나오는 140명 중 56명이 부풀려 보였다(실제 5일이 21일).
+ */
+export function longestActivityStreak(logs = []) {
+    const dates = [...getActiveDateSet(logs)].sort();
+    let longest = 0;
+    let run = 0;
+    let previous = '';
+    for (const date of dates) {
+        run = previous && addCalendarDays(previous, 1) === date ? run + 1 : 1;
+        if (run > longest) longest = run;
+        previous = date;
+    }
+    return longest;
+}
+
 export function calculateWeeklyParticipation(logs = [], weekDates = []) {
     const dates = getActiveDateSet(logs);
     const validWeekDates = [...new Set((Array.isArray(weekDates) ? weekDates : [])

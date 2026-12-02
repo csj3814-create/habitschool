@@ -57,6 +57,7 @@ const {
 } = require("./reengagement-email");
 // 저장된 연속 기록은 마지막 기록일의 값이다. 읽는 자리에서 오늘의 값으로 환산한다.
 const { resolveStoredStreak } = require("./streak-freshness");
+const { createActiveDayReader, countActivityStreak } = require("./activity-streak");
 const {
     shouldStartPartnerCover,
     shouldMarkPartnerCoverCompleted,
@@ -5031,7 +5032,11 @@ exports.awardPoints = onDocumentWritten(
                 + settlement.canonical.exercisePoints
                 + settlement.canonical.mindPoints;
             if (canonicalTotal > 0) {
-                const streak = await calculateStreak(userId, logDate);
+                // 그날로 끝나는 연속. 그날은 방금 포인트가 정산됐으니 기록한 날로 확정해 넘긴다.
+                const streak = await countActivityStreak(
+                    createActiveDayReader(db, userId, { alsoActive: [logDate] }),
+                    logDate
+                );
                 if (Number(after.currentStreak || 0) !== streak) {
                     await event.data.after.ref.set({ currentStreak: streak }, { merge: true });
                 }
@@ -5166,29 +5171,6 @@ exports.applyMyShareSettings = onCall(
         return { logs: snap.size, projected, failed };
     }
 );
-
-// 연속 인증 스트릭 계산 (날짜 역순 탐색)
-async function calculateStreak(userId, currentDate) {
-    let streak = 1;
-    const d = new Date(currentDate + "T00:00:00Z");
-    for (let i = 1; i <= 100; i++) {
-        d.setUTCDate(d.getUTCDate() - 1);
-        const prevDateStr = d.toISOString().split("T")[0];
-        const snap = await db.collection("daily_logs")
-            .where("userId", "==", userId)
-            .where("date", "==", prevDateStr)
-            .limit(1)
-            .get();
-        if (snap.empty) break;
-        const prevData = snap.docs[0].data();
-        const prevTotal = (prevData.awardedPoints?.dietPoints || 0) +
-                          (prevData.awardedPoints?.exercisePoints || 0) +
-                          (prevData.awardedPoints?.mindPoints || 0);
-        if (prevTotal <= 0) break;
-        streak++;
-    }
-    return streak;
-}
 
 // 스트릭 달성 시 친구들에게 알림 (3, 7, 14, 30일 마일스톤)
 async function notifyFriendsOnStreak(userId, streak, logDate, userName) {
@@ -5423,43 +5405,33 @@ const MILESTONE_DEFINITIONS = Object.freeze([
 ].map(([id, category, target, reward]) => Object.freeze({ id, category, target, reward })));
 const MILESTONE_DEFINITION_BY_ID = new Map(MILESTONE_DEFINITIONS.map((definition) => [definition.id, definition]));
 
-function getAwardTotal(awarded = {}) {
-    const normalized = normalizeAwardMap(awarded);
-    return normalized.dietPoints + normalized.exercisePoints + normalized.mindPoints;
-}
-
-function calculateCurrentActivityStreak(activeDates, today = getCurrentKstDateString()) {
-    const dates = activeDates instanceof Set ? activeDates : new Set(activeDates || []);
-    let cursor = dates.has(today) ? today : addDaysToKstDateString(today, -1);
-    if (!dates.has(cursor)) return 0;
-    let streak = 0;
-    while (dates.has(cursor) && streak < 400) {
-        streak += 1;
-        cursor = addDaysToKstDateString(cursor, -1);
-    }
-    return streak;
-}
+const MILESTONE_STATS_LOG_LIMIT = 400;
 
 async function getAuthoritativeMilestoneStats(userId, today) {
     const snapshot = await db.collection("daily_logs")
         .where("userId", "==", userId)
         .orderBy("date", "desc")
-        .limit(400)
+        .limit(MILESTONE_STATS_LOG_LIMIT)
         .get();
-    const activeDates = new Set();
     const categoryDates = { diet: new Set(), exercise: new Set(), mind: new Set() };
     snapshot.docs.forEach((docSnapshot) => {
         const data = docSnapshot.data() || {};
         const date = String(data.date || "");
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
         const awarded = normalizeAwardMap(data.awardedPoints || {});
-        if (getAwardTotal(awarded) > 0) activeDates.add(date);
         if (awarded.dietPoints > 0) categoryDates.diet.add(date);
         if (awarded.exercisePoints > 0) categoryDates.exercise.add(date);
         if (awarded.mindPoints > 0) categoryDates.mind.add(date);
     });
+    // 오늘의 연속은 기록 트리거와 같은 함수로 센다 — 두 곳이 users.currentStreak 를 쓰니 값이 같아야 한다.
+    // 위에서 읽은 400개를 첫 묶음으로 쓰고, 연속이 그보다 길 때만 더 읽는다.
+    const streak = await countActivityStreak(
+        createActiveDayReader(db, userId, { firstPage: { snapshot, limit: MILESTONE_STATS_LOG_LIMIT } }),
+        today,
+        { allowEndDayMissing: true }
+    );
     return {
-        streak: calculateCurrentActivityStreak(activeDates, today),
+        streak,
         diet: categoryDates.diet.size,
         exercise: categoryDates.exercise.size,
         mind: categoryDates.mind.size,
@@ -12081,7 +12053,7 @@ function compactEmailLog(rawLog) {
 // 그게 전부 따라온다 — 관제탑을 처음 열 때 15초가 걸린 이유의 큰 몫이었다.
 // select() 는 Firestore 가 필요한 필드만 보내게 한다.
 const ADMIN_MEMBER_FIELDS = [
-    "customDisplayName", "displayName", "email", "missionLevel", "currentStreak",
+    "customDisplayName", "displayName", "email", "currentStreak",
     "coins", "totalHbtEarned", "hbtBalance", "feedbackDate", "adminFeedback",
     "referralCode", "referredBy", "lastLogDate", "locale", "blockedUsers",
 ];
@@ -12147,7 +12119,6 @@ async function buildAdminMemberList() {
             customDisplayName: data.customDisplayName || "",
             displayName: data.displayName || "",
             email: data.email || "",
-            missionLevel: data.missionLevel || 1,
             // 저장된 값이 아니라 오늘의 값. 2026-09-23 측정에서 121명 중 107명이
             // 낡아 있었고, 관제탑은 그 숫자로 회원을 판단하고 있었다.
             currentStreak: resolveStoredStreak(data, todayKstForStreak),

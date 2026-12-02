@@ -121,7 +121,7 @@ import {
     trackProductEvent,
     isInFirstRecordPeriod
 } from './product-events.js?v=630';
-import { addCalendarDays, calculateActivityStreak, countActiveDays, getActiveDateSet } from './activity-days.js?v=630';
+import { addCalendarDays, calculateActivityStreak, countActiveDays, getActiveDateSet, longestActivityStreak } from './activity-days.js?v=630';
 import {
     DIET_PROGRAM_FASTING_PRESET,
     DIET_PROGRAM_METHOD_IDS,
@@ -21622,7 +21622,8 @@ window.generate30DayReport = async function () {
         let weights = [], glucoses = [], bpSys = [], bpDia = [];
         let dailyDietPts = [], dailyExerPts = [], dailyMindPts = [], dailyTotalPts = [];
         let dietDays = 0, exerDays = 0, mindDays = 0;
-        let streak = 0, maxStreak = 0, currentStreak = 0;
+        // 날짜가 이어져야 연속이다 — 기록이 없는 날도 끊는다(2026-12-02).
+        const maxStreak = longestActivityStreak(logs);
 
         logs.forEach((log, idx) => {
             const ap = log.awardedPoints || {};
@@ -21658,10 +21659,6 @@ window.generate30DayReport = async function () {
                 if (log.metrics.bpSystolic) bpSys.push({ date: log.date, v: parseFloat(log.metrics.bpSystolic) });
                 if (log.metrics.bpDiastolic) bpDia.push({ date: log.date, v: parseFloat(log.metrics.bpDiastolic) });
             }
-
-            // 연속 기록
-            if (dayTotal > 0) { currentStreak++; maxStreak = Math.max(maxStreak, currentStreak); }
-            else currentStreak = 0;
         });
 
         // 일 평균·참여율은 4주의 날짜 수로 나눈다(기록 수로 나누면 참여율이 늘 100% 였다).

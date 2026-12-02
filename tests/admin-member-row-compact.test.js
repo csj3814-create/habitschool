@@ -53,8 +53,8 @@ describe('one member, one row', () => {
             expect(rule, cls).toContain('max-width');
         }
         // 잘린 글자는 마우스를 올리면 전부 보인다.
-        // 2026-11-12: 이메일은 이름 아래로 들어갔고, 레벨은 이름 툴팁에 있다.
-        expect(ADMIN).toContain('<td class="member-name-cell" title="${escapeHtml(r.name)} · Lv.${r.level}">');
+        // 2026-11-12: 이메일은 이름 아래로 들어갔다. 이름 툴팁의 레벨은 2026-12-02 뺐다(멈춘 주간 미션 단계).
+        expect(ADMIN).toContain('<td class="member-name-cell" title="${escapeHtml(r.name)}">');
         expect(ADMIN).toContain('<div class="member-email-address" title="${escapeHtml(r.email)}">');
     });
 
