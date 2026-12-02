@@ -72,6 +72,7 @@ function selectHabitReminderRecipients(users = [], { now = Date.now(), loggedDat
 /**
  * 지금 연속 알림을 받을 회원. 회원 시각이 밤 10시이고, 회원의 어제 기록했고 오늘은 아직이다.
  * 오늘 밤 실제로 연속을 잃는 사람만이다(2026-09-23 — 저장된 currentStreak 를 믿지 않는다).
+ * loggedDatesByUid 에는 포인트 받은 날만 들어 있어야 한다(runtime.js getLoggedDatesByUid, 2026-12-02).
  * @param {{now?: number|Date, loggedDatesByUid: Map<string, Set<string>>, membersByUid?: Map<string, object>}} options
  *   membersByUid: 시간대를 저장한 회원의 {timeZone, timeZoneChangedAt}. 없는 회원은 한국 시간.
  * @returns {{uid: string, today: string}[]}

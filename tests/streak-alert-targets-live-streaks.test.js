@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { readRepoFile } from './source-helpers.js';
 
 const require = createRequire(import.meta.url);
-const { selectStreakAlertRecipients } = require('../functions/notification-utils.js');
+const { selectStreakAlertRecipients, selectHabitReminderRecipients } = require('../functions/notification-utils.js');
+const { isActiveLog } = require('../functions/activity-days.js');
 
 // 2026-09-23: 연속 알림에 메일을 붙이려다 대상 목록이 틀린 것을 발견했다.
 //
@@ -45,11 +46,130 @@ describe('the alert goes to a streak that is actually alive', () => {
     });
 });
 
+// 2026-12-02: 대상은 '기록 문서가 있는 날' 로 골라지고 있었다. 11월 한 달 한국 밤 10시를 다시 골라 보니
+// 102명이 어제 포인트 없이 문서만 있는 날(명상 기본값만 저장, 8,000보 미만 걸음, 체중·혈압만) 때문에
+// 대상이 됐고, 마지막 연속 메일 322통 중 78통은 어제 기록이 없는 분께 갔다("어제 기록하셨어요").
+// 거꾸로 오늘 그런 문서가 먼저 생긴 18명은 연속이 걸렸는데도 알림을 못 받았다.
+describe('a day counts only when it earned points', () => {
+    const LOGGED_DATES_BODY = RUNTIME.split('async function getLoggedDatesByUid(')[1].split('\n}\n')[0];
+
+    function fakeDb(rows) {
+        const db = {
+            selected: null,
+            collection(name) {
+                expect(name).toBe('daily_logs');
+                return {
+                    where(field, op, value) {
+                        expect([field, op]).toEqual(['date', '==']);
+                        return {
+                            select(...fields) {
+                                db.selected = fields;
+                                return {
+                                    async get() {
+                                        return { docs: rows.filter((row) => row.date === value).map((row) => ({ data: () => row })) };
+                                    },
+                                };
+                            },
+                        };
+                    },
+                };
+            },
+        };
+        return db;
+    }
+
+    function loadGetLoggedDatesByUid(db) {
+        // eslint-disable-next-line no-new-func
+        return new Function('db', 'isActiveLog',
+            `return async function getLoggedDatesByUid(${LOGGED_DATES_BODY}\n};`)(db, isActiveLog);
+    }
+
+    // 2026-11-23 한국 밤 10시. 회원의 어제는 11-22, 오늘은 11-23.
+    const NIGHT = Date.UTC(2026, 10, 23, 13, 0);
+    const MEDITATION_DEFAULTS = { meditationDone: false, meditationMethodId: 'breath', meditationDurationSec: 300 };
+
+    async function recipientsFor(rows) {
+        const db = fakeDb(rows);
+        const loggedDatesByUid = await loadGetLoggedDatesByUid(db)(['2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24']);
+        return { db, loggedDatesByUid, uids: selectStreakAlertRecipients({ now: NIGHT, loggedDatesByUid }).map(({ uid }) => uid) };
+    }
+
+    it('reads only the fields it needs to tell', async () => {
+        const { db } = await recipientsFor([]);
+        expect(db.selected).toEqual(['userId', 'awardedPoints', 'awarded']);
+        expect(RUNTIME).toContain('if (!uid || !isActiveLog(data)) return;');
+    });
+
+    it('does not alert someone whose yesterday is a document without points', async () => {
+        const { uids } = await recipientsFor([
+            { userId: 'meditation-default-only', date: '2026-11-22', awardedPoints: {}, sleepAndMind: MEDITATION_DEFAULTS },
+            { userId: 'short-walk', date: '2026-11-22', awardedPoints: { exercisePoints: 0 }, steps: { count: 3794 } },
+            { userId: 'weight-only', date: '2026-11-22', metrics: { weight: 70 } },
+            { userId: 'recorded', date: '2026-11-22', awardedPoints: { dietPoints: 10 } },
+        ]);
+        expect(uids).toEqual(['recorded']);
+    });
+
+    it('still alerts someone whose today has only a document without points', async () => {
+        // 앱을 열었거나 걸음만 동기화됐을 뿐 오늘 기록은 아직이다. 연속은 오늘 밤 끊긴다.
+        const { uids } = await recipientsFor([
+            { userId: 'opened-app-today', date: '2026-11-22', awardedPoints: { mindPoints: 5 } },
+            { userId: 'opened-app-today', date: '2026-11-23', awardedPoints: {}, sleepAndMind: MEDITATION_DEFAULTS },
+            { userId: 'recorded-today', date: '2026-11-22', awardedPoints: { dietPoints: 10 } },
+            { userId: 'recorded-today', date: '2026-11-23', awardedPoints: { exercisePoints: 10 } },
+        ]);
+        expect(uids).toEqual(['opened-app-today']);
+    });
+
+    it('counts the old-style flags the same way the streak does', async () => {
+        const { uids } = await recipientsFor([
+            { userId: 'legacy', date: '2026-11-22', awarded: { diet: true } },
+        ]);
+        expect(uids).toEqual(['legacy']);
+    });
+
+    it('the daily reminder reads today through the same function', () => {
+        const REMINDER = RUNTIME.split('exports.sendDailyReminder = onSchedule(')[1].split('\n);')[0];
+        expect(REMINDER).toContain('const loggedDatesByUid = await getLoggedDatesByUid(dueNow.map(({ today }) => today));');
+        expect(REMINDER).toContain('selectHabitReminderRecipients(enabledUsers, { now, loggedDatesByUid })');
+    });
+
+    it('lets the daily reminder through when today has no points yet', async () => {
+        // 습관 알림도 같은 기준이다(같은 함수를 쓴다 — 바로 위 시험).
+        const { loggedDatesByUid } = await recipientsFor([
+            { userId: 'steps-only', date: '2026-11-23', awardedPoints: {}, steps: { count: 2000 } },
+            { userId: 'done', date: '2026-11-23', awardedPoints: { dietPoints: 10 } },
+        ]);
+        const users = ['steps-only', 'done'].map((uid) => ({
+            uid,
+            data: { settings: { reminderPreference: { enabled: true, category: 'diet', hourKst: 22 } } },
+        }));
+        const due = selectHabitReminderRecipients(users, { now: NIGHT, loggedDatesByUid: new Map() }).map(({ uid }) => uid);
+        const reminded = selectHabitReminderRecipients(users, { now: NIGHT, loggedDatesByUid }).map(({ uid }) => uid);
+        expect(due).toEqual(['steps-only', 'done']);
+        expect(reminded).toEqual(['steps-only']);
+    });
+});
+
 describe('the alert reaches people push cannot', () => {
     it('emails only those the push did not reach', () => {
         // 같은 밤에 두 번 말을 걸지 않는다.
-        expect(ALERT).toContain('const pushedUids = new Set(targets.map((target) => target?.uid).filter(Boolean));');
-        expect(ALERT).toContain('const mailUids = eligibleUserIds.filter((uid) => !pushedUids.has(uid));');
+        expect(ALERT).toContain('const mailUids = eligibleUserIds.filter((uid) => !pushableUids.has(uid));');
+    });
+
+    it('does not email someone the habit reminder already pushed today', () => {
+        // 습관 알림과 같은 장부('habit-reminder')라 오늘 습관 푸시를 받은 회원은 예약에서 빠진다.
+        // 예약된 목록으로 메일 대상을 가르면 그 회원이 '푸시가 안 닿은 사람' 이 되어 같은 밤에
+        // 메일이 한 번 더 갔다(2026-12-02 검토). 그래서 예약 전 목록으로 가른다.
+        const split = ALERT.indexOf('const pushableUids = new Set(pushTargets.map((target) => target?.uid).filter(Boolean));');
+        const reserve = ALERT.indexOf('const targets = await reserveNotificationDeliveriesByMemberDate(pushTargets, todayByUid, "habit-reminder");');
+        expect(split).toBeGreaterThan(-1);
+        expect(reserve).toBeGreaterThan(split);
+        expect(ALERT).not.toContain('pushedUids');
+        // 푸시는 예약된 목록에만 보낸다. 예약 전 목록에 보내면 습관 푸시를 받은 회원이 한 번 더 받고,
+        // 스케줄러가 두 번 돌면 모두 두 번 받는다.
+        expect(ALERT).toContain('await sendLocalizedMulticast(targets, (locale) => {');
+        expect(ALERT).not.toContain('sendLocalizedMulticast(pushTargets');
         expect(ALERT).toContain('await sendStreakAlertEmails(mailUids, getTodayKST());');
     });
 

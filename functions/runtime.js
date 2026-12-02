@@ -10696,19 +10696,27 @@ function getTodayKST() {
 }
 
 /**
- * 날짜별로 기록한 회원 → Map<uid, Set<date>>. 회원마다 오늘이 다르므로(시간대) 여러 날짜를 읽는다.
+ * 날짜별로 그날 기록한 회원 → Map<uid, Set<date>>. 회원마다 오늘이 다르므로(시간대) 여러 날짜를 읽는다.
+ *
+ * '기록한 날' 은 포인트 받은 날이다(isActiveLog, 대표 결정 2026-11-30). 문서가 있는 것만으로는 세지 않는다.
+ * 2026-12-02: 문서만 보고 골랐더니 연속 알림이 연속이 없는 회원에게 갔다. 11월 한 달 한국 밤 10시를
+ * 다시 골라 보니 102명이 어제 포인트 없이 문서만 있는 날 때문에 대상이 됐고(명상 기본값만 저장된 문서,
+ * 8,000보 미만 걸음, 체중·혈압만 적은 날), 마지막 연속 메일 322통 중 78통은 어제 기록이 없는 분께 갔다.
+ * 거꾸로 오늘 그런 문서가 먼저 생긴 18명은 연속이 걸렸는데도 알림을 못 받았다.
+ * 습관 알림(sendDailyReminder)도 같은 기준이다 — 앱만 열었거나 걸음만 동기화된 날은 아직 기록 전이다.
  */
 async function getLoggedDatesByUid(dates = []) {
     const uniqueDates = [...new Set((dates || []).filter(Boolean))];
     const snapshots = await Promise.all(uniqueDates.map((date) => db.collection("daily_logs")
         .where("date", "==", date)
-        .select("userId")
+        .select("userId", "awardedPoints", "awarded")
         .get()));
     const loggedDatesByUid = new Map();
     snapshots.forEach((snap, index) => {
         snap.docs.forEach((docSnap) => {
-            const uid = docSnap.data().userId;
-            if (!uid) return;
+            const data = docSnap.data() || {};
+            const uid = data.userId;
+            if (!uid || !isActiveLog(data)) return;
             if (!loggedDatesByUid.has(uid)) loggedDatesByUid.set(uid, new Set());
             loggedDatesByUid.get(uid).add(uniqueDates[index]);
         });
@@ -13200,9 +13208,13 @@ exports.sendStreakAlert = onSchedule(
         const todayByUid = new Map(recipients.map(({ uid, today }) => [uid, today]));
         console.log(`sendStreakAlert: ${eligibleUserIds.length} live streaks at risk`);
 
-        let targets = await collectPushTargetsForUsers(eligibleUserIds);
-        targets = await reserveNotificationDeliveriesByMemberDate(targets, todayByUid, "habit-reminder");
-        console.log(`sendStreakAlert: ${targets.length} targets`);
+        const pushTargets = await collectPushTargetsForUsers(eligibleUserIds);
+        // 장부에 막혀 빠지는 회원도 푸시가 닿는 사람이다 — 오늘 이미 습관 알림 푸시를 보냈다(같은 장부).
+        // 그래서 메일 대상은 장부를 거치기 전 목록으로 가른다(아래 mailUids, 2026-12-02 검토).
+        // 그 푸시가 실패했어도(낡은 토큰 등) 메일로 다시 보내지는 않는다 — 장부는 보낸 것만 안다.
+        const pushableUids = new Set(pushTargets.map((target) => target?.uid).filter(Boolean));
+        const targets = await reserveNotificationDeliveriesByMemberDate(pushTargets, todayByUid, "habit-reminder");
+        console.log(`sendStreakAlert: ${targets.length} targets / ${pushTargets.length - targets.length} already pushed today (no mail)`);
         await sendLocalizedMulticast(targets, (locale) => {
             const streakUrl = buildLocalizedAppPath(locale, "diet", { focus: "upload", source: "streak-alert" });
             if (normalizeLocale(locale) === "en") {
@@ -13227,9 +13239,10 @@ exports.sendStreakAlert = onSchedule(
             };
         });
 
-        // 푸시가 닿은 사람은 여기서 뺀다. 같은 밤에 두 번 말을 걸지 않는다.
-        const pushedUids = new Set(targets.map((target) => target?.uid).filter(Boolean));
-        const mailUids = eligibleUserIds.filter((uid) => !pushedUids.has(uid));
+        // 푸시가 닿는 사람은 여기서 뺀다. 같은 밤에 두 번 말을 걸지 않는다.
+        // 오늘 습관 알림 푸시를 먼저 받은 회원도 뺀다 — 예전에는 장부에 막혀 푸시 목록에서 빠진 그 회원에게
+        // 메일이 한 번 더 갔다.
+        const mailUids = eligibleUserIds.filter((uid) => !pushableUids.has(uid));
         // 메일의 '7일에 한 번' 창은 한국 날짜로 센다. 하루 차이는 7일 창에서 두 번 보내거나
         // 빠뜨리는 일을 만들지 않는다. 같은 날 두 번은 위의 회원 날짜 장부가 막는다.
         await sendStreakAlertEmails(mailUids, getTodayKST());
