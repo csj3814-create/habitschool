@@ -4696,6 +4696,9 @@ function getDailyRewardEvidenceFingerprint(log = {}) {
         exercise: log.exercise || null,
         steps: log.steps || null,
         sleepAndMind: log.sleepAndMind || null,
+        // 마음 공유를 끈 날은 감사 일기를 더해도 sleepAndMind 가 그대로다(gratitude 는 빈 글).
+        // 이 칸이 없으면 사진을 먼저 올린 날 나중에 더한 감사 일기는 정산이 건너뛴다(2026-12-02).
+        gratitudeWritten: log.gratitudeWritten === true,
     });
 }
 

@@ -365,7 +365,8 @@ export function calcLifestyleScore(recentLogs) {
     let mindDays = 0;
     recentLogs.forEach(log => {
         const mind = log.sleepAndMind || {};
-        if (mind.sleepImageUrl || mind.meditationDone || mind.gratitude) mindDays++;
+        // 마음 공유를 끈 날은 gratitude 가 빈 글이다 — gratitudeWritten 으로 센다(2026-12-02).
+        if (mind.sleepImageUrl || mind.meditationDone || mind.gratitude || log.gratitudeWritten === true) mindDays++;
     });
     const mindScore = Math.min(7, (mindDays / total) * 7);
 

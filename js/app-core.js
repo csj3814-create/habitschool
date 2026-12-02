@@ -11962,6 +11962,10 @@ function retryDailyLogLoad() {
 }
 window.retryDailyLogLoad = retryDailyLogLoad;
 
+// 마음 공유를 끈 날의 감사 일기 원문(private/mind)을 읽지 못한 기록 문서 id. 그 날은 칸이 비어 보여도
+// 원문이 있을 수 있으므로 저장이 원문과 gratitudeWritten 을 건드리지 않는다(2026-12-02).
+let hiddenGratitudeUnreadDocId = '';
+
 async function loadDataForSelectedDate(dateStr) {
     const { todayStr } = getDatesInfo(); // 로컬 확보
     const user = auth.currentUser;
@@ -12177,11 +12181,17 @@ async function loadDataForSelectedDate(dateStr) {
                 }
                 // H2: 공개 문서에서 숨긴(hideMind) gratitude는 소유자 전용 하위문서에서 복원한다.
                 let ownerGratitude = data.sleepAndMind.gratitude || '';
+                if (hiddenGratitudeUnreadDocId === docId) hiddenGratitudeUnreadDocId = '';
                 if (!ownerGratitude && data.shareSettings?.hideMind && data.userId === user.uid) {
                     try {
                         const privMind = await getDoc(doc(db, "daily_logs", docId, "private", "mind"));
                         if (privMind.exists()) ownerGratitude = privMind.data().gratitude || '';
-                    } catch (_) {}
+                    } catch (error) {
+                        // 조용히 넘기면 칸이 빈 채로 보이고, 그대로 저장하면 하나뿐인 원문이 지워진다.
+                        // 표시해 두면 저장이 원문을 덮지 않는다(saveDataBtn 의 keepUnreadHiddenGratitude).
+                        hiddenGratitudeUnreadDocId = docId;
+                        console.warn('[감사일기] 숨긴 감사 일기 불러오기 실패:', error?.message || error);
+                    }
                 }
                 setGratitudeJournalValue(ownerGratitude, { emitInput: false });
                 applyMeditationLogToUi(data.sleepAndMind, { selectedDateStr });
@@ -21650,7 +21660,8 @@ window.generate30DayReport = async function () {
             }
             // 마음
             if (log.sleepAndMind?.meditationDone) meditationCount++;
-            if (log.sleepAndMind?.gratitude) gratitudeCount++;
+            // 마음 공유를 끈 날은 글이 기록 문서에 없다 — gratitudeWritten 으로 센다.
+            if (log.sleepAndMind?.gratitude || log.gratitudeWritten === true) gratitudeCount++;
 
             // 체중·혈당·혈압
             if (log.metrics) {
@@ -24134,7 +24145,8 @@ function calculateAwardedPointsFromLogData(logData = {}, previousAwarded = null)
     let newMindPts = 0;
     // 수면 캡처 또는 Health Connect 밤잠 — 같은 칸이라 둘 다 있어도 10P.
     if (hasMediaUrl(sleepAndMind.sleepImageUrl) || hasHealthConnectSleepCredit(sleepAndMind, logData?.date)) newMindPts += 10;
-    if (sleepAndMind.meditationDone || sanitizeText(sleepAndMind.gratitude || '', 500)) newMindPts += 10;
+    // 마음 공유를 끈 날은 gratitude 가 빈 글이고 gratitudeWritten 이 쓴 것을 말한다(서버와 같은 기준).
+    if (sleepAndMind.meditationDone || sanitizeText(sleepAndMind.gratitude || '', 500) || logData.gratitudeWritten === true) newMindPts += 10;
     newMindPts = Math.min(newMindPts, 20);
 
     const oldDietPts = Number(awardedSeed.dietPoints || 0);
@@ -25957,6 +25969,12 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
             const meditationPayload = buildMeditationSavePayload(selectedDateStr);
             const meditationDone = meditationPayload.meditationDone;
             const gratitudeText = sanitizeText(document.getElementById('gratitude-journal').value, 500);
+            // 마음 공유를 끈 날 원문(private/mind)을 못 읽어 칸이 비어 보이는 채로 저장하면 하나뿐인 원문을
+            // 빈 글로 덮는다. 그때는 원문도 '썼다' 표시도 건드리지 않는다(2026-12-02).
+            const keepUnreadHiddenGratitude = hiddenGratitudeUnreadDocId === docId && !(gratitudeText || '').trim();
+            const gratitudeWritten = keepUnreadHiddenGratitude
+                ? oldData.gratitudeWritten === true
+                : !!(gratitudeText || '').trim();
             const currentDietAnalysis = ignoreStalePreviewFallback ? {} : collectCurrentDietAnalysisFromUi();
             const currentSleepAnalysis = ignoreStalePreviewFallback ? null : getCurrentSleepAnalysisFromUi();
             const currentSleepHours = getCurrentSleepHoursFromUi();
@@ -25981,7 +25999,10 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                     ...buildSleepSyncPatch(currentSleepHours, oldData.sleepAndMind),
                     ...meditationPayload,
                     gratitude: gratitudeText
-                }
+                },
+                // ...oldData 의 표시는 지난 저장 것이다. 지금 칸으로 다시 정하지 않으면 이미 받은 감사 일기를
+                // 지우고 수면 사진을 더한 저장에서 앱만 "10P 획득" 이라고 했다(서버는 0P, 2026-12-02 검토).
+                gratitudeWritten
             };
 
             const { awarded, pointsToGive } = getEffectiveAwardedPointResult(
@@ -26021,6 +26042,10 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                 // (functions/gallery-posts.js). 2026-10-15 대표 결정. sleepAndMind 는 규칙의
                 // 키 목록이 정해져 있어 맨 위 칸에 둔다(맨 위는 목록 제한이 없다 — 규칙 배포 불필요).
                 gratitudeLocale: isEnglishLocale() ? 'en' : 'ko',
+                // 감사 일기를 썼는지만 말한다(글은 담지 않는다). 마음 공유를 끄면 위 gratitude 가 빈 글이라
+                // 서버가 마음 10P 를 주지 못했다 — 원문은 소유자만 읽는 private/mind 에만 있다(2026-12-02).
+                // 맨 위 칸이라 규칙 배포가 필요 없다(gratitudeLocale 과 같은 자리).
+                gratitudeWritten,
                 shareSettings: shareSettings
             });
             // sanitize 는 JSON 으로 한 번 풀었다 묶는다. serverTimestamp() 를 그 안에 넣으면
@@ -26031,7 +26056,9 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
 
             // gratitude 원본은 소유자 전용 하위문서에도 보관해 공유 설정 변경과 무관하게 복구한다.
             //     Firestore SDK가 오프라인 쓰기를 자동 큐잉하므로 별도 outbox 없이 온/오프라인 모두 동작.
-            setDoc(
+            if (keepUnreadHiddenGratitude) {
+                console.warn('[감사일기] 숨긴 감사 일기를 못 읽은 날이라 개인 사본을 덮어쓰지 않습니다:', docId);
+            } else setDoc(
                 doc(db, "daily_logs", docId, "private", "mind"),
                 { userId: user.uid, gratitude: gratitudeText || '', updatedAt: serverTimestamp() },
                 { merge: true }

@@ -478,7 +478,11 @@ async function calculateServerAwardedPoints(log = {}, { isValidMedia, timeZone =
     const gratitude = typeof mind.gratitude === 'string'
         ? mind.gratitude.trim()
         : (typeof mind.gratitudeJournal === 'string' ? mind.gratitudeJournal.trim() : '');
-    if (mind.meditationDone === true || gratitude) {
+    // 마음 공유를 끈 회원의 감사 일기는 기록 문서에 빈 글로 저장되고 원문은 소유자만 읽는
+    // private/mind 에만 있다. 앱이 맨 위 칸 gratitudeWritten 으로 '썼다' 는 것만 알려 준다.
+    // 이것을 보지 않아 그런 날 마음 10P 가 나가지 않았다(앱은 "10P 획득" 이라고 보여 줬다, 2026-12-02).
+    const gratitudeWritten = !!gratitude || source.gratitudeWritten === true;
+    if (mind.meditationDone === true || gratitudeWritten) {
         ledgerUnits.push(createLedgerUnit(
             'mind_reflection',
             'mind',

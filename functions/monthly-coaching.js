@@ -136,7 +136,9 @@ function exerciseMinutesOf(log) {
 
 function mindDoneOf(log) {
     const mind = log?.sleepAndMind || {};
-    return !!String(mind.gratitude || "").trim() || !!mind.meditationDone || !!mind.analysis;
+    // 마음 공유를 끈 날은 gratitude 가 빈 글이다 — gratitudeWritten 이 쓴 것을 말한다(2026-12-02).
+    return !!String(mind.gratitude || "").trim() || log?.gratitudeWritten === true
+        || !!mind.meditationDone || !!mind.analysis;
 }
 
 /**
