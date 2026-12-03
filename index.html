@@ -319,24 +319,11 @@
             min-width: 0;
         }
 
-        .meditation-practice-meta {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-end;
-            gap: 8px;
-            flex-shrink: 0;
-        }
-
-        .meditation-practice-kicker {
-            font-size: 11px;
-            font-weight: 800;
-            color: #D57A0E;
-            letter-spacing: 0.04em;
-        }
-
         .meditation-practice-head strong {
-            display: block;
-            margin-top: 4px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
             font-size: 18px;
             color: #2F2518;
         }
@@ -349,19 +336,17 @@
         }
 
         .meditation-practice-duration {
-            flex-shrink: 0;
-            min-width: 48px;
-            padding: 7px 12px;
+            padding: 3px 9px;
             border-radius: 999px;
             background: rgba(255, 255, 255, 0.92);
             border: 1px solid rgba(229, 164, 88, 0.3);
             color: #A05A00;
             font-size: 12px;
             font-weight: 800;
-            text-align: center;
         }
 
         .meditation-sound-toggle {
+            flex-shrink: 0;
             border: 1px solid rgba(229, 164, 88, 0.28);
             background: rgba(255, 255, 255, 0.9);
             color: #7C5A23;
@@ -380,11 +365,22 @@
             color: #2C7C45;
         }
 
+        /* 시작 전 카드는 "방법 한 줄 + 시작 + 바꾸기"(2026-12-04 명상 계획 1-2). 방법·영상 칩은 바꾸기를 눌러야 보인다. */
+        .meditation-method-picker {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed rgba(196, 168, 128, 0.45);
+        }
+
+        .meditation-method-picker[hidden],
+        .meditation-video-chip-list[hidden] {
+            display: none !important;
+        }
+
         .meditation-method-chip-list {
             display: flex;
             flex-wrap: wrap;
             gap: 8px;
-            margin-top: 12px;
         }
 
         .meditation-method-chip {
@@ -417,157 +413,11 @@
             box-shadow: none;
         }
 
-        .meditation-practice-panel {
-            margin-top: 14px;
-            padding: 14px;
-            border-radius: 16px;
-            background: rgba(255, 255, 255, 0.78);
-            border: 1px solid rgba(227, 215, 196, 0.9);
-        }
-
-        .meditation-practice-line {
-            font-size: 14px;
-            font-weight: 700;
-            line-height: 1.45;
-            color: #2F2518;
-        }
-
-        .meditation-phase-steps {
-            display: flex;
-            gap: 10px;
-            margin-top: 12px;
-            flex-wrap: wrap;
-        }
-
-        .meditation-phase-step {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex: 1 1 140px;
-            min-width: 0;
-            padding: 10px 12px;
-            border-radius: 16px;
-            border: 1px solid rgba(227, 215, 196, 0.92);
-            background: rgba(250, 245, 237, 0.92);
-            color: #8B7861;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.58);
-            transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-        }
-
-        .meditation-phase-visual {
-            position: relative;
-            width: 34px;
-            height: 34px;
-            flex: 0 0 34px;
-            border-radius: 12px;
-            border: 1px solid rgba(224, 193, 145, 0.42);
-            background: linear-gradient(180deg, rgba(255, 250, 241, 0.96) 0%, rgba(255, 237, 205, 0.92) 100%);
-            overflow: hidden;
-        }
-
-        .meditation-phase-wave {
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            height: 100%;
-            border-radius: 55% 55% 12px 12px;
-            background: linear-gradient(180deg, rgba(107, 194, 255, 0.96) 0%, rgba(65, 165, 232, 0.96) 100%);
-            transform-origin: center bottom;
-            transform: scaleY(var(--phase-fill, 0));
-            transition: transform var(--phase-transition-duration, 0.92s) linear, opacity 0.25s ease;
-            opacity: 0.92;
-        }
-
-        .meditation-phase-wave::before {
-            content: '';
-            position: absolute;
-            left: -12%;
-            right: -12%;
-            top: -4px;
-            height: 8px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.46);
-        }
-
-        .meditation-phase-copy {
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-        }
-
-        .meditation-phase-label {
-            font-size: 13px;
-            line-height: 1.15;
-        }
-
-        .meditation-phase-time {
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 0.02em;
-            color: #A89578;
-        }
-
-        .meditation-phase-step.is-active {
-            background: linear-gradient(135deg, #FFF1D9 0%, #FFE4B7 100%);
-            border-color: rgba(228, 162, 79, 0.32);
-            color: #A05A00;
-            transform: translateY(-1px);
-            box-shadow: 0 10px 18px rgba(215, 160, 79, 0.16);
-        }
-
-        .meditation-phase-step.is-active .meditation-phase-time {
-            color: #A05A00;
-        }
-
-        .meditation-phase-step.is-active .meditation-phase-visual {
-            border-color: rgba(87, 164, 224, 0.38);
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(232, 246, 255, 0.92) 100%);
-        }
-
-        .meditation-phase-step[data-visual="hold-full"] .meditation-phase-wave,
-        .meditation-phase-step[data-visual="hold-empty"] .meditation-phase-wave {
-            left: -4%;
-            right: -4%;
-            bottom: 0;
-            border-radius: 999px;
-        }
-
-        .meditation-phase-step[data-visual="hold"] .meditation-phase-wave {
-            left: -4%;
-            right: -4%;
-            bottom: 0;
-            border-radius: 999px;
-        }
-
-        .meditation-phase-step.is-active[data-visual="hold"],
-        .meditation-phase-step.is-active[data-visual="hold-full"],
-        .meditation-phase-step.is-active[data-visual="hold-empty"] {
-            background: linear-gradient(135deg, #FFF4E7 0%, #FFE6C7 100%);
-        }
-
-        .meditation-phase-step.is-active[data-visual="hold-full"] .meditation-phase-wave,
-        .meditation-phase-step.is-active[data-visual="hold-empty"] .meditation-phase-wave,
-        .meditation-phase-step.is-active[data-visual="hold"] .meditation-phase-wave {
-            animation: meditation-water-ripple 1.6s ease-in-out infinite;
-        }
-
-        .meditation-mindfulness-video {
-            margin-top: 12px;
-            display: grid;
-            gap: 10px;
-        }
-
-        .meditation-mindfulness-video[hidden] {
-            display: none !important;
-        }
-
         .meditation-video-chip-list {
             display: flex;
             flex-wrap: wrap;
             gap: 8px;
-            margin: 10px 0 12px;
+            margin-top: 10px;
         }
 
         .meditation-video-chip {
@@ -594,61 +444,6 @@
             transform: none;
         }
 
-        .meditation-mindfulness-video-frame {
-            position: relative;
-            border-radius: 14px;
-            overflow: hidden;
-            background: #111;
-            padding-top: 56.25%;
-        }
-
-        .meditation-mindfulness-video-frame iframe {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            border: 0;
-        }
-
-        @keyframes meditation-water-ripple {
-            0%,
-            100% {
-                transform: scaleY(var(--phase-fill, 0.62)) translateY(0) scaleX(0.97);
-                opacity: 0.9;
-            }
-
-            50% {
-                transform: scaleY(var(--phase-fill, 0.62)) translateY(-2px) scaleX(1.03);
-                opacity: 1;
-            }
-        }
-
-        .meditation-practice-timer {
-            margin-top: 10px;
-            font-size: 32px;
-            line-height: 1;
-            font-weight: 800;
-            letter-spacing: 0.04em;
-            color: #FF8A00;
-        }
-
-        .meditation-progress-track {
-            margin-top: 10px;
-            width: 100%;
-            height: 10px;
-            border-radius: 999px;
-            background: rgba(239, 229, 213, 0.9);
-            overflow: hidden;
-        }
-
-        .meditation-progress-bar {
-            width: 0;
-            height: 100%;
-            border-radius: inherit;
-            background: linear-gradient(135deg, #63C26E 0%, #3CA85A 100%);
-            transition: width 0.2s ease;
-        }
-
         .meditation-completion-line {
             margin-top: 12px;
             padding: 10px 12px;
@@ -672,6 +467,372 @@
             flex-wrap: wrap;
             gap: 8px;
             margin-top: 12px;
+        }
+
+        /* 명상 진행 화면(2026-12-04 명상 계획 1-2). 명상의 절반이 저녁이라 밝기를 낮춘 어두운 전체 화면이다.
+           다크 모드와 상관없이 늘 어둡다. 진행·일시정지 동안만 보인다(js/app-core.js syncMeditationSessionLayer). */
+        html.meditation-session-open,
+        html.meditation-session-open body {
+            overflow: hidden;
+        }
+
+        .meditation-session-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 10060;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding: max(16px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+            background: radial-gradient(circle at 50% 40%, #131A22 0%, #0B0F14 55%, #07090C 100%);
+            color: rgba(232, 236, 240, 0.88);
+            color-scheme: dark;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .meditation-session-layer[hidden] {
+            display: none !important;
+        }
+
+        /* 위·아래 띠는 가운데(영상·숨 원)보다 늘 위에 그린다. 짧은 화면에서 영상이 넘쳐도 단추를 덮지 않게. */
+        .meditation-session-top,
+        .meditation-session-phase,
+        .meditation-session-bottom {
+            position: relative;
+            z-index: 1;
+        }
+
+        .meditation-session-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .meditation-session-method {
+            min-width: 0;
+            font-size: 15px;
+            font-weight: 800;
+            color: rgba(232, 236, 240, 0.72);
+        }
+
+        .meditation-session-toggles {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .meditation-session-toggle {
+            min-height: 36px;
+            padding: 7px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.05);
+            color: rgba(232, 236, 240, 0.6);
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .meditation-session-toggle.is-on {
+            border-color: rgba(126, 196, 232, 0.34);
+            background: rgba(80, 140, 180, 0.16);
+            color: #CFE8F7;
+        }
+
+        .meditation-session-toggle[hidden] {
+            display: none !important;
+        }
+
+        .meditation-session-phase {
+            min-height: 2.9em;
+            font-size: 18px;
+            font-weight: 700;
+            line-height: 1.45;
+            text-align: center;
+            color: rgba(240, 243, 246, 0.9);
+        }
+
+        .meditation-session-stage {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+        }
+
+        .meditation-session-breath {
+            position: relative;
+            width: min(70vw, 42vh, 300px);
+            aspect-ratio: 1 / 1;
+            display: grid;
+            place-items: center;
+        }
+
+        .meditation-session-breath[hidden] {
+            display: none !important;
+        }
+
+        .meditation-session-breath-ring {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 1px solid rgba(150, 196, 228, 0.16);
+        }
+
+        /* 숨 원: 들이쉼에 커지고 내쉼에 작아진다. 크기는 코드가 단계마다 정하고 CSS 가 그 단계 길이만큼 옮긴다. */
+        .meditation-session-orb {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 40%, rgba(124, 190, 226, 0.5) 0%, rgba(70, 132, 176, 0.28) 55%, rgba(40, 84, 118, 0.1) 100%);
+            box-shadow: 0 0 48px rgba(90, 160, 210, 0.14);
+            transform: scale(var(--breath-scale, 0.55));
+            transition: transform var(--breath-duration, 0s) ease-in-out;
+            will-change: transform;
+        }
+
+        .meditation-session-breath-copy {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            text-align: center;
+        }
+
+        .meditation-session-breath-label {
+            font-size: 22px;
+            font-weight: 800;
+            color: #EEF4F8;
+        }
+
+        .meditation-session-breath-count {
+            min-height: 1.2em;
+            font-size: 15px;
+            font-weight: 700;
+            color: rgba(220, 232, 240, 0.66);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* 영상은 너비만이 아니라 남은 높이로도 줄인다. 가로로 돌리면 16:9 영상이 위·아래 띠를 덮고
+           일시정지·중단을 가로챘다(2026-12-04 교차 검토, 844x390). 300px 는 위·아래 띠와 여백 몫이다. */
+        .meditation-mindfulness-video {
+            width: min(100%, 760px, max(160px, calc((100vh - 300px) * 16 / 9)));
+            width: min(100%, 760px, max(160px, calc((100svh - 300px) * 16 / 9)));
+        }
+
+        .meditation-mindfulness-video[hidden] {
+            display: none !important;
+        }
+
+        .meditation-mindfulness-video-frame {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            border-radius: 14px;
+            overflow: hidden;
+            background: #000;
+        }
+
+        .meditation-mindfulness-video-frame iframe {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+
+        .meditation-phase-steps {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            width: min(100%, 460px);
+        }
+
+        .meditation-phase-steps[hidden] {
+            display: none !important;
+        }
+
+        .meditation-phase-step {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1 1 0;
+            min-width: 0;
+            padding: 8px 10px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.04);
+            color: rgba(220, 228, 236, 0.55);
+            transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .meditation-phase-visual {
+            position: relative;
+            width: 26px;
+            height: 26px;
+            flex: 0 0 26px;
+            border-radius: 9px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.04);
+            overflow: hidden;
+        }
+
+        .meditation-phase-wave {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 100%;
+            border-radius: 55% 55% 9px 9px;
+            background: linear-gradient(180deg, rgba(124, 190, 226, 0.85) 0%, rgba(70, 140, 190, 0.85) 100%);
+            transform-origin: center bottom;
+            transform: scaleY(var(--phase-fill, 0));
+            transition: transform var(--phase-transition-duration, 0.92s) linear, opacity 0.25s ease;
+            opacity: 0.9;
+        }
+
+        .meditation-phase-wave::before {
+            content: '';
+            position: absolute;
+            left: -12%;
+            right: -12%;
+            top: -3px;
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.22);
+        }
+
+        .meditation-phase-copy {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .meditation-phase-label {
+            font-size: 12px;
+            line-height: 1.15;
+        }
+
+        .meditation-phase-time {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            color: rgba(220, 228, 236, 0.42);
+        }
+
+        .meditation-phase-step.is-active {
+            background: rgba(80, 140, 180, 0.16);
+            border-color: rgba(126, 196, 232, 0.28);
+            color: #DDF0FB;
+        }
+
+        .meditation-phase-step.is-active .meditation-phase-time {
+            color: rgba(221, 240, 251, 0.78);
+        }
+
+        .meditation-phase-step.is-active .meditation-phase-visual {
+            border-color: rgba(126, 196, 232, 0.3);
+        }
+
+        .meditation-phase-step[data-visual="hold-full"] .meditation-phase-wave,
+        .meditation-phase-step[data-visual="hold-empty"] .meditation-phase-wave,
+        .meditation-phase-step[data-visual="hold"] .meditation-phase-wave {
+            left: -4%;
+            right: -4%;
+            bottom: 0;
+            border-radius: 999px;
+        }
+
+        .meditation-phase-step.is-active[data-visual="hold-full"] .meditation-phase-wave,
+        .meditation-phase-step.is-active[data-visual="hold-empty"] .meditation-phase-wave,
+        .meditation-phase-step.is-active[data-visual="hold"] .meditation-phase-wave {
+            animation: meditation-water-ripple 1.6s ease-in-out infinite;
+        }
+
+        @keyframes meditation-water-ripple {
+            0%,
+            100% {
+                transform: scaleY(var(--phase-fill, 0.62)) translateY(0) scaleX(0.97);
+                opacity: 0.9;
+            }
+
+            50% {
+                transform: scaleY(var(--phase-fill, 0.62)) translateY(-2px) scaleX(1.03);
+                opacity: 1;
+            }
+        }
+
+        .meditation-session-bottom {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .meditation-practice-timer {
+            font-size: 44px;
+            line-height: 1;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            color: rgba(240, 243, 246, 0.92);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .meditation-progress-track {
+            width: min(100%, 420px);
+            height: 4px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+
+        .meditation-progress-bar {
+            width: 0;
+            height: 100%;
+            border-radius: inherit;
+            background: rgba(126, 196, 232, 0.6);
+            transition: width 0.9s linear;
+        }
+
+        .meditation-session-actions {
+            display: flex;
+            gap: 10px;
+            width: min(100%, 420px);
+        }
+
+        .meditation-session-btn {
+            flex: 1 1 0;
+            min-height: 48px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.06);
+            color: rgba(240, 243, 246, 0.9);
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .meditation-session-btn.is-primary {
+            border-color: rgba(126, 196, 232, 0.32);
+            background: rgba(80, 140, 180, 0.22);
+            color: #DDF0FB;
+        }
+
+        .meditation-session-btn[hidden] {
+            display: none !important;
+        }
+
+        .meditation-session-btn:focus-visible,
+        .meditation-session-toggle:focus-visible {
+            outline: 2px solid rgba(126, 196, 232, 0.7);
+            outline-offset: 2px;
         }
 
         .meditation-journal-block {
@@ -762,13 +923,7 @@
             background: linear-gradient(135deg, rgba(55, 40, 24, 0.92) 0%, rgba(28, 34, 42, 0.92) 100%);
         }
 
-        body.dark-mode .meditation-practice-panel {
-            background: rgba(18, 22, 28, 0.72);
-            border-color: rgba(255, 255, 255, 0.08);
-        }
-
-        body.dark-mode .meditation-practice-head strong,
-        body.dark-mode .meditation-practice-line {
+        body.dark-mode .meditation-practice-head strong {
             color: #F2ECE4;
         }
 
@@ -815,31 +970,14 @@
             color: #DFF4E4;
         }
 
-        body.dark-mode .meditation-sound-toggle.is-on,
-        body.dark-mode .meditation-phase-step.is-active {
+        body.dark-mode .meditation-sound-toggle.is-on {
             background: linear-gradient(135deg, rgba(42, 84, 50, 0.92) 0%, rgba(30, 73, 82, 0.92) 100%);
             border-color: rgba(122, 224, 146, 0.18);
             color: #DFF4E4;
         }
 
-        body.dark-mode .meditation-phase-step {
-            background: rgba(255, 255, 255, 0.06);
-            border-color: rgba(255, 255, 255, 0.08);
-            color: #B8AEA2;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
-        }
-
-        body.dark-mode .meditation-phase-time {
-            color: #958877;
-        }
-
-        body.dark-mode .meditation-phase-step.is-active .meditation-phase-time {
-            color: #DFF4E4;
-        }
-
-        body.dark-mode .meditation-phase-visual {
-            border-color: rgba(255, 255, 255, 0.1);
-            background: linear-gradient(180deg, rgba(24, 31, 39, 0.94) 0%, rgba(31, 43, 56, 0.9) 100%);
+        body.dark-mode .meditation-method-picker {
+            border-top-color: rgba(255, 255, 255, 0.1);
         }
 
         body.dark-mode .meditation-video-chip {
@@ -854,10 +992,6 @@
             border-color: rgba(122, 224, 146, 0.18);
         }
 
-        body.dark-mode .meditation-progress-track {
-            background: rgba(255, 255, 255, 0.08);
-        }
-
         body.dark-mode .meditation-completion-line {
             background: linear-gradient(135deg, rgba(34, 73, 42, 0.88) 0%, rgba(20, 51, 59, 0.88) 100%);
             border-color: rgba(122, 224, 146, 0.18);
@@ -867,19 +1001,6 @@
         @media (max-width: 480px) {
             .meditation-practice-card {
                 padding: 12px;
-            }
-
-            .meditation-practice-duration {
-                min-width: 0;
-                align-self: flex-end;
-            }
-
-            .meditation-practice-panel {
-                padding: 12px;
-            }
-
-            .meditation-practice-timer {
-                font-size: 28px;
             }
 
             .meditation-practice-actions .record-flow-btn {
@@ -893,18 +1014,50 @@
             }
 
             .meditation-phase-step {
-                flex: 1 1 calc(50% - 5px);
-                padding: 10px;
+                padding: 8px;
             }
 
             .meditation-phase-visual {
-                width: 30px;
-                height: 30px;
-                flex-basis: 30px;
+                width: 22px;
+                height: 22px;
+                flex-basis: 22px;
             }
 
-            .meditation-phase-label {
-                font-size: 12px;
+            .meditation-practice-timer {
+                font-size: 40px;
+            }
+        }
+
+        @media (max-height: 560px) {
+            .meditation-session-layer {
+                gap: 8px;
+            }
+
+            .meditation-session-phase {
+                min-height: 0;
+                font-size: 15px;
+            }
+
+            .meditation-practice-timer {
+                font-size: 32px;
+            }
+
+            /* 가로 화면: 숨 원을 줄이고 단계 칸은 뺀다(가운데 원 안에 단계 이름과 남은 초가 있다). */
+            .meditation-session-stage {
+                gap: 8px;
+            }
+
+            .meditation-session-breath {
+                width: min(70vw, 28vh, 300px);
+            }
+
+            .meditation-phase-steps {
+                display: none !important;
+            }
+
+            .meditation-mindfulness-video {
+                width: min(100%, 760px, max(160px, calc((100vh - 240px) * 16 / 9)));
+                width: min(100%, 760px, max(160px, calc((100svh - 240px) * 16 / 9)));
             }
         }
         html.media-picker-auth-recovery #login-modal {
@@ -3220,48 +3373,25 @@
                 </div>
                 <div class="card">
                     <h3 id="meditation-card-title" data-i18n="meditation.cardTitle">🧘 오늘의 명상</h3>
+                    <!-- 시작 전 카드는 방법 한 줄 + 시작 + 바꾸기(2026-12-04 명상 계획 1-2). 진행은 아래 #meditation-session-layer 에서 한다. -->
                     <div class="meditation-practice-card" id="meditation-practice-card">
                         <div class="meditation-practice-head">
                             <div class="meditation-practice-copy">
-                                <div class="meditation-practice-kicker" data-i18n="meditation.kicker">호흡 가이드</div>
-                                <strong id="meditation-method-name" data-i18n-initial="meditation.initial.name">복식호흡</strong>
+                                <strong><span id="meditation-method-name" data-i18n-initial="meditation.initial.name">복식호흡</span><span class="meditation-practice-duration" id="meditation-method-duration" data-i18n-initial="meditation.initial.duration">5분</span></strong>
                                 <p id="meditation-method-guide" data-i18n-initial="meditation.initial.guide">배를 부풀리며 4초 들이쉼, 6초 내쉼</p>
                             </div>
-                            <div class="meditation-practice-meta">
-                                <span class="meditation-practice-duration" id="meditation-method-duration" data-i18n-initial="meditation.initial.duration">5분</span>
-                                <button type="button" class="meditation-sound-toggle" id="meditation-sound-toggle" aria-pressed="false" onclick="toggleMeditationSound()" data-i18n-initial="meditation.initial.soundOff">안내 끔</button>
-                            </div>
+                            <button type="button" class="meditation-sound-toggle" id="meditation-sound-toggle" aria-pressed="false" onclick="toggleMeditationSound()" data-i18n-initial="meditation.initial.soundOff">안내 끔</button>
                         </div>
-                        <div class="meditation-method-chip-list" id="meditation-method-chip-list" role="tablist" aria-label="명상 방법 선택" data-i18n-aria-label="meditation.methodList"></div>
-                        <div class="meditation-practice-panel">
-                            <div class="meditation-practice-line" id="meditation-phase-line" data-i18n-initial="meditation.initial.phase">배를 부풀리며 천천히 들이마셔요.</div>
-                            <div class="meditation-phase-steps" id="meditation-phase-steps" hidden></div>
-                            <div class="meditation-mindfulness-video" id="meditation-mindfulness-video" hidden>
-                                <div class="meditation-video-chip-list" id="meditation-video-chip-list"></div>
-                                <div class="meditation-mindfulness-video-frame" id="meditation-mindfulness-video-frame">
-                                    <iframe
-                                        id="meditation-mindfulness-iframe"
-                                        src="https://www.youtube-nocookie.com/embed/Zr_nvOU8dd0?rel=0&playsinline=1"
-                                        title="마음챙김용 편안한 영상" data-i18n-title="meditation.videoTitle"
-                                        loading="lazy"
-                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                        referrerpolicy="strict-origin-when-cross-origin"
-                                        allowfullscreen></iframe>
-                                </div>
-                            </div>
-                            <div class="meditation-practice-timer" id="meditation-remaining-time">05:00</div>
-                            <div class="meditation-progress-track" aria-hidden="true">
-                                <div class="meditation-progress-bar" id="meditation-progress-bar"></div>
-                            </div>
-                            <div class="meditation-completion-line" id="meditation-completion-line" hidden></div>
-                            <div class="meditation-common-note" data-i18n-initial="meditation.commonNote">편하게 앉고, 무리하지 말고, 어지러우면 중단.</div>
-                            <div class="meditation-practice-actions">
-                                <button type="button" class="record-flow-btn tone-accent" id="meditation-start-btn" data-i18n-initial="meditation.start" onclick="startMeditationSession()">시작</button>
-                                <button type="button" class="record-flow-btn" id="meditation-pause-btn" data-i18n="meditation.pause" onclick="pauseMeditationSession()" hidden>일시정지</button>
-                                <button type="button" class="record-flow-btn tone-success" id="meditation-resume-btn" data-i18n="meditation.resume" onclick="resumeMeditationSession()" hidden>재개</button>
-                                <button type="button" class="record-flow-btn" id="meditation-stop-btn" data-i18n="meditation.stop" onclick="cancelMeditationSession()" hidden>중단</button>
-                            </div>
+                        <div class="meditation-completion-line" id="meditation-completion-line" hidden></div>
+                        <div class="meditation-practice-actions">
+                            <button type="button" class="record-flow-btn tone-accent" id="meditation-start-btn" data-i18n-initial="meditation.start" onclick="startMeditationSession()">시작</button>
+                            <button type="button" class="record-flow-btn" id="meditation-picker-toggle" aria-expanded="false" aria-controls="meditation-method-picker" data-i18n-initial="meditation.change" onclick="toggleMeditationPicker()">바꾸기</button>
                         </div>
+                        <div class="meditation-method-picker" id="meditation-method-picker" hidden>
+                            <div class="meditation-method-chip-list" id="meditation-method-chip-list" role="tablist" aria-label="명상 방법 선택" data-i18n-aria-label="meditation.methodList"></div>
+                            <div class="meditation-video-chip-list" id="meditation-video-chip-list" role="group" aria-label="마음챙김 영상 선택" data-i18n-aria-label="meditation.videoList" hidden></div>
+                        </div>
+                        <div class="meditation-common-note" data-i18n-initial="meditation.commonNote">편하게 앉고, 무리하지 말고, 어지러우면 중단.</div>
                     </div>
                     <div class="meditation-journal-block">
                         <div class="meditation-journal-head">
@@ -3713,6 +3843,53 @@
         <button id="lightbox-next" class="lightbox-nav lightbox-next" data-i18n-aria-label="lightbox.next" aria-label="다음 이미지">›</button>
         <button class="lightbox-close" onclick="this.parentElement.style.display='none'" data-i18n-aria-label="common.closeAria" aria-label="닫기">✕</button>
     </div>
+    <!-- 명상 진행 화면(2026-12-04 명상 계획 1-2). 시작하면 앱 안 어두운 전체 화면으로 넘어가고, 그동안 화면을 켜 둔다(Wake Lock).
+         마음챙김은 영상을 가운데 두고 문구는 위, 시간은 아래 띠에 둔다 — 예전 영상 전체화면은 남은 시간과 문구를 가렸고 아이폰에서는 되지 않았다.
+         진행·일시정지 동안만 보인다(js/app-core.js syncMeditationSessionLayer). 안의 글자는 코드가 그린다. -->
+    <div class="meditation-session-layer" id="meditation-session-layer" role="dialog" aria-modal="true" aria-labelledby="meditation-session-method" hidden>
+        <div class="meditation-session-top">
+            <span class="meditation-session-method" id="meditation-session-method" data-i18n-initial="meditation.initial.name">복식호흡</span>
+            <div class="meditation-session-toggles">
+                <button type="button" class="meditation-session-toggle" id="meditation-session-sound-toggle" aria-pressed="false" onclick="toggleMeditationSound()" data-i18n-initial="meditation.initial.soundOff">안내 끔</button>
+                <button type="button" class="meditation-session-toggle is-on" id="meditation-vibration-toggle" aria-pressed="true" onclick="toggleMeditationVibration()" data-i18n-initial="meditation.initial.vibrationOn" hidden>진동 켬</button>
+            </div>
+        </div>
+        <div class="meditation-session-phase" id="meditation-phase-line" data-i18n-initial="meditation.initial.phase">배를 부풀리며 천천히 들이마셔요.</div>
+        <div class="meditation-session-stage">
+            <div class="meditation-session-breath" id="meditation-session-breath" aria-hidden="true">
+                <span class="meditation-session-breath-ring"></span>
+                <span class="meditation-session-orb" id="meditation-session-orb"></span>
+                <span class="meditation-session-breath-copy">
+                    <strong class="meditation-session-breath-label" id="meditation-session-breath-label"></strong>
+                    <span class="meditation-session-breath-count" id="meditation-session-breath-count"></span>
+                </span>
+            </div>
+            <div class="meditation-mindfulness-video" id="meditation-mindfulness-video" hidden>
+                <div class="meditation-mindfulness-video-frame" id="meditation-mindfulness-video-frame">
+                    <iframe
+                        id="meditation-mindfulness-iframe"
+                        src="about:blank"
+                        title="마음챙김용 편안한 영상" data-i18n-title="meditation.videoTitle"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        allowfullscreen></iframe>
+                </div>
+            </div>
+            <div class="meditation-phase-steps" id="meditation-phase-steps" hidden></div>
+        </div>
+        <div class="meditation-session-bottom">
+            <div class="meditation-practice-timer" id="meditation-remaining-time" role="timer">05:00</div>
+            <div class="meditation-progress-track" aria-hidden="true">
+                <div class="meditation-progress-bar" id="meditation-progress-bar"></div>
+            </div>
+            <div class="meditation-session-actions">
+                <button type="button" class="meditation-session-btn" id="meditation-pause-btn" data-i18n="meditation.pause" onclick="pauseMeditationSession()">일시정지</button>
+                <button type="button" class="meditation-session-btn is-primary" id="meditation-resume-btn" data-i18n="meditation.resume" onclick="resumeMeditationSession()" hidden>재개</button>
+                <button type="button" class="meditation-session-btn" id="meditation-stop-btn" data-i18n="meditation.stop" onclick="cancelMeditationSession()">중단</button>
+            </div>
+        </div>
+    </div>
+
     <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
     <div id="share-platform-modal" onclick="closeSharePlatformModal()">

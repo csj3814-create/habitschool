@@ -136,8 +136,11 @@ describe('meditation guide helpers', () => {
         expect(APP_SOURCE).toContain('window.toggleGratitudeVoiceInput = function()');
         expect(APP_SOURCE).toContain("return window.SpeechRecognition || window.webkitSpeechRecognition || null;");
         expect(APP_SOURCE).toContain("const GRATITUDE_VOICE_MAX_LENGTH = 500;");
-        expect(APP_SOURCE).toContain('async function openMindfulnessFullscreenExperience()');
-        expect(APP_SOURCE).toContain('function closeMindfulnessFullscreenExperience()');
+        // 마음챙김 영상은 진행 화면 가운데에서 튼다. 카드 영상을 전체화면으로 띄우던 것은 뺐다(2026-12-04 명상 계획 1-2).
+        expect(APP_SOURCE).toContain('function prepareMindfulnessVideoStart()');
+        expect(APP_SOURCE).toContain('function syncMeditationSessionLayer(');
+        expect(APP_SOURCE).not.toContain('frameEl.requestFullscreen');
+        expect(APP_SOURCE).not.toContain('openMindfulnessFullscreenExperience');
         expect(APP_SOURCE).toContain('function renderMindfulnessVideoChips(');
         expect(APP_SOURCE).toContain('function getMindfulnessVideoStartSec(');
         expect(APP_SOURCE).toContain('function renderMeditationPhaseSteps(');
@@ -170,11 +173,14 @@ describe('meditation guide helpers', () => {
         expect(INDEX_SOURCE).toContain('transition: transform var(--phase-transition-duration, 0.92s) linear');
         expect(INDEX_SOURCE).toContain('animation: meditation-water-ripple 1.6s ease-in-out infinite');
         expect(INDEX_SOURCE).toContain('@keyframes meditation-water-ripple');
-        expect(APP_SOURCE).toContain("videoId: 'Zr_nvOU8dd0'");
+        // 다른 사이트 재생이 막힌 영상은 뺐다(2026-12-04, 유튜브 oEmbed 401).
+        expect(APP_SOURCE).not.toContain("videoId: 'Zr_nvOU8dd0'");
         expect(APP_SOURCE).toContain("videoId: 'VNu15Qqomt8'");
         expect(APP_SOURCE).toContain("videoId: '0ZAH8NUMNDQ'");
         expect(APP_SOURCE).toContain("videoId: 'sebYYzRiHqE'");
-        expect(INDEX_SOURCE).toContain('youtube-nocookie.com/embed/Zr_nvOU8dd0?rel=0&playsinline=1');
+        // 진행 중이 아니면 영상 창은 비어 있다. 주소는 시작할 때 코드가 만든다.
+        expect(INDEX_SOURCE).toMatch(/id="meditation-mindfulness-iframe"\s+src="about:blank"/);
+        expect(APP_SOURCE).toContain('https://www.youtube-nocookie.com/embed/');
         expect(FIREBASE_JSON).toContain('https://www.youtube-nocookie.com');
         expect(FIREBASE_JSON).toContain('https://*.ytimg.com');
     });

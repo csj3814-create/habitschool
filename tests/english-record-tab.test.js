@@ -60,7 +60,8 @@ describe('영어 기록 탭에 숨겨 둔 칸을 연다', () => {
         ['공복 그래프', '<div class="card" id="fasting-graph-card"', '<div id="exercise" class="content-section">'],
         ['하이퍼랩스 안내 창', '<div class="modal-overlay" id="guide-modal"', '<div class="modal-overlay" id="notification-permission-guide-modal"'],
         ['걸음수 카드', '<div class="card step-card" id="step-card">', '<div id="step-import-banner"'],
-        ['명상 칸', '<strong id="meditation-method-name"', '<div class="meditation-practice-line" id="meditation-phase-line"'],
+        ['명상 칸', '<div class="meditation-practice-card" id="meditation-practice-card">', '<div class="meditation-journal-block">'],
+        ['명상 진행 화면', '<div class="meditation-session-layer" id="meditation-session-layer"', '<div id="toast"'],
         ['저장 줄', '<div class="submit-bar-helper" id="submit-bar-helper"', '<button class="submit-btn" id="saveDataBtn"'],
     ])('%s에 한국어가 없다', (_, marker, endMarker) => {
         expect(koreanLeft(block(EN_INDEX, marker, endMarker))).toEqual([]);

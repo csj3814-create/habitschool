@@ -228,6 +228,15 @@ const MEDITATION_VIDEO_RANDOM_START_MAX_SEC = 240;
 const MEDITATION_VOICE_INTRO_CYCLES = 3;
 const MEDITATION_TTS_VOLUME = 0.72;
 const MEDITATION_TONE_PEAK_VOLUME_LIMIT = 0.8;
+// 명상 진행 화면(2026-12-04 명상 계획 1-2)
+const MEDITATION_VIBRATION_STORAGE_KEY = 'habitschool-meditation-vibration-v1';
+const MEDITATION_VIBRATION_PATTERNS = Object.freeze({
+    inhale: [60],
+    exhale: [60, 110, 60],
+    complete: [140, 100, 140]
+});
+const MEDITATION_ORB_MIN_SCALE = 0.55;
+const MEDITATION_SESSION_THEME_COLOR = '#0B0F14';
 const MEDIA_PICKER_RECOVERY_GRACE_MS = 12000;
 const MEDIA_PICKER_CAMERA_GRACE_MS = 5 * 60 * 1000;
 const MEDIA_PICKER_CAMERA_RETURN_GRACE_MS = 90 * 1000;
@@ -304,14 +313,10 @@ function isNonGalleryCompatibleImageFile(file = null) {
     return NON_GALLERY_COMPAT_IMAGE_EXTENSIONS.some(ext => name.endsWith(ext));
 }
 
+// '고요한 바다'(Zr_nvOU8dd0)는 뺐다. 영상 주인이 다른 사이트 재생을 막아 "동영상을 재생할 수 없음" 만 떴다
+// (2026-12-04 확인: 유튜브 oEmbed 401). 첫 번째가 기본이라 마음챙김을 처음 고르면 늘 이 화면이었다.
+// 이미 그 영상을 골라 둔 기기는 getSelectedMeditationVideoId 가 목록에 없는 id 라 첫 번째로 돌린다.
 const MINDFULNESS_VIDEO_OPTIONS = Object.freeze([
-    {
-        id: 'calm-ocean-1',
-        label: '고요한 바다',
-        labelEn: 'Calm ocean',
-        videoId: 'Zr_nvOU8dd0',
-        randomStartMaxSec: MEDITATION_VIDEO_RANDOM_START_MAX_SEC
-    },
     {
         id: 'calm-ocean-2',
         label: '상쾌한 숲속',
@@ -346,8 +351,15 @@ let _meditationAudioContext = null;
 let _meditationLastCueToken = '';
 let _meditationSoundEnabled = null;
 let _meditationVideoId = null;
-let _meditationOwnedFullscreen = false;
 let _meditationVideoStartState = { videoId: '', startSec: 0 };
+let _meditationVibrationEnabled = null;
+let _meditationPickerOpen = false;
+let _meditationSessionLayerOpen = false;
+let _meditationWakeLock = null;
+let _meditationWakeLockWanted = false;
+let _meditationWakeLockGeneration = 0;
+let _meditationWakeLockPending = null;
+let _meditationWakeLockUnsupportedWarned = false;
 let _gratitudeSpeechRecognition = null;
 let _gratitudeSpeechSupported = null;
 let _gratitudeSpeechListening = false;
@@ -16086,6 +16098,111 @@ function persistMeditationSoundEnabled(enabled) {
     } catch (_) {}
 }
 
+// 진동은 터치 기기에서 navigator.vibrate 가 있을 때만 쓴다. 아이폰 사파리에는 없어 토글도 숨는다.
+// 데스크톱 크롬에도 함수는 있지만 떨 것이 없어 터치 기기로 좁힌다.
+function isMeditationVibrationSupported() {
+    if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return false;
+    if (Number(navigator.maxTouchPoints || 0) > 0) return true;
+    try {
+        return !!window.matchMedia?.('(pointer: coarse)')?.matches;
+    } catch (_) {
+        return false;
+    }
+}
+
+// 기본은 켬. 직접 끈 회원만 '0' 이 남는다.
+function isMeditationVibrationEnabled() {
+    if (_meditationVibrationEnabled !== null) return _meditationVibrationEnabled;
+    try {
+        _meditationVibrationEnabled = localStorage.getItem(MEDITATION_VIBRATION_STORAGE_KEY) !== '0';
+    } catch (_) {
+        _meditationVibrationEnabled = true;
+    }
+    return _meditationVibrationEnabled;
+}
+
+function persistMeditationVibrationEnabled(enabled) {
+    _meditationVibrationEnabled = !!enabled;
+    try {
+        localStorage.setItem(MEDITATION_VIBRATION_STORAGE_KEY, _meditationVibrationEnabled ? '1' : '0');
+    } catch (_) {}
+}
+
+// 들이쉼에 한 번, 내쉼에 두 번 짧게. 멈춤에는 떨지 않는다. 눈을 감고 해도 끝난 줄 알게 마칠 때도 한 번.
+function vibrateMeditationCue(kind = '') {
+    const pattern = MEDITATION_VIBRATION_PATTERNS[kind];
+    if (!pattern || !isMeditationVibrationSupported() || !isMeditationVibrationEnabled()) return false;
+    // 화면을 한 번도 누르지 않은 페이지(명상 중 새로고침해 이어 가는 경우)에서는 크롬이 진동을 막고 매번 콘솔 오류를
+    // 남긴다. 오류 제보에 콘솔 기록이 같이 오므로, 누른 적이 없으면 보내지 않는다.
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return false;
+    try {
+        return navigator.vibrate(pattern) !== false;
+    } catch (error) {
+        console.warn('[meditation] 진동을 보내지 못했다:', error?.message || error);
+        return false;
+    }
+}
+
+/**
+ * 명상하는 동안 화면을 켜 둔다(Screen Wake Lock, 2026-12-04 명상 계획 1-2).
+ *
+ * 진행 중일 때만 잡고 일시정지·완료·중단 때 푼다(syncMeditationSessionLayer 가 상태를 보고 부른다).
+ * 브라우저는 앱이 뒤로 가면 스스로 풀므로 돌아오면 다시 잡는다(visibilitychange). 지원하지 않는 기기
+ * (오래된 WebView, 일부 삼성 인터넷, iOS 18.4 이전 홈 화면 앱)는 넘어가되 한 번 console.warn 을 남긴다.
+ * 요청이 오가는 사이 풀기가 끼면 늦게 온 잠금은 바로 놓는다 — 세대 번호로 가린다.
+ */
+function requestMeditationWakeLock() {
+    _meditationWakeLockWanted = true;
+    const api = typeof navigator !== 'undefined' ? navigator.wakeLock : null;
+    if (!api || typeof api.request !== 'function') {
+        if (!_meditationWakeLockUnsupportedWarned) {
+            _meditationWakeLockUnsupportedWarned = true;
+            console.warn('[meditation] 이 기기는 화면 켜 두기(Wake Lock)를 지원하지 않아 넘어간다');
+        }
+        return Promise.resolve(false);
+    }
+    if (_meditationWakeLock && !_meditationWakeLock.released) return Promise.resolve(true);
+    if (_meditationWakeLockPending) return _meditationWakeLockPending;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return Promise.resolve(false);
+    const generation = _meditationWakeLockGeneration;
+    const pending = Promise.resolve()
+        .then(() => api.request('screen'))
+        .then((sentinel) => {
+            if (generation !== _meditationWakeLockGeneration || !_meditationWakeLockWanted) {
+                Promise.resolve(sentinel?.release?.()).catch((error) => {
+                    console.warn('[meditation] 늦게 온 화면 켜 두기를 풀지 못했다:', error?.message || error);
+                });
+                return false;
+            }
+            _meditationWakeLock = sentinel;
+            sentinel?.addEventListener?.('release', () => {
+                if (_meditationWakeLock === sentinel) _meditationWakeLock = null;
+            });
+            return true;
+        })
+        .catch((error) => {
+            console.warn('[meditation] 화면 켜 두기를 요청하지 못했다:', error?.name || '', error?.message || error);
+            return false;
+        })
+        .finally(() => {
+            if (_meditationWakeLockPending === pending) _meditationWakeLockPending = null;
+        });
+    _meditationWakeLockPending = pending;
+    return pending;
+}
+
+function releaseMeditationWakeLock() {
+    _meditationWakeLockWanted = false;
+    _meditationWakeLockGeneration += 1;
+    _meditationWakeLockPending = null;
+    const sentinel = _meditationWakeLock;
+    _meditationWakeLock = null;
+    if (!sentinel || sentinel.released) return;
+    Promise.resolve()
+        .then(() => sentinel.release())
+        .catch((error) => console.warn('[meditation] 화면 켜 두기를 풀지 못했다:', error?.message || error));
+}
+
 function getSelectedMeditationVideoId() {
     if (_meditationVideoId) return _meditationVideoId;
     try {
@@ -16380,7 +16497,7 @@ function setMeditationCueTokenFromState(state = _meditationUiState) {
     _meditationLastCueToken = cueInfo?.token || '';
 }
 
-function maybePlayMeditationRunningCue({ force = false } = {}) {
+function maybePlayMeditationRunningCue({ force = false, vibrate = true } = {}) {
     const cueInfo = getMeditationRunningCueInfo(_meditationUiState);
     if (!cueInfo) {
         _meditationLastCueToken = '';
@@ -16397,6 +16514,8 @@ function maybePlayMeditationRunningCue({ force = false } = {}) {
         if (!voiceQueued) {
             playMeditationCue(cueInfo.kind);
         }
+        // 진동은 안내 소리와 따로 켜고 끈다. 소리를 켜며 지금 단계를 다시 들려줄 때는 떨지 않는다.
+        if (vibrate) vibrateMeditationCue(cueInfo.kind);
     }
 }
 
@@ -16463,37 +16582,140 @@ function renderMindfulnessVideoChips({ disabled = false } = {}) {
     `).join('');
 }
 
-function syncMindfulnessVideoFrame({ autoplay = false, forceRandomStart = false } = {}) {
+// 마음챙김 영상은 진행 화면 가운데에서만 튼다(2026-12-04 명상 계획 1-2). 예전에는 카드 안 영상을 전체화면으로
+// 띄워 남은 시간과 문구를 가렸고, 아이폰에서는 전체화면이 되지 않았다. 진행 중이 아니면 비워 둔다 — 앱을 열 때마다
+// 숨은 유튜브 창을 불러오지 않게.
+function syncMindfulnessVideoFrame({ active = false, autoplay = false, forceRandomStart = false } = {}) {
     const iframe = document.getElementById('meditation-mindfulness-iframe');
     if (!iframe) return;
-    const selectedId = getSelectedMeditationVideoId();
-    const nextSrc = buildMindfulnessVideoEmbedUrl(selectedId, { autoplay, forceRandomStart });
-    if (iframe.dataset.currentSrc !== nextSrc) {
+    const nextSrc = active
+        ? buildMindfulnessVideoEmbedUrl(getSelectedMeditationVideoId(), { autoplay, forceRandomStart })
+        : 'about:blank';
+    if ((iframe.dataset.currentSrc || 'about:blank') !== nextSrc) {
         iframe.src = nextSrc;
         iframe.dataset.currentSrc = nextSrc;
     }
 }
 
-async function openMindfulnessFullscreenExperience() {
-    const frameEl = document.querySelector('.meditation-mindfulness-video-frame');
-    if (!frameEl) return;
-    syncMindfulnessVideoFrame({ autoplay: true, forceRandomStart: true });
-    try {
-        if (document.fullscreenElement !== frameEl && typeof frameEl.requestFullscreen === 'function') {
-            await frameEl.requestFullscreen();
-            _meditationOwnedFullscreen = true;
-        }
-    } catch (_) {}
+// 새로 시작할 때마다 영상 시작 지점을 다시 뽑는다. 진행 화면이 그릴 때 이 값으로 영상을 연다.
+function prepareMindfulnessVideoStart() {
+    getMindfulnessVideoStartSec(getSelectedMeditationVideoId(), { forceNew: true });
 }
 
-function closeMindfulnessFullscreenExperience() {
-    syncMindfulnessVideoFrame({ autoplay: false });
-    try {
-        if (_meditationOwnedFullscreen && document.fullscreenElement && typeof document.exitFullscreen === 'function') {
-            document.exitFullscreen();
+// 진행 화면이 열려 있는 동안 뒤 화면(body 바로 아래 다른 칸)을 inert 로 둔다. aria-modal 만으로는 키보드 초점이
+// 덮인 앱 단추로 빠져 보이지 않는 단추를 누를 수 있었다(2026-12-04 교차 검토). 알림(#toast)은 읽히게 둔다.
+// 우리가 건 것만 표시해 두었다가 그것만 푼다.
+function setMeditationSessionBackgroundInert(active, layer) {
+    const children = Array.from(document.body?.children || []);
+    children.forEach((el) => {
+        if (el === layer || el.id === 'toast' || el.tagName === 'SCRIPT') return;
+        if (active) {
+            if (!el.inert) {
+                el.inert = true;
+                el.dataset.meditationInert = '1';
+            }
+        } else if (el.dataset.meditationInert === '1') {
+            el.inert = false;
+            delete el.dataset.meditationInert;
         }
-    } catch (_) {}
-    _meditationOwnedFullscreen = false;
+    });
+}
+
+function setMeditationSessionThemeColor(active) {
+    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+        if (active) {
+            if (meta.dataset.meditationPrevColor === undefined) {
+                meta.dataset.meditationPrevColor = meta.getAttribute('content') || '';
+            }
+            meta.setAttribute('content', MEDITATION_SESSION_THEME_COLOR);
+        } else if (meta.dataset.meditationPrevColor !== undefined) {
+            meta.setAttribute('content', meta.dataset.meditationPrevColor);
+            delete meta.dataset.meditationPrevColor;
+        }
+    });
+}
+
+/**
+ * 진행 화면을 상태에 맞춘다(2026-12-04 명상 계획 1-2). 진행·일시정지면 열고, 아니면 닫는다.
+ * 화면 켜 두기도 여기서 잡고 푼다: 진행 중에만 잡는다. renderMeditationUi 가 상태가 바뀔 때마다 부른다.
+ */
+function syncMeditationSessionLayer(state = _meditationUiState) {
+    const status = state?.status || '';
+    const isActive = status === 'running' || status === 'paused';
+    if (status === 'running') {
+        void requestMeditationWakeLock();
+    } else {
+        releaseMeditationWakeLock();
+    }
+    const layer = document.getElementById('meditation-session-layer');
+    if (!layer) return { opened: false, closed: false };
+    layer.hidden = !isActive;
+    if (isActive === _meditationSessionLayerOpen) return { opened: false, closed: false };
+    _meditationSessionLayerOpen = isActive;
+    document.documentElement.classList.toggle('meditation-session-open', isActive);
+    setMeditationSessionThemeColor(isActive);
+    setMeditationSessionBackgroundInert(isActive, layer);
+    if (isActive) _meditationPickerOpen = false;
+    return { opened: isActive, closed: !isActive };
+}
+
+function getMeditationBreathFill(visual = '', progress = 0) {
+    const ratio = Math.min(1, Math.max(0, Number(progress) || 0));
+    if (visual === 'exhale') return 1 - ratio;
+    if (visual === 'hold-empty') return 0;
+    if (visual === 'hold-full' || visual === 'hold') return 1;
+    return ratio;
+}
+
+function getMeditationBreathScale(fill = 0) {
+    return Number((MEDITATION_ORB_MIN_SCALE + ((1 - MEDITATION_ORB_MIN_SCALE) * fill)).toFixed(4));
+}
+
+// 큰 숨 원. 단계가 바뀔 때 한 번만 지금 자리에서 그 단계 끝 크기로 옮겨 놓고, 그 사이는 CSS 가 움직인다.
+// 매초 다시 정하면 원이 1초마다 끊겨 움직인다.
+function renderMeditationBreathOrb(state, phaseUiState = null) {
+    const breathEl = document.getElementById('meditation-session-breath');
+    const orbEl = document.getElementById('meditation-session-orb');
+    if (!breathEl || !orbEl) return;
+    const labelEl = document.getElementById('meditation-session-breath-label');
+    const countEl = document.getElementById('meditation-session-breath-count');
+    const steps = Array.isArray(phaseUiState?.steps) ? phaseUiState.steps : [];
+    const status = state?.status || '';
+    breathEl.hidden = !steps.length;
+    if (!steps.length || (status !== 'running' && status !== 'paused')) {
+        orbEl.dataset.token = '';
+        return;
+    }
+    const activeIndex = Number.isInteger(phaseUiState.activeIndex) ? phaseUiState.activeIndex : 0;
+    const step = steps[activeIndex] || {};
+    const visual = String(step.visual || '').trim();
+    const stepSec = Math.max(1, Number(phaseUiState.activeStepSeconds || step.seconds || 1));
+    const elapsedInStep = Math.min(stepSec, Math.max(0, Number(phaseUiState.activeElapsedSec || 0)));
+    const startScale = getMeditationBreathScale(getMeditationBreathFill(visual, elapsedInStep / stepSec));
+    if (labelEl) {
+        labelEl.textContent = status === 'paused'
+            ? (isEnglishLocale() ? 'Paused' : '일시정지')
+            : String(step.label || '');
+    }
+    if (countEl) {
+        countEl.textContent = status === 'running'
+            ? String(Math.max(1, Math.ceil(stepSec - elapsedInStep)))
+            : '';
+    }
+    if (status !== 'running') {
+        orbEl.style.setProperty('--breath-duration', '0s');
+        orbEl.style.setProperty('--breath-scale', String(startScale));
+        orbEl.dataset.token = '';
+        return;
+    }
+    const token = `${state.dateStr}:${state.methodId}:${state.endAtMs}:${phaseUiState.cycleIndex || 0}:${activeIndex}`;
+    if (orbEl.dataset.token === token) return;
+    orbEl.dataset.token = token;
+    orbEl.style.setProperty('--breath-duration', '0s');
+    orbEl.style.setProperty('--breath-scale', String(startScale));
+    void orbEl.offsetWidth;
+    orbEl.style.setProperty('--breath-duration', `${Math.max(0.1, stepSec - elapsedInStep)}s`);
+    orbEl.style.setProperty('--breath-scale', String(getMeditationBreathScale(getMeditationBreathFill(visual, 1))));
 }
 
 function getMeditationPhaseStartFill(visual = '') {
@@ -16576,26 +16798,55 @@ function renderMeditationPhaseSteps(phaseStepsEl, phaseUiState = null) {
     phaseStepsEl.hidden = false;
 }
 
-function renderMeditationUi({ skipGuideUpdate = false } = {}) {
-    const state = _meditationUiState || createMeditationUiState();
+// 매초 바뀌는 것만: 남은 시간·막대·단계 문구·단계 칸·숨 원. 타이머 틱은 이것만 부른다(2026-12-04 명상 계획 1-2) —
+// 예전에는 매초 칩과 기록 안내 카드까지 통째로 다시 그렸다.
+function renderMeditationProgress(state = _meditationUiState || createMeditationUiState()) {
     const methodMeta = getMeditationMethodMeta(state.methodId);
     const totalSec = Math.max(1, Number(state.durationSec || methodMeta.durationSec || 1));
     const remainingSec = state.done ? 0 : getMeditationCountdownSeconds(state);
     const elapsedSec = Math.max(0, totalSec - remainingSec);
-    const isActive = state.status === 'running' || state.status === 'paused';
     const phaseUiState = getMeditationPhaseUiState(state.methodId, { elapsedSec, remainingSec, totalSec });
+
+    renderMeditationPhaseSteps(document.getElementById('meditation-phase-steps'), phaseUiState);
+    const phaseEl = document.getElementById('meditation-phase-line');
+    if (phaseEl) {
+        phaseEl.textContent = state.done
+            ? methodMeta.completionLine
+            : getMeditationPhaseLine(state.methodId, { elapsedSec, remainingSec, totalSec });
+    }
+    const timerEl = document.getElementById('meditation-remaining-time');
+    if (timerEl) timerEl.textContent = formatMeditationClock(state.done ? totalSec : remainingSec);
+    const progressEl = document.getElementById('meditation-progress-bar');
+    if (progressEl) {
+        const progress = state.done ? 1 : Math.min(1, Math.max(0, elapsedSec / totalSec));
+        progressEl.style.width = `${Math.round(progress * 100)}%`;
+    }
+    renderMeditationBreathOrb(state, phaseUiState);
+}
+
+function renderMeditationUi({ skipGuideUpdate = false } = {}) {
+    const state = _meditationUiState || createMeditationUiState();
+    const methodMeta = getMeditationMethodMeta(state.methodId);
+    const totalSec = Math.max(1, Number(state.durationSec || methodMeta.durationSec || 1));
+    const isActive = state.status === 'running' || state.status === 'paused';
+    const isMindfulness = state.methodId === MEDITATION_METHOD_IDS.MINDFULNESS;
+    const isEnglish = isEnglishLocale();
+
+    // 진행 화면을 먼저 연다. 숨 원은 보이는 상태에서 움직이기 시작해야 처음 크기가 제대로 잡힌다.
+    const layerChange = syncMeditationSessionLayer(state);
+    renderMeditationProgress(state);
 
     const nameEl = document.getElementById('meditation-method-name');
     const guideEl = document.getElementById('meditation-method-guide');
     const durationEl = document.getElementById('meditation-method-duration');
-    const phaseStepsEl = document.getElementById('meditation-phase-steps');
-    const phaseEl = document.getElementById('meditation-phase-line');
-    const timerEl = document.getElementById('meditation-remaining-time');
-    const progressEl = document.getElementById('meditation-progress-bar');
+    const sessionMethodEl = document.getElementById('meditation-session-method');
     const completionEl = document.getElementById('meditation-completion-line');
     const noteEl = document.querySelector('.meditation-common-note');
     const mindfulnessVideoEl = document.getElementById('meditation-mindfulness-video');
-    const soundToggleBtn = document.getElementById('meditation-sound-toggle');
+    const pickerEl = document.getElementById('meditation-method-picker');
+    const pickerToggleBtn = document.getElementById('meditation-picker-toggle');
+    const videoChipListEl = document.getElementById('meditation-video-chip-list');
+    const vibrationToggleBtn = document.getElementById('meditation-vibration-toggle');
     const startBtn = document.getElementById('meditation-start-btn');
     const pauseBtn = document.getElementById('meditation-pause-btn');
     const resumeBtn = document.getElementById('meditation-resume-btn');
@@ -16604,24 +16855,31 @@ function renderMeditationUi({ skipGuideUpdate = false } = {}) {
     if (nameEl) nameEl.textContent = methodMeta.name;
     if (guideEl) guideEl.textContent = methodMeta.guide;
     if (durationEl) durationEl.textContent = formatMeditationDurationLabel(totalSec);
-    renderMeditationPhaseSteps(phaseStepsEl, phaseUiState);
-    if (phaseEl) {
-        phaseEl.textContent = state.done
-            ? methodMeta.completionLine
-            : getMeditationPhaseLine(state.methodId, { elapsedSec, remainingSec, totalSec });
+    if (sessionMethodEl) sessionMethodEl.textContent = `${methodMeta.name} · ${formatMeditationDurationLabel(totalSec)}`;
+    if (mindfulnessVideoEl) mindfulnessVideoEl.hidden = !(isMindfulness && isActive);
+    syncMindfulnessVideoFrame({
+        active: isMindfulness && isActive,
+        autoplay: isMindfulness && state.status === 'running'
+    });
+    if (pickerEl) pickerEl.hidden = isActive || !_meditationPickerOpen;
+    if (pickerToggleBtn) {
+        pickerToggleBtn.hidden = isActive;
+        pickerToggleBtn.setAttribute('aria-expanded', _meditationPickerOpen && !isActive ? 'true' : 'false');
+        pickerToggleBtn.textContent = _meditationPickerOpen
+            ? (isEnglish ? 'Close' : '접기')
+            : (isEnglish ? 'Change' : '바꾸기');
     }
-    if (timerEl) timerEl.textContent = formatMeditationClock(state.done ? totalSec : remainingSec);
-    if (progressEl) {
-        const progress = state.done ? 1 : Math.min(1, Math.max(0, elapsedSec / totalSec));
-        progressEl.style.width = `${Math.round(progress * 100)}%`;
-    }
-    if (mindfulnessVideoEl) {
-        const isMindfulness = state.methodId === MEDITATION_METHOD_IDS.MINDFULNESS;
-        mindfulnessVideoEl.hidden = !isMindfulness;
-        renderMindfulnessVideoChips({ disabled: isActive });
-        syncMindfulnessVideoFrame({ autoplay: isMindfulness && state.status === 'running' });
-    } else {
-        closeMindfulnessFullscreenExperience();
+    if (videoChipListEl) videoChipListEl.hidden = !isMindfulness;
+    renderMindfulnessVideoChips({ disabled: isActive });
+    if (vibrationToggleBtn) {
+        const supported = isMeditationVibrationSupported();
+        const enabled = isMeditationVibrationEnabled();
+        vibrationToggleBtn.hidden = !supported;
+        vibrationToggleBtn.textContent = isEnglish
+            ? (enabled ? 'Vibration on' : 'Vibration off')
+            : (enabled ? '진동 켬' : '진동 끔');
+        vibrationToggleBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+        vibrationToggleBtn.classList.toggle('is-on', enabled);
     }
     if (completionEl) {
         const completionLine = state.done
@@ -16639,14 +16897,17 @@ function renderMeditationUi({ skipGuideUpdate = false } = {}) {
     if (noteEl) noteEl.textContent = isEnglishLocale()
         ? 'Sit comfortably. Do not force it. Stop if you feel dizzy.'
         : MEDITATION_COMMON_NOTE;
-    if (soundToggleBtn) {
+    // 안내 소리 단추는 카드와 진행 화면에 하나씩 있다.
+    ['meditation-sound-toggle', 'meditation-session-sound-toggle'].forEach((id) => {
+        const soundToggleBtn = document.getElementById(id);
+        if (!soundToggleBtn) return;
         const enabled = isMeditationSoundEnabled();
         soundToggleBtn.textContent = isEnglishLocale()
             ? (enabled ? 'Guide on' : 'Guide off')
             : (enabled ? '안내 켬' : '안내 끔');
         soundToggleBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
         soundToggleBtn.classList.toggle('is-on', enabled);
-    }
+    });
     if (startBtn) {
         startBtn.hidden = isActive;
         startBtn.textContent = isEnglishLocale()
@@ -16658,6 +16919,20 @@ function renderMeditationUi({ skipGuideUpdate = false } = {}) {
     if (stopBtn) stopBtn.hidden = !isActive;
 
     renderMeditationMethodChips();
+    // 진행 화면이 열리면 그 안의 단추로, 닫히면 카드의 시작 단추로 초점을 옮긴다(화면 읽기·키보드).
+    // 다른 탭에 있다가 끝났을 수도 있어 화면은 굴리지 않는다.
+    // 일시정지·재개를 누르면 누른 단추가 숨는다. 그때도 초점을 지금 보이는 단추로 옮긴다.
+    try {
+        const focused = document.activeElement;
+        const lostFocus = !focused || focused === document.body || !!focused.hidden;
+        if (layerChange?.opened || (isActive && lostFocus)) {
+            (state.status === 'paused' ? resumeBtn : pauseBtn)?.focus?.({ preventScroll: true });
+        } else if (layerChange?.closed) {
+            startBtn?.focus?.({ preventScroll: true });
+        }
+    } catch (error) {
+        console.warn('[meditation] 진행 화면 초점을 옮기지 못했다:', error?.message || error);
+    }
     if (!skipGuideUpdate) updateRecordFlowGuides('sleep');
 }
 
@@ -16665,8 +16940,10 @@ function completeMeditationSession({ shouldNotify = true } = {}) {
     const currentDateStr = _meditationUiState?.dateStr || getSelectedRecordDateStr();
     stopMeditationTimerTick();
     clearMeditationJson(MEDITATION_TIMER_STORAGE_KEY);
-    closeMindfulnessFullscreenExperience();
     const finished = _meditationUiState || createMeditationUiState({ dateStr: currentDateStr });
+    // 마친 시각은 실제로 끝난 시각(endAtMs)이다. 화면이 꺼졌거나 앱이 뒤에 있으면 틱이 늦게 돌아
+    // 돌아와서 확인한 시각이 남았다(2026-12-04 명상 계획 1-2).
+    const finishedAtMs = finished.endAtMs > 0 ? Math.min(finished.endAtMs, Date.now()) : Date.now();
     _meditationUiState = createMeditationUiState({
         ...finished,
         dateStr: currentDateStr,
@@ -16677,13 +16954,14 @@ function completeMeditationSession({ shouldNotify = true } = {}) {
         // 0초가 들어 있어 그 값이 그대로 저장됐다(2026-12-03 확인: 90일 완료 422건 모두 방법이 비었고 80건은 0초).
         completionMethodId: finished.methodId,
         completionDurationSec: finished.durationSec,
-        completedAt: new Date().toISOString()
+        completedAt: new Date(finishedAtMs).toISOString()
     });
     _meditationRestorableState = createMeditationUiState(_meditationUiState);
     writeMeditationDraftState(_meditationUiState);
     cancelMeditationVoiceCue();
     _meditationLastCueToken = '';
     playMeditationCue('complete');
+    vibrateMeditationCue('complete');
     renderMeditationUi();
     void saveCompletedMeditationNow(_meditationUiState, { notify: shouldNotify });
 }
@@ -16818,7 +17096,8 @@ function startMeditationTimerTick() {
             return;
         }
         maybePlayMeditationRunningCue({ force: false });
-        renderMeditationUi({ skipGuideUpdate: false });
+        // 진행 중에는 진행 화면이 앱을 덮고 있다. 매초는 시간·문구·숨 원만 고친다.
+        renderMeditationProgress(_meditationUiState);
     }, 1000);
 }
 
@@ -16860,6 +17139,7 @@ function applyMeditationLogToUi(sleepAndMind = null, { selectedDateStr = getSele
     if (timerState) {
         if (timerState.status === 'running' && getMeditationCountdownSeconds(timerState) <= 0) {
             // 앱을 닫아 둔 사이 시간이 다 됐다. 마친 방법과 길이를 분명히 넣는다(completeMeditationSession 과 같은 까닭).
+            // 마친 시각은 다시 연 시각이 아니라 끝난 시각이다.
             nextState = createMeditationUiState({
                 ...timerState,
                 dateStr: selectedDateStr,
@@ -16868,7 +17148,7 @@ function applyMeditationLogToUi(sleepAndMind = null, { selectedDateStr = getSele
                 remainingSec: 0,
                 completionMethodId: timerState.methodId,
                 completionDurationSec: timerState.durationSec,
-                completedAt: new Date().toISOString()
+                completedAt: new Date(Math.min(timerState.endAtMs, Date.now())).toISOString()
             });
             clearMeditationJson(MEDITATION_TIMER_STORAGE_KEY);
             writeMeditationDraftState(nextState);
@@ -17328,9 +17608,6 @@ window.selectMeditationMethod = function(methodId = DEFAULT_MEDITATION_METHOD_ID
     const currentDateStr = getSelectedRecordDateStr();
     if (_meditationUiState?.status === 'running' || _meditationUiState?.status === 'paused') return;
     const methodMeta = getMeditationMethodMeta(methodId);
-    if (methodMeta.id !== MEDITATION_METHOD_IDS.MINDFULNESS) {
-        closeMindfulnessFullscreenExperience();
-    }
     // 그날 이미 마쳤으면 칩은 '다시 하기' 로 할 방법만 고른다. 예전에는 완료를 풀고 초안도 지워서,
     // 그 뒤 저장하면 그날 명상이 사라졌다(2026-12-03 확인).
     const current = _meditationUiState;
@@ -17383,10 +17660,11 @@ window.startMeditationSession = function() {
     });
     writeMeditationTimerState(_meditationUiState);
     _meditationLastCueToken = '';
-    renderMeditationUi();
     if (_meditationUiState.methodId === MEDITATION_METHOD_IDS.MINDFULNESS) {
-        void openMindfulnessFullscreenExperience();
+        prepareMindfulnessVideoStart();
     }
+    // 진행 화면이 열리고 화면 켜 두기를 잡는다(syncMeditationSessionLayer). 마음챙김 영상도 이때 가운데에서 튼다.
+    renderMeditationUi();
     if (_meditationUiState.methodId === MEDITATION_METHOD_IDS.MINDFULNESS) {
         playMeditationCue('mindfulness_start');
     } else {
@@ -17437,7 +17715,6 @@ window.cancelMeditationSession = function() {
     stopMeditationTimerTick();
     cancelMeditationVoiceCue();
     clearMeditationJson(MEDITATION_TIMER_STORAGE_KEY);
-    closeMindfulnessFullscreenExperience();
     // 중단 = 멈추고 처음으로. 돌아갈 상태가 진행 중이면 그건 돌아갈 곳이 아니다.
     // 돌아갈 상태가 없어도 그날 이미 마친 명상(초안)이 있으면 그리로 간다. 중단은 마친 명상을 지우지 않는다.
     const fallbackState = (_meditationRestorableState
@@ -17481,10 +17758,12 @@ window.toggleMeditationSound = function() {
     if (_meditationUiState?.status === 'running') {
         if (nextEnabled) {
             _meditationLastCueToken = '';
-            maybePlayMeditationRunningCue({ force: true });
+            maybePlayMeditationRunningCue({ force: true, vibrate: false });
         } else {
             cancelMeditationVoiceCue();
-            setMeditationCueTokenFromState(null);
+            // 지금 단계 표는 남긴다. 비우면 다음 틱이 같은 단계를 새 단계로 보고 진동을 한 번 더 냈다
+            // — 눈을 감고 진동으로 박자를 따라가는 회원에게 단계 중간의 거짓 신호다(2026-12-04 교차 검토).
+            setMeditationCueTokenFromState(_meditationUiState);
         }
     } else if (!nextEnabled) {
         cancelMeditationVoiceCue();
@@ -17493,9 +17772,26 @@ window.toggleMeditationSound = function() {
     renderMeditationUi({ skipGuideUpdate: true });
 };
 
-document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement) {
-        _meditationOwnedFullscreen = false;
+window.toggleMeditationVibration = function() {
+    const nextEnabled = !isMeditationVibrationEnabled();
+    persistMeditationVibrationEnabled(nextEnabled);
+    if (!nextEnabled && isMeditationVibrationSupported()) {
+        try { navigator.vibrate(0); } catch (_) {}
+    }
+    renderMeditationUi({ skipGuideUpdate: true });
+};
+
+// 시작 전 카드의 '바꾸기': 방법 칩(마음챙김이면 영상 칩도)을 펼치고 접는다.
+window.toggleMeditationPicker = function() {
+    if (_meditationUiState?.status === 'running' || _meditationUiState?.status === 'paused') return;
+    _meditationPickerOpen = !_meditationPickerOpen;
+    renderMeditationUi({ skipGuideUpdate: true });
+};
+
+// 앱을 뒤로 보내면 브라우저가 화면 켜 두기를 스스로 푼다. 명상 중에 돌아오면 다시 잡는다.
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && _meditationUiState?.status === 'running') {
+        void requestMeditationWakeLock();
     }
 });
 
