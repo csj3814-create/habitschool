@@ -16275,20 +16275,35 @@ function maybePlayMeditationRunningCue({ force = false } = {}) {
     }
 }
 
-function buildMeditationSavePayload(dateStr = getSelectedRecordDateStr()) {
+/**
+ * 저장할 때 sleepAndMind 에 펼쳐 넣을 명상 칸.
+ *
+ * 하루 기록은 완료에서 미완료로 내려가지 않는다. 예전에는 화면 상태를 그대로 실어서, 명상을 마친 뒤
+ * 방법 칩을 누르거나 '다시 하기' 도중에 감사 일기를 저장하면 그날 완료가 false 로 덮였다(2026-12-03 확인).
+ * 그날 이미 저장된 완료가 있고 지금 화면이 완료가 아니면, 저장된 방법·길이·시각은 건드리지 않고 완료만 다시 적는다.
+ *
+ * 마치기 전에는 방법·길이를 싣지 않는다. 방법 id 가 있으면 끝낸 기록이라고 읽을 수 있게.
+ */
+function buildMeditationSavePayload(dateStr = getSelectedRecordDateStr(), savedSleepAndMind = null) {
     const current = (_meditationUiState && _meditationUiState.dateStr === dateStr)
         ? _meditationUiState
         : createMeditationUiState({ dateStr });
-    const methodMeta = getMeditationMethodMeta(current.methodId);
+    // '다시 하기' 도중이면 화면은 진행 중이지만, 아까 마친 명상은 초안에 남아 있다.
+    const finished = current.done ? current : readMeditationDraftState(dateStr);
+    if (finished?.done) {
+        return {
+            meditationDone: true,
+            meditationMethodId: finished.completionMethodId || '',
+            meditationDurationSec: finished.completionDurationSec || 0,
+            meditationCompletedAt: finished.completedAt || new Date().toISOString()
+        };
+    }
+    if (savedSleepAndMind?.meditationDone === true) {
+        return { meditationDone: true };
+    }
     return {
-        meditationDone: !!current.done,
-        meditationMethodId: current.done
-            ? (current.completionMethodId || '')
-            : (current.methodId || methodMeta.id),
-        meditationDurationSec: current.done
-            ? (current.completionDurationSec || 0)
-            : (current.durationSec || methodMeta.durationSec),
-        meditationCompletedAt: current.done ? (current.completedAt || new Date().toISOString()) : ''
+        meditationDone: false,
+        meditationCompletedAt: ''
     };
 }
 
@@ -16526,12 +16541,17 @@ function completeMeditationSession({ shouldNotify = true } = {}) {
     stopMeditationTimerTick();
     clearMeditationJson(MEDITATION_TIMER_STORAGE_KEY);
     closeMindfulnessFullscreenExperience();
+    const finished = _meditationUiState || createMeditationUiState({ dateStr: currentDateStr });
     _meditationUiState = createMeditationUiState({
-        ..._meditationUiState,
+        ...finished,
         dateStr: currentDateStr,
         done: true,
         status: 'completed',
         remainingSec: 0,
+        // 지금 마친 방법과 길이를 분명히 넣는다. 펼쳐 넣은 진행 중 상태에는 빈 completionMethodId 와
+        // 0초가 들어 있어 그 값이 그대로 저장됐다(2026-12-03 확인: 90일 완료 422건 모두 방법이 비었고 80건은 0초).
+        completionMethodId: finished.methodId,
+        completionDurationSec: finished.durationSec,
         completedAt: new Date().toISOString()
     });
     _meditationRestorableState = createMeditationUiState(_meditationUiState);
@@ -16540,11 +16560,116 @@ function completeMeditationSession({ shouldNotify = true } = {}) {
     _meditationLastCueToken = '';
     playMeditationCue('complete');
     renderMeditationUi();
-    if (shouldNotify) {
-        showToast(isEnglishLocale()
-            ? '🧘 Meditation complete. Save to add it to today’s log.'
-            : '🧘 명상을 마쳤어요. 저장하면 오늘 기록에 반영돼요.');
+    void saveCompletedMeditationNow(_meditationUiState, { notify: shouldNotify });
+}
+
+function showMeditationSavePendingToast() {
+    showToast(isEnglishLocale()
+        ? '🧘 Meditation complete. Save to add it to today’s log.'
+        : '🧘 명상을 마쳤어요. 저장하면 오늘 기록에 반영돼요.');
+}
+
+/**
+ * 마친 명상을 저장 버튼 없이 그날 기록에 바로 남긴다(2026-12-03 명상 계획 1-1).
+ *
+ * 그날 문서가 있을 때만 쓴다. 그날 첫 문서가 생기면 첫 기록·환영 포인트 흐름이 돈다 — 첫 기록은
+ * 식단 사진이라는 원칙과 부딪치지 않게, 문서가 없으면 지금처럼 저장 버튼으로 보낸다.
+ * 명상 네 칸만 merge 로 쓰므로 화면의 다른 칸(아직 저장하지 않은 사진·글)은 건드리지 않는다.
+ * 포인트는 서버 정산(awardPoints)이 매긴다. Health Connect 자동 저장과 같은 방식이다.
+ * 못 쓰면 초안(localStorage)이 남아 저장 버튼으로 그대로 저장된다.
+ */
+let _meditationAutoSaveKey = '';
+
+async function saveCompletedMeditationNow(state = _meditationUiState, { notify = true } = {}) {
+    const showPending = () => { if (notify) showMeditationSavePendingToast(); };
+    if (!state?.done) return false;
+    const user = auth.currentUser;
+    const dateStr = String(state.dateStr || '').trim();
+    const { todayStr } = getDatesInfo();
+    if (!user || !dateStr || dateStr > todayStr) {
+        showPending();
+        return false;
     }
+    const docId = `${user.uid}_${dateStr}`;
+    const saveKey = `${docId}:${state.completedAt || ''}`;
+    if (_meditationAutoSaveKey === saveKey) return false;
+    _meditationAutoSaveKey = saveKey;
+    const meditationPatch = {
+        meditationDone: true,
+        meditationMethodId: state.completionMethodId || '',
+        meditationDurationSec: state.completionDurationSec || 0,
+        meditationCompletedAt: state.completedAt || new Date().toISOString()
+    };
+    try {
+        const snap = await withRejectingTimeout(
+            getDocFromServer(doc(db, 'daily_logs', docId)),
+            HEALTH_AUTOSAVE_READ_TIMEOUT_MS,
+            'meditation_autosave_read_timeout'
+        );
+        if (!snap.exists()) {
+            showPending();
+            return false;
+        }
+        const savedLog = snap.data() || {};
+        await withRejectingTimeout(
+            setDoc(doc(db, 'daily_logs', docId), {
+                userId: user.uid,
+                date: dateStr,
+                sleepAndMind: meditationPatch,
+                timestamp: serverTimestamp()
+            }, { merge: true }),
+            HEALTH_AUTOSAVE_WRITE_TIMEOUT_MS,
+            'meditation_autosave_write_timeout'
+        );
+        // 기기 안 사본에는 명상 네 칸만 더한다. 읽고 쓰는 사이에 저장 버튼이 먼저 끝났으면 사본이 더 새것이라,
+        // 앞서 읽은 서버 값으로 통째로 바꾸면 방금 저장한 감사 일기가 사본에서 빠진다(2026-12-03 검토).
+        const base = getCachedDailyLog(docId) || savedLog;
+        const committed = {
+            ...base,
+            userId: user.uid,
+            date: dateStr,
+            sleepAndMind: { ...(base.sleepAndMind || {}), ...meditationPatch },
+            timestamp: new Date().toISOString()
+        };
+        updateLocalDailyLogCaches(docId, committed, { updateGallery: false });
+        rememberMeditationFirstDone();
+        if (notify) {
+            const isToday = dateStr === todayStr;
+            showToast(isEnglishLocale()
+                ? (isToday ? '🧘 Meditation complete. Saved to today’s log.' : '🧘 Meditation complete. Saved to this day’s log.')
+                : (isToday ? '🧘 명상을 마쳤어요. 오늘 기록에 바로 저장했어요.' : '🧘 명상을 마쳤어요. 이 날 기록에 바로 저장했어요.'));
+        }
+        reconcileSettlementAfterBackgroundSave(user.uid, docId, dateStr);
+        return true;
+    } catch (error) {
+        noteFirestoreConnectivityFailure(error, 'meditation autosave');
+        console.warn('[meditation-autosave] 바로 저장하지 못해 저장 버튼으로 남긴다:', error?.code || '', error?.message || error);
+        _meditationAutoSaveKey = '';
+        showPending();
+        return false;
+    }
+}
+
+// 처음 명상을 마친 때를 회원 문서에 한 번 남긴다(2026-12-03 명상 계획 1-1). 처음 하는 회원에게만
+// 안내 소리를 켜 두고(1-3), 한 번도 해 보지 않은 회원에게만 권하려고(2-1) 쓴다. 다른 기기에서 먼저
+// 남겼으면 대시보드가 읽어 온 회원 문서에 값이 있으니 덮지 않는다.
+function rememberMeditationFirstDone() {
+    const user = auth.currentUser;
+    if (!user) return;
+    const key = `habitschool_meditation_first_done_${user.uid}`;
+    const markLocal = () => {
+        try { localStorage.setItem(key, '1'); } catch (_) { }
+    };
+    try {
+        if (localStorage.getItem(key)) return;
+    } catch (_) { }
+    if (getDietProgramUserData()?.settings?.meditationFirstDoneAt) {
+        markLocal();
+        return;
+    }
+    setDoc(doc(db, 'users', user.uid), { settings: { meditationFirstDoneAt: serverTimestamp() } }, { merge: true })
+        .then(markLocal)
+        .catch((error) => console.warn('[meditation] 처음 마친 때를 남기지 못했다:', error?.message || error));
 }
 
 function startMeditationTimerTick() {
@@ -16600,16 +16725,20 @@ function applyMeditationLogToUi(sleepAndMind = null, { selectedDateStr = getSele
     const timerState = readMeditationTimerState(selectedDateStr);
     if (timerState) {
         if (timerState.status === 'running' && getMeditationCountdownSeconds(timerState) <= 0) {
+            // 앱을 닫아 둔 사이 시간이 다 됐다. 마친 방법과 길이를 분명히 넣는다(completeMeditationSession 과 같은 까닭).
             nextState = createMeditationUiState({
                 ...timerState,
                 dateStr: selectedDateStr,
                 done: true,
                 status: 'completed',
                 remainingSec: 0,
+                completionMethodId: timerState.methodId,
+                completionDurationSec: timerState.durationSec,
                 completedAt: new Date().toISOString()
             });
             clearMeditationJson(MEDITATION_TIMER_STORAGE_KEY);
             writeMeditationDraftState(nextState);
+            void saveCompletedMeditationNow(nextState, { notify: true });
         } else {
             nextState = createMeditationUiState({
                 ...nextState,
@@ -17068,15 +17197,21 @@ window.selectMeditationMethod = function(methodId = DEFAULT_MEDITATION_METHOD_ID
     if (methodMeta.id !== MEDITATION_METHOD_IDS.MINDFULNESS) {
         closeMindfulnessFullscreenExperience();
     }
-    clearMeditationDraftState(currentDateStr);
+    // 그날 이미 마쳤으면 칩은 '다시 하기' 로 할 방법만 고른다. 예전에는 완료를 풀고 초안도 지워서,
+    // 그 뒤 저장하면 그날 명상이 사라졌다(2026-12-03 확인).
+    const current = _meditationUiState;
+    const keepCompletion = !!(current?.done && current.dateStr === currentDateStr);
+    if (!keepCompletion) clearMeditationDraftState(currentDateStr);
     _meditationUiState = createMeditationUiState({
         dateStr: currentDateStr,
         methodId: methodMeta.id,
         durationSec: methodMeta.durationSec,
-        done: false,
-        completedAt: '',
-        status: 'idle',
-        remainingSec: methodMeta.durationSec
+        done: keepCompletion,
+        status: keepCompletion ? 'completed' : 'idle',
+        remainingSec: keepCompletion ? 0 : methodMeta.durationSec,
+        completionMethodId: keepCompletion ? current.completionMethodId : '',
+        completionDurationSec: keepCompletion ? current.completionDurationSec : 0,
+        completedAt: keepCompletion ? current.completedAt : ''
     });
     _meditationRestorableState = createMeditationUiState(_meditationUiState);
     setMeditationCueTokenFromState(null);
@@ -17095,7 +17230,10 @@ window.startMeditationSession = function() {
     ensureMeditationAudioContext();
     cancelMeditationVoiceCue();
     stopMeditationTimerTick();
-    clearMeditationDraftState(currentDateStr);
+    // '다시 하기' 는 이미 마친 명상을 지우지 않는다. 도중에 중단하거나 앱을 닫아도 그날 완료는 남는다.
+    if (!(_meditationUiState?.done && _meditationUiState.dateStr === currentDateStr)) {
+        clearMeditationDraftState(currentDateStr);
+    }
     _meditationRestorableState = _meditationUiState
         ? createMeditationUiState(_meditationUiState)
         : createMeditationUiState({ dateStr: currentDateStr, methodId: methodMeta.id });
@@ -17167,11 +17305,12 @@ window.cancelMeditationSession = function() {
     clearMeditationJson(MEDITATION_TIMER_STORAGE_KEY);
     closeMindfulnessFullscreenExperience();
     // 중단 = 멈추고 처음으로. 돌아갈 상태가 진행 중이면 그건 돌아갈 곳이 아니다.
+    // 돌아갈 상태가 없어도 그날 이미 마친 명상(초안)이 있으면 그리로 간다. 중단은 마친 명상을 지우지 않는다.
     const fallbackState = (_meditationRestorableState
         && _meditationRestorableState.dateStr === getSelectedRecordDateStr()
         && !isActiveMeditationStatus(_meditationRestorableState.status))
         ? _meditationRestorableState
-        : null;
+        : readMeditationDraftState(getSelectedRecordDateStr());
     if (fallbackState) {
         _meditationUiState = createMeditationUiState(fallbackState);
     } else {
@@ -25966,7 +26105,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                 removedSlots: removedDietSlots
             });
 
-            const meditationPayload = buildMeditationSavePayload(selectedDateStr);
+            const meditationPayload = buildMeditationSavePayload(selectedDateStr, oldData.sleepAndMind);
             const meditationDone = meditationPayload.meditationDone;
             const gratitudeText = sanitizeText(document.getElementById('gratitude-journal').value, 500);
             // 마음 공유를 끈 날 원문(private/mind)을 못 읽어 칸이 비어 보이는 채로 저장하면 하나뿐인 원문을
@@ -26105,6 +26244,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                     noteRecordDateRolledOver(dateRolledOverDuringEdit, selectedDateStr);
                 } else { throw e; }
             }
+            if (saveData.sleepAndMind?.meditationDone) rememberMeditationFirstDone();
             await withAsyncTimeout(
                 syncHabitGroupCheckinsForDailyLog({ user, dateStr: selectedDateStr, docId, saveData }),
                 HABIT_GROUP_LOAD_TIMEOUT_MS,
