@@ -58,13 +58,17 @@ function loadMachine({
         slice('window.cancelMeditationSession = function', '\nwindow.toggleMeditationSound = function')
     ].join('\n');
 
-    const calls = { toast: [], warn: [], writes: [], reconcile: [], cache: [] };
+    const calls = { toast: [], warn: [], info: [], writes: [], reconcile: [], cache: [], serverReads: 0 };
     const localStorage = createLocalStorage();
     const window = {};
     const env = {
         window,
         localStorage,
-        console: { ...console, warn: (...args) => calls.warn.push(args.join(' ')) },
+        console: {
+            ...console,
+            warn: (...args) => calls.warn.push(args.join(' ')),
+            info: (...args) => calls.info.push(args.join(' '))
+        },
         DEFAULT_MEDITATION_METHOD_ID,
         MEDITATION_METHOD_IDS,
         getMeditationMethodMeta,
@@ -94,14 +98,27 @@ function loadMachine({
         auth: { currentUser: signedIn ? { uid: 'u1' } : null },
         db: {},
         doc: (_db, col, id) => `${col}/${id}`,
-        getDocFromServer: async () => ({ exists: () => docExists, data: () => savedLog }),
+        // 바로 저장은 서버에서 미리 읽지 않는다. 읽으면 센다.
+        getDocFromServer: async () => {
+            calls.serverReads += 1;
+            return { exists: () => docExists, data: () => savedLog };
+        },
         setDoc: async (ref, data, opts) => {
+            calls.writes.push({ ref, data, opts });
+        },
+        // 실제 updateDoc 처럼 문서가 없으면 not-found 로 거절한다.
+        updateDoc: async (ref, data) => {
+            if (ref.startsWith('daily_logs/') && !docExists) {
+                const error = new Error('No document to update');
+                error.code = 'not-found';
+                throw error;
+            }
             if (failDailyLogWrite && ref.startsWith('daily_logs/')) {
                 const error = new Error('Missing or insufficient permissions.');
                 error.code = 'permission-denied';
                 throw error;
             }
-            calls.writes.push({ ref, data, opts });
+            calls.writes.push({ ref, data, opts: 'update' });
         },
         serverTimestamp: () => 'SERVER_TS',
         withRejectingTimeout: (promise) => promise,
@@ -131,8 +148,12 @@ function loadMachine({
     `)(...names.map((n) => env[n]));
     const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
     const dailyLogWrites = () => calls.writes.filter((w) => w.ref === `daily_logs/u1_${DATE}`);
+    // updateDoc 의 'sleepAndMind.x' 칸을 { x } 로 모은다.
+    const meditationFields = (write) => Object.fromEntries(Object.entries(write?.data || {})
+        .filter(([key]) => key.startsWith('sleepAndMind.'))
+        .map(([key, value]) => [key.slice('sleepAndMind.'.length), value]));
     const userWrites = () => calls.writes.filter((w) => w.ref === 'users/u1');
-    return { ...run, calls, localStorage, flush, dailyLogWrites, userWrites };
+    return { ...run, calls, localStorage, flush, dailyLogWrites, userWrites, meditationFields };
 }
 
 describe('명상을 마치면 방법과 길이가 남는다', () => {
@@ -146,15 +167,24 @@ describe('명상을 마치면 방법과 길이가 남는다', () => {
         expect(m.state()).toMatchObject({ done: true, completionMethodId: 'box_breathing', completionDurationSec: 300 });
         const writes = m.dailyLogWrites();
         expect(writes).toHaveLength(1);
-        expect(writes[0].opts).toEqual({ merge: true });
-        expect(writes[0].data.sleepAndMind).toEqual({
+        // updateDoc: 문서가 없으면 새로 만들지 않는다.
+        expect(writes[0].opts).toBe('update');
+        expect(m.meditationFields(writes[0])).toEqual({
             meditationDone: true,
             meditationMethodId: 'box_breathing',
             meditationDurationSec: 300,
             meditationCompletedAt: expect.any(String)
         });
         // 명상 네 칸만 쓴다. 화면의 다른 칸(아직 저장하지 않은 사진·글)은 싣지 않는다.
-        expect(Object.keys(writes[0].data).sort()).toEqual(['date', 'sleepAndMind', 'timestamp', 'userId']);
+        expect(Object.keys(writes[0].data).sort()).toEqual([
+            'sleepAndMind.meditationCompletedAt',
+            'sleepAndMind.meditationDone',
+            'sleepAndMind.meditationDurationSec',
+            'sleepAndMind.meditationMethodId',
+            'timestamp'
+        ]);
+        // 쓰기 앞에 같은 문서를 서버에서 읽지 않는다(2026-12-03 스테이징: 읽기·쓰기가 겹쳐 연결이 멈췄다).
+        expect(m.calls.serverReads).toBe(0);
         expect(m.calls.reconcile).toEqual([['u1', `u1_${DATE}`, DATE]]);
         expect(m.calls.toast.at(-1)).toContain('오늘 기록에 바로 저장했어요');
         expect(m.payload({})).toMatchObject({ meditationDone: true, meditationMethodId: 'box_breathing', meditationDurationSec: 300 });
@@ -195,7 +225,7 @@ describe('명상을 마치면 방법과 길이가 남는다', () => {
         m.apply({});
         await m.flush();
         expect(m.state()).toMatchObject({ done: true, completionMethodId: 'four_seven_eight', completionDurationSec: 300 });
-        expect(m.dailyLogWrites()[0].data.sleepAndMind).toMatchObject({ meditationMethodId: 'four_seven_eight', meditationDurationSec: 300 });
+        expect(m.meditationFields(m.dailyLogWrites()[0])).toMatchObject({ meditationMethodId: 'four_seven_eight', meditationDurationSec: 300 });
     });
 });
 
@@ -210,6 +240,10 @@ describe('바로 저장하지 못하면 저장 버튼으로 남긴다', () => {
         expect(m.localStorage.has(DRAFT_KEY)).toBe(true);
         expect(m.calls.toast.at(-1)).toContain('저장하면 오늘 기록에 반영돼요');
         expect(m.payload({})).toMatchObject({ meditationDone: true, meditationMethodId: 'abdominal_breathing' });
+        // 문서가 없는 것은 오류가 아니다. 경고 없이 저장 버튼으로 넘긴다.
+        expect(m.calls.warn).toHaveLength(0);
+        expect(m.calls.reconcile).toHaveLength(0);
+        expect(m.calls.cache).toHaveLength(0);
     });
 
     it('쓰기가 거부되면 초안이 남고 경고를 남긴다', async () => {
@@ -248,12 +282,13 @@ describe('기기 안 사본에는 명상 칸만 더한다', () => {
         expect(cached.data.sleepAndMind).toMatchObject({ gratitude: '방금 쓴 감사', meditationDone: true, meditationMethodId: 'abdominal_breathing' });
     });
 
-    it('사본이 없으면 서버에서 읽은 기록에 명상을 더한다', async () => {
-        const m = loadMachine({ savedLog: { userId: 'u1', date: DATE, sleepAndMind: { sleepHours: 7 } } });
+    it('사본이 없으면 사본을 만들지 않는다 — 명상 칸만 든 반쪽 사본이 되지 않게', async () => {
+        const m = loadMachine({ cachedLog: null });
         m.start();
         m.complete();
         await m.flush();
-        expect(m.calls.cache.at(-1).data.sleepAndMind).toMatchObject({ sleepHours: 7, meditationDone: true });
+        expect(m.dailyLogWrites()).toHaveLength(1);
+        expect(m.calls.cache).toHaveLength(0);
     });
 });
 

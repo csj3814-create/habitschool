@@ -11837,45 +11837,91 @@ async function ensureDailyLogLoaded(date) {
 // 유산소 1회로 계산한다. 미디어 검증 결과에 따라 클라 예상값과 다를 수 있어 저장 직후엔 낙관값을
 // 즉시 보여주되, 서버 정산이 끝나면(rewardLedgerVersion===3) 확정값으로 잔액·화면을 갱신한다.
 // 실패/타임아웃 시엔 아무것도 안 바꾸고 낙관값을 유지한다(fail-open).
+//
+// 2026-12-03 스테이징(명상 바로 저장 뒤 저장 버튼이 "저장 중..." 으로 오래 멈추고 "연결이 멈췄어요"):
+// 이 보정은 방금 쓴 문서를 SDK 로 2.5초마다 서버에서 다시 읽고, 회원 문서도 읽고, 끝나면 그 날 기록을
+// 통째로 다시 불러왔다. 쓰기 바로 뒤에 같은 문서를 SDK 실시간 연결로 거듭 읽는 것이 SDK 내부 오류
+// (ca9/b815, firebase-js-sdk #10310)가 나는 자리다. 그래서 정산 확인은 보통 HTTP 요청(REST)으로 읽고,
+// 화면은 점수 칸만 고친다. 통째로 다시 불러오면 입력 칸을 비우고 서버 값으로 채운다 — 저장하지 않고
+// 적고 있던 감사 일기·체중이 지워진다.
+const SETTLEMENT_READ_TIMEOUT_MS = 8000;
 const _settlementReconcileInFlight = new Set();
+
+async function readDocForSettlement(collectionName, id) {
+    // 로컬은 에뮬레이터라 REST 주소가 없다. 그때만 SDK 로 읽는다.
+    if (APP_ENV === 'local') {
+        const snap = await withRejectingTimeout(
+            getDocFromServer(doc(db, collectionName, id)),
+            SETTLEMENT_READ_TIMEOUT_MS,
+            'settlement_reconcile_timeout'
+        );
+        return snap.exists() ? (snap.data() || {}) : null;
+    }
+    const user = auth.currentUser;
+    if (!user) throw new Error('settlement read requires sign-in');
+    const idToken = await withRejectingTimeout(user.getIdToken(), SETTLEMENT_READ_TIMEOUT_MS, 'settlement_token_timeout');
+    return getFirestoreDocViaRest({
+        projectId: app?.options?.projectId,
+        idToken,
+        path: `${collectionName}/${encodeURIComponent(id)}`,
+        timeoutMs: SETTLEMENT_READ_TIMEOUT_MS
+    });
+}
+
+// 서버가 확정한 점수를 기기 안 사본과 점수 칸에만 옮긴다. 입력 칸은 건드리지 않는다.
+function applySettledAwardedPoints(docId, dateStr, serverData = {}) {
+    const awarded = serverData.awardedPoints || {};
+    const cached = getCachedDailyLog(docId);
+    if (cached) updateDailyLogCache(docId, { ...cached, awardedPoints: awarded });
+    // 선택 날짜는 저장 핸들러의 지역변수가 아니라 날짜 입력에서 읽어야 한다
+    // (예전엔 없는 변수를 참조해 ReferenceError로 보정이 통째로 중단됐다).
+    const visibleDateStr = String(document.getElementById('selected-date')?.value || '').trim();
+    if (visibleDateStr !== String(dateStr)) return;
+    const setQuest = (id, points) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = points > 0 ? 'quest-check done' : 'quest-check';
+        el.innerText = points > 0 ? `+${points}P` : t('quest.notYet');
+    };
+    // 점수 기본값은 그 날 기록을 불러올 때(loadDataForSelectedDate)와 같다.
+    setQuest('quest-diet', awarded.diet ? Number(awarded.dietPoints || 10) : 0);
+    setQuest('quest-exercise', Number(awarded.exercisePoints || 0));
+    setQuest('quest-mind', awarded.mind ? Number(awarded.mindPoints || 5) : 0);
+    updateRecordFlowGuides(getVisibleTabName());
+    renderDietProgramDashboardSummary();
+    if (getVisibleTabName() === 'dashboard') renderDashboard().catch(onRefreshFailure('대시보드'));
+}
+
 async function reconcileSettlementAfterSave(uid, docId, dateStr) {
     if (!uid || !docId || _settlementReconcileInFlight.has(docId)) return;
     _settlementReconcileInFlight.add(docId);
     try {
         for (let attempt = 0; attempt < 4; attempt += 1) {
             await new Promise((r) => setTimeout(r, 2500));
-            let snap = null;
+            let data = null;
             try {
-                snap = await withRejectingTimeout(
-                    getDocFromServer(doc(db, 'daily_logs', docId)),
-                    8000,
-                    'settlement_reconcile_timeout'
-                );
-            } catch (_) {
+                data = await readDocForSettlement('daily_logs', docId);
+            } catch (error) {
+                console.info('[settlement] 정산 확인을 읽지 못해 다음에 다시 본다:', error?.message || error);
                 continue; // 조회 실패 → 낙관값 유지, 다음 시도
             }
-            if (!snap?.exists?.()) return;
-            const data = snap.data() || {};
+            if (!data) return;
             if (data.rewardLedgerVersion !== 3) continue; // 아직 서버 정산 전 → 재시도
 
             // 잔액을 서버 users.coins로 재동기화(낙관적 과대/과소 보정)
             try {
-                const userSnap = await getDocFromServer(doc(db, 'users', uid));
-                const coins = Number(userSnap.data()?.coins);
+                const userData = await readDocForSettlement('users', uid);
+                const coins = Number(userData?.coins);
                 if (Number.isFinite(coins)) {
                     const el = document.getElementById('point-balance');
                     if (el) el.innerText = coins;
                     renderSimpleProfilePanel({ coins }).catch(onRefreshFailure('프로필 패널'));
                 }
-            } catch (_) {}
-
-            // 그 날짜를 보고 있으면 확정 awardedPoints로 대시보드·기록 화면 재렌더.
-            // 선택 날짜는 저장 핸들러의 지역변수가 아니라 날짜 입력에서 읽어야 한다
-            // (예전엔 없는 변수를 참조해 ReferenceError로 보정이 통째로 중단됐다).
-            const visibleDateStr = String(document.getElementById('selected-date')?.value || '').trim();
-            if (visibleDateStr === String(dateStr) && typeof loadDataForSelectedDate === 'function') {
-                loadDataForSelectedDate(dateStr).catch(onRefreshFailure('선택한 날짜 기록'));
+            } catch (error) {
+                console.info('[settlement] 잔액을 다시 읽지 못해 화면 값을 둔다:', error?.message || error);
             }
+
+            applySettledAwardedPoints(docId, dateStr, data);
             return;
         }
     } finally {
@@ -16574,9 +16620,14 @@ function showMeditationSavePendingToast() {
  *
  * 그날 문서가 있을 때만 쓴다. 그날 첫 문서가 생기면 첫 기록·환영 포인트 흐름이 돈다 — 첫 기록은
  * 식단 사진이라는 원칙과 부딪치지 않게, 문서가 없으면 지금처럼 저장 버튼으로 보낸다.
- * 명상 네 칸만 merge 로 쓰므로 화면의 다른 칸(아직 저장하지 않은 사진·글)은 건드리지 않는다.
+ * 명상 네 칸만 쓰므로 화면의 다른 칸(아직 저장하지 않은 사진·글)은 건드리지 않는다.
  * 포인트는 서버 정산(awardPoints)이 매긴다. Health Connect 자동 저장과 같은 방식이다.
  * 못 쓰면 초안(localStorage)이 남아 저장 버튼으로 그대로 저장된다.
+ *
+ * 미리 읽지 않고 updateDoc 하나로 쓴다. updateDoc 은 문서가 없으면 서버가 not-found 로 거절하니
+ * 새 문서가 생기지 않는다. 처음에는 서버에서 한 번 읽고 merge 로 썼는데, 스테이징에서 바로 저장
+ * 뒤 저장 버튼이 오래 멈추고 "연결이 멈췄어요" 가 떴다(2026-12-03). 쓰기 앞뒤로 같은 문서를 SDK
+ * 실시간 연결로 거듭 읽는 것이 SDK 내부 오류가 나는 자리다 — 읽기를 하나라도 줄인다.
  */
 let _meditationAutoSaveKey = '';
 
@@ -16601,37 +16652,27 @@ async function saveCompletedMeditationNow(state = _meditationUiState, { notify =
         meditationCompletedAt: state.completedAt || new Date().toISOString()
     };
     try {
-        const snap = await withRejectingTimeout(
-            getDocFromServer(doc(db, 'daily_logs', docId)),
-            HEALTH_AUTOSAVE_READ_TIMEOUT_MS,
-            'meditation_autosave_read_timeout'
-        );
-        if (!snap.exists()) {
-            showPending();
-            return false;
-        }
-        const savedLog = snap.data() || {};
         await withRejectingTimeout(
-            setDoc(doc(db, 'daily_logs', docId), {
-                userId: user.uid,
-                date: dateStr,
-                sleepAndMind: meditationPatch,
+            updateDoc(doc(db, 'daily_logs', docId), {
+                'sleepAndMind.meditationDone': meditationPatch.meditationDone,
+                'sleepAndMind.meditationMethodId': meditationPatch.meditationMethodId,
+                'sleepAndMind.meditationDurationSec': meditationPatch.meditationDurationSec,
+                'sleepAndMind.meditationCompletedAt': meditationPatch.meditationCompletedAt,
                 timestamp: serverTimestamp()
-            }, { merge: true }),
+            }),
             HEALTH_AUTOSAVE_WRITE_TIMEOUT_MS,
             'meditation_autosave_write_timeout'
         );
-        // 기기 안 사본에는 명상 네 칸만 더한다. 읽고 쓰는 사이에 저장 버튼이 먼저 끝났으면 사본이 더 새것이라,
-        // 앞서 읽은 서버 값으로 통째로 바꾸면 방금 저장한 감사 일기가 사본에서 빠진다(2026-12-03 검토).
-        const base = getCachedDailyLog(docId) || savedLog;
-        const committed = {
-            ...base,
-            userId: user.uid,
-            date: dateStr,
-            sleepAndMind: { ...(base.sleepAndMind || {}), ...meditationPatch },
-            timestamp: new Date().toISOString()
-        };
-        updateLocalDailyLogCaches(docId, committed, { updateGallery: false });
+        // 기기 안 사본에는 명상 네 칸만 더한다. 사본을 통째로 바꾸면 그사이 저장 버튼이 남긴
+        // 감사 일기가 사본에서 빠진다(2026-12-03 검토). 사본이 없으면 만들지 않는다 — 다음 저장이 서버에서 읽는다.
+        const cached = getCachedDailyLog(docId);
+        if (cached) {
+            updateLocalDailyLogCaches(docId, {
+                ...cached,
+                sleepAndMind: { ...(cached.sleepAndMind || {}), ...meditationPatch },
+                timestamp: new Date().toISOString()
+            }, { updateGallery: false });
+        }
         rememberMeditationFirstDone();
         if (notify) {
             const isToday = dateStr === todayStr;
@@ -16642,9 +16683,15 @@ async function saveCompletedMeditationNow(state = _meditationUiState, { notify =
         reconcileSettlementAfterBackgroundSave(user.uid, docId, dateStr);
         return true;
     } catch (error) {
+        _meditationAutoSaveKey = '';
+        if (error?.code === 'not-found') {
+            // 그날 첫 기록이 아직 없다. 저장 버튼이 첫 문서를 만든다.
+            console.info('[meditation-autosave] 그날 기록이 아직 없어 저장 버튼으로 남긴다');
+            showPending();
+            return false;
+        }
         noteFirestoreConnectivityFailure(error, 'meditation autosave');
         console.warn('[meditation-autosave] 바로 저장하지 못해 저장 버튼으로 남긴다:', error?.code || '', error?.message || error);
-        _meditationAutoSaveKey = '';
         showPending();
         return false;
     }
