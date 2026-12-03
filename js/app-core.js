@@ -11845,7 +11845,14 @@ async function ensureDailyLogLoaded(date) {
 // 화면은 점수 칸만 고친다. 통째로 다시 불러오면 입력 칸을 비우고 서버 값으로 채운다 — 저장하지 않고
 // 적고 있던 감사 일기·체중이 지워진다.
 const SETTLEMENT_READ_TIMEOUT_MS = 8000;
+const SETTLEMENT_POLL_ATTEMPTS = 4;
+const SETTLEMENT_POLL_DELAY_MS = 2500;
+const SETTLEMENT_POINT_KEYS = ['dietPoints', 'exercisePoints', 'mindPoints'];
 const _settlementReconcileInFlight = new Set();
+// 확인이 도는 사이에 같은 문서에 또 저장하면 여기 적어 두고, 도는 확인이 끝나면 새 저장 기준으로 한 번 더 본다.
+// 예전에는 그냥 건너뛰어, 명상 바로 저장의 확인이 도는 중에 누른 저장 버튼은 서버 확정값을 영영 받지 못했고
+// 먼저 돌던 확인이 저장 전 점수를 그려 마음 칸이 "+20P" 에서 "+10P" 로 내려갔다(2026-12-04 교차 검토).
+const _settlementReconcileQueued = new Map();
 
 async function readDocForSettlement(collectionName, id) {
     // 로컬은 에뮬레이터라 REST 주소가 없다. 그때만 SDK 로 읽는다.
@@ -11868,8 +11875,25 @@ async function readDocForSettlement(collectionName, id) {
     });
 }
 
+// expected: 이번 저장으로 서버가 매길 것으로 보는 점수({ mindPoints: 10 } 처럼 볼 칸만). 없으면 기다리지 않는다.
+function mergeSettlementExpectation(a = null, b = null) {
+    if (!a) return b || null;
+    if (!b) return a;
+    const merged = {};
+    SETTLEMENT_POINT_KEYS.forEach((key) => {
+        if (key in a || key in b) merged[key] = Math.max(Number(a[key] || 0), Number(b[key] || 0));
+    });
+    return merged;
+}
+
+function isSettlementBelowExpected(serverAwarded = {}, expected = null) {
+    if (!expected) return false;
+    return SETTLEMENT_POINT_KEYS.some((key) => key in expected
+        && Number(serverAwarded?.[key] || 0) < Number(expected[key] || 0));
+}
+
 // 서버가 확정한 점수를 기기 안 사본과 점수 칸에만 옮긴다. 입력 칸은 건드리지 않는다.
-function applySettledAwardedPoints(docId, dateStr, serverData = {}) {
+function applySettledAwardedPoints(docId, dateStr, serverData = {}, { refreshIfUnconfirmed = false } = {}) {
     const awarded = serverData.awardedPoints || {};
     const cached = getCachedDailyLog(docId);
     if (cached) updateDailyLogCache(docId, { ...cached, awardedPoints: awarded });
@@ -11890,14 +11914,74 @@ function applySettledAwardedPoints(docId, dateStr, serverData = {}) {
     updateRecordFlowGuides(getVisibleTabName());
     renderDietProgramDashboardSummary();
     if (getVisibleTabName() === 'dashboard') renderDashboard().catch(onRefreshFailure('대시보드'));
+    // 서버가 확인하지 않은 화면(휴대폰에 남은 기록으로 그렸거나, 숨긴 감사 일기를 못 읽은 날)은 저장 버튼이 끝난
+    // 뒤에 예전처럼 그 날 기록을 다시 불러와 빠진 사진·글을 채우고 안내를 걷는다. 이 경우에만 입력 칸을 다시
+    // 그린다 — 바로 저장 같은 배경 저장은 이 길을 타지 않는다(적고 있던 글을 지우지 않게).
+    const unconfirmedScreen = (_dailyLogSyncState.dateStr === String(dateStr) && _dailyLogSyncState.state !== 'ok')
+        || hiddenGratitudeUnreadDocId === docId;
+    if (refreshIfUnconfirmed && unconfirmedScreen) {
+        loadDataForSelectedDate(dateStr).catch(onRefreshFailure('선택한 날짜 기록'));
+    }
 }
 
-async function reconcileSettlementAfterSave(uid, docId, dateStr) {
-    if (!uid || !docId || _settlementReconcileInFlight.has(docId)) return;
-    _settlementReconcileInFlight.add(docId);
+async function applySettlement(uid, docId, dateStr, data, options = {}, superseded = () => false) {
+    // 잔액을 서버 users.coins로 재동기화(낙관적 과대/과소 보정)
     try {
-        for (let attempt = 0; attempt < 4; attempt += 1) {
-            await new Promise((r) => setTimeout(r, 2500));
+        const userData = await readDocForSettlement('users', uid);
+        // 잔액을 읽는 사이 새 저장이 들어왔으면 이 값은 옛것이다. 그리지 않는다(2026-12-04 교차 검토).
+        if (superseded()) return false;
+        const coins = Number(userData?.coins);
+        if (Number.isFinite(coins)) {
+            const el = document.getElementById('point-balance');
+            if (el) el.innerText = coins;
+            renderSimpleProfilePanel({ coins }).catch(onRefreshFailure('프로필 패널'));
+        }
+    } catch (error) {
+        console.info('[settlement] 잔액을 다시 읽지 못해 화면 값을 둔다:', error?.message || error);
+    }
+    if (superseded()) return false;
+    applySettledAwardedPoints(docId, dateStr, data, options);
+    return true;
+}
+
+/**
+ * options.expected — 이번 저장으로 받을 점수. 이미 있는 문서는 처음 정산 때부터 줄곧 rewardLedgerVersion 3 이라
+ *   버전만 보면 이번 저장의 정산을 기다리지 않고 2.5초에 본 값(정산 전)을 그대로 그렸다. 기대에 못 미치면 정산이
+ *   아직이라 보고 다시 읽는다. 끝까지 못 미치면 서버가 맞다(사진 검증 실패 등) — 마지막으로 본 값을 그린다.
+ * options.refreshIfUnconfirmed — 저장 버튼에서만. 위 applySettledAwardedPoints 참고.
+ */
+async function reconcileSettlementAfterSave(uid, docId, dateStr, options = {}) {
+    if (!uid || !docId) return;
+    if (_settlementReconcileInFlight.has(docId)) {
+        const queued = _settlementReconcileQueued.get(docId);
+        _settlementReconcileQueued.set(docId, {
+            uid,
+            dateStr,
+            options: {
+                expected: mergeSettlementExpectation(queued?.options?.expected, options.expected),
+                refreshIfUnconfirmed: !!(queued?.options?.refreshIfUnconfirmed || options.refreshIfUnconfirmed)
+            }
+        });
+        return;
+    }
+    _settlementReconcileInFlight.add(docId);
+    // 그사이 같은 문서에 새 저장이 들어왔으면 이 확인이 보는 값은 옛 저장 것이다. 그리지 않고 끝에서 새 확인에 넘긴다.
+    // 넘길 때 이 확인의 기대 점수·다시 불러오기도 함께 넘긴다 — 안 넘기면 뒤에 온 배경 저장(옵션 없음)이
+    // 저장 버튼의 기대를 지워 정산 전 값을 그렸다(2026-12-04 교차 검토).
+    const superseded = () => {
+        const queued = _settlementReconcileQueued.get(docId);
+        if (!queued) return false;
+        queued.options = {
+            expected: mergeSettlementExpectation(options.expected, queued.options?.expected),
+            refreshIfUnconfirmed: !!(options.refreshIfUnconfirmed || queued.options?.refreshIfUnconfirmed)
+        };
+        return true;
+    };
+    try {
+        let lastSettled = null;
+        for (let attempt = 0; attempt < SETTLEMENT_POLL_ATTEMPTS; attempt += 1) {
+            await new Promise((r) => setTimeout(r, SETTLEMENT_POLL_DELAY_MS));
+            if (superseded()) return;
             let data = null;
             try {
                 data = await readDocForSettlement('daily_logs', docId);
@@ -11905,37 +11989,32 @@ async function reconcileSettlementAfterSave(uid, docId, dateStr) {
                 console.info('[settlement] 정산 확인을 읽지 못해 다음에 다시 본다:', error?.message || error);
                 continue; // 조회 실패 → 낙관값 유지, 다음 시도
             }
+            if (superseded()) return;
             if (!data) return;
             if (data.rewardLedgerVersion !== 3) continue; // 아직 서버 정산 전 → 재시도
-
-            // 잔액을 서버 users.coins로 재동기화(낙관적 과대/과소 보정)
-            try {
-                const userData = await readDocForSettlement('users', uid);
-                const coins = Number(userData?.coins);
-                if (Number.isFinite(coins)) {
-                    const el = document.getElementById('point-balance');
-                    if (el) el.innerText = coins;
-                    renderSimpleProfilePanel({ coins }).catch(onRefreshFailure('프로필 패널'));
-                }
-            } catch (error) {
-                console.info('[settlement] 잔액을 다시 읽지 못해 화면 값을 둔다:', error?.message || error);
-            }
-
-            applySettledAwardedPoints(docId, dateStr, data);
+            lastSettled = data;
+            if (isSettlementBelowExpected(data.awardedPoints, options.expected)) continue;
+            await applySettlement(uid, docId, dateStr, data, options, superseded);
             return;
         }
+        if (lastSettled && !superseded()) await applySettlement(uid, docId, dateStr, lastSettled, options, superseded);
     } finally {
         _settlementReconcileInFlight.delete(docId);
+        const queued = _settlementReconcileQueued.get(docId);
+        if (queued) {
+            _settlementReconcileQueued.delete(docId);
+            reconcileSettlementAfterSave(queued.uid, docId, queued.dateStr, queued.options).catch((error) => {
+                console.info('[settlement] 다음 정산 확인 건너뜀:', error?.message || error);
+            });
+        }
     }
 }
 
-function reconcileSettlementAfterBackgroundSave(uid, docId, dateStr, attempt = 0) {
-    if (!uid || !docId || attempt >= 5) return;
-    if (_settlementReconcileInFlight.has(docId)) {
-        setTimeout(() => reconcileSettlementAfterBackgroundSave(uid, docId, dateStr, attempt + 1), 2500);
-        return;
-    }
-    reconcileSettlementAfterSave(uid, docId, dateStr).catch(() => {});
+function reconcileSettlementAfterBackgroundSave(uid, docId, dateStr, options = {}) {
+    if (!uid || !docId) return;
+    reconcileSettlementAfterSave(uid, docId, dateStr, options).catch((error) => {
+        console.info('[settlement] 정산 확인 건너뜀:', error?.message || error);
+    });
 }
 
 // 데이터 로드
@@ -16624,10 +16703,12 @@ function showMeditationSavePendingToast() {
  * 포인트는 서버 정산(awardPoints)이 매긴다. Health Connect 자동 저장과 같은 방식이다.
  * 못 쓰면 초안(localStorage)이 남아 저장 버튼으로 그대로 저장된다.
  *
- * 미리 읽지 않고 updateDoc 하나로 쓴다. updateDoc 은 문서가 없으면 서버가 not-found 로 거절하니
- * 새 문서가 생기지 않는다. 처음에는 서버에서 한 번 읽고 merge 로 썼는데, 스테이징에서 바로 저장
- * 뒤 저장 버튼이 오래 멈추고 "연결이 멈췄어요" 가 떴다(2026-12-03). 쓰기 앞뒤로 같은 문서를 SDK
- * 실시간 연결로 거듭 읽는 것이 SDK 내부 오류가 나는 자리다 — 읽기를 하나라도 줄인다.
+ * 서버에 미리 묻지 않는다. 처음에는 서버에서 한 번 읽고 merge 로 썼는데, 스테이징에서 바로 저장 뒤
+ * 저장 버튼이 오래 멈추고 "연결이 멈췄어요" 가 떴다(2026-12-03). 쓰기 앞뒤로 같은 문서를 SDK 실시간
+ * 연결로 거듭 읽는 것이 SDK 내부 오류가 나는 자리다. 그래서 문서가 있는지는 그 날을 불러올 때 남긴
+ * 기기 안 사본으로 안다(문서가 없는 날은 { awardedPoints: {} } 만 남아 userId 가 없다). 있으면 updateDoc
+ * 하나로 쓴다. 없는 문서에 updateDoc 을 보내면 not-found 가 아니라 규칙 거절(permission-denied)이 오고
+ * 쓰기 연결이 끊겼다 다시 이어진다 — 저장 버튼 바로 앞이라 보내지 않는다(2026-12-04 교차 검토, 에뮬레이터 확인).
  */
 let _meditationAutoSaveKey = '';
 
@@ -16642,6 +16723,15 @@ async function saveCompletedMeditationNow(state = _meditationUiState, { notify =
         return false;
     }
     const docId = `${user.uid}_${dateStr}`;
+    const cached = getCachedDailyLog(docId);
+    // 문서가 없는 날의 사본은 { awardedPoints: {} } 뿐이다. 자동 AI 분석(수면 캡처·식단 사진)이 문서를 만든 날은
+    // 사본에 userId 없이 그 칸만 더해지므로, userId 가 없어도 다른 칸이 있으면 문서가 있는 것으로 본다(2026-12-04 교차 검토).
+    const docKnownToExist = !!cached && (!!cached.userId || Object.keys(cached).some((key) => key !== 'awardedPoints'));
+    if (!docKnownToExist) {
+        console.info('[meditation-autosave] 그날 기록이 아직 없어 저장 버튼으로 남긴다');
+        showPending();
+        return false;
+    }
     const saveKey = `${docId}:${state.completedAt || ''}`;
     if (_meditationAutoSaveKey === saveKey) return false;
     _meditationAutoSaveKey = saveKey;
@@ -16663,16 +16753,15 @@ async function saveCompletedMeditationNow(state = _meditationUiState, { notify =
             HEALTH_AUTOSAVE_WRITE_TIMEOUT_MS,
             'meditation_autosave_write_timeout'
         );
-        // 기기 안 사본에는 명상 네 칸만 더한다. 사본을 통째로 바꾸면 그사이 저장 버튼이 남긴
-        // 감사 일기가 사본에서 빠진다(2026-12-03 검토). 사본이 없으면 만들지 않는다 — 다음 저장이 서버에서 읽는다.
-        const cached = getCachedDailyLog(docId);
-        if (cached) {
-            updateLocalDailyLogCaches(docId, {
-                ...cached,
-                sleepAndMind: { ...(cached.sleepAndMind || {}), ...meditationPatch },
-                timestamp: new Date().toISOString()
-            }, { updateGallery: false });
-        }
+        // 기기 안 사본에는 명상 네 칸만 더한다. 쓰는 사이 저장 버튼이 사본을 바꿨을 수 있어 지금 사본에
+        // 더한다 — 통째로 바꾸면 방금 저장한 감사 일기가 사본에서 빠진다(2026-12-03 검토).
+        const latest = getCachedDailyLog(docId) || cached;
+        const committed = {
+            ...latest,
+            sleepAndMind: { ...(latest.sleepAndMind || {}), ...meditationPatch },
+            timestamp: new Date().toISOString()
+        };
+        updateLocalDailyLogCaches(docId, committed, { updateGallery: false });
         rememberMeditationFirstDone();
         if (notify) {
             const isToday = dateStr === todayStr;
@@ -16680,16 +16769,14 @@ async function saveCompletedMeditationNow(state = _meditationUiState, { notify =
                 ? (isToday ? '🧘 Meditation complete. Saved to today’s log.' : '🧘 Meditation complete. Saved to this day’s log.')
                 : (isToday ? '🧘 명상을 마쳤어요. 오늘 기록에 바로 저장했어요.' : '🧘 명상을 마쳤어요. 이 날 기록에 바로 저장했어요.'));
         }
-        reconcileSettlementAfterBackgroundSave(user.uid, docId, dateStr);
+        // 마음 점수는 서버가 매긴다. 이번 명상으로 받을 마음 점수가 보일 때까지 기다렸다가 그린다.
+        const { awarded: expectedAward } = getEffectiveAwardedPointResult(committed, latest.awardedPoints || {}, dateStr);
+        reconcileSettlementAfterBackgroundSave(user.uid, docId, dateStr, {
+            expected: { mindPoints: Number(expectedAward?.mindPoints || 0) }
+        });
         return true;
     } catch (error) {
         _meditationAutoSaveKey = '';
-        if (error?.code === 'not-found') {
-            // 그날 첫 기록이 아직 없다. 저장 버튼이 첫 문서를 만든다.
-            console.info('[meditation-autosave] 그날 기록이 아직 없어 저장 버튼으로 남긴다');
-            showPending();
-            return false;
-        }
         noteFirestoreConnectivityFailure(error, 'meditation autosave');
         console.warn('[meditation-autosave] 바로 저장하지 못해 저장 버튼으로 남긴다:', error?.code || '', error?.message || error);
         showPending();
@@ -26324,7 +26411,9 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
             }
             // 서버 정산(awardPoints 트리거)은 비동기이고 증거 검증 결과가 낙관적 예상값과
             // 다를 수 있다. 잠시 후 서버 확정값을 다시 읽어 잔액·대시보드를 보정한다(fail-open).
-            reconcileSettlementAfterSave(user.uid, docId, selectedDateStr);
+            // expected: 이번 저장으로 받을 점수 — 서버가 아직 매기지 않았으면 기다렸다가 그린다.
+            reconcileSettlementAfterSave(user.uid, docId, selectedDateStr, { expected: awarded, refreshIfUnconfirmed: true })
+                .catch((error) => console.info('[settlement] 정산 확인 건너뜀:', error?.message || error));
             const savedTab = ['diet', 'exercise', 'sleep'].includes(getVisibleTabName()) ? getVisibleTabName() : 'dashboard';
             const notificationAttributed = consumeNotificationRecordAttribution(savedTab);
             trackProductEvent('record_saved', {

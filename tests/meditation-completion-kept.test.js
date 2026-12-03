@@ -38,13 +38,17 @@ function createLocalStorage() {
     };
 }
 
+// 그 날을 불러오면 기기 안 사본이 남는다. 문서가 있는 날은 문서 그대로, 없는 날은 { awardedPoints: {} } 만.
+const EXISTING_DOC_CACHE = { userId: 'u1', date: DATE, sleepAndMind: {}, awardedPoints: {} };
+const NO_DOC_CACHE = { awardedPoints: {} };
+
 function loadMachine({
     docExists = true,
     savedLog = { userId: 'u1', date: DATE, sleepAndMind: {} },
     failDailyLogWrite = false,
     signedIn = true,
     userData = {},
-    cachedLog = null
+    cachedLog = docExists ? EXISTING_DOC_CACHE : NO_DOC_CACHE
 } = {}) {
     const sources = [
         slice('function createMeditationUiState(', '\nfunction readMeditationJson('),
@@ -58,7 +62,7 @@ function loadMachine({
         slice('window.cancelMeditationSession = function', '\nwindow.toggleMeditationSound = function')
     ].join('\n');
 
-    const calls = { toast: [], warn: [], info: [], writes: [], reconcile: [], cache: [], serverReads: 0 };
+    const calls = { toast: [], warn: [], info: [], writes: [], reconcile: [], cache: [], serverReads: 0, updateAttempts: 0 };
     const localStorage = createLocalStorage();
     const window = {};
     const env = {
@@ -106,11 +110,13 @@ function loadMachine({
         setDoc: async (ref, data, opts) => {
             calls.writes.push({ ref, data, opts });
         },
-        // 실제 updateDoc 처럼 문서가 없으면 not-found 로 거절한다.
+        // 없는 문서에 updateDoc 을 보내면 규칙(update 는 resource.data.userId 를 본다)이 거절한다.
+        // not-found 가 아니다 — 에뮬레이터에서 permission-denied 로 확인했다(2026-12-04).
         updateDoc: async (ref, data) => {
+            if (ref.startsWith('daily_logs/')) calls.updateAttempts += 1;
             if (ref.startsWith('daily_logs/') && !docExists) {
-                const error = new Error('No document to update');
-                error.code = 'not-found';
+                const error = new Error('Missing or insufficient permissions.');
+                error.code = 'permission-denied';
                 throw error;
             }
             if (failDailyLogWrite && ref.startsWith('daily_logs/')) {
@@ -125,6 +131,10 @@ function loadMachine({
         noteFirestoreConnectivityFailure: () => false,
         updateLocalDailyLogCaches: (docId, data, opts) => calls.cache.push({ docId, data, opts }),
         getCachedDailyLog: () => (cachedLog ? JSON.parse(JSON.stringify(cachedLog)) : null),
+        // 실제 점수 계산은 points 테스트가 본다. 여기서는 명상을 마치면 마음 10P 로 본다.
+        getEffectiveAwardedPointResult: (log, previous) => ({
+            awarded: { ...previous, mindPoints: log.sleepAndMind?.meditationDone ? 10 : Number(previous?.mindPoints || 0) }
+        }),
         reconcileSettlementAfterBackgroundSave: (...args) => calls.reconcile.push(args),
         getDietProgramUserData: () => userData
     };
@@ -185,7 +195,8 @@ describe('명상을 마치면 방법과 길이가 남는다', () => {
         ]);
         // 쓰기 앞에 같은 문서를 서버에서 읽지 않는다(2026-12-03 스테이징: 읽기·쓰기가 겹쳐 연결이 멈췄다).
         expect(m.calls.serverReads).toBe(0);
-        expect(m.calls.reconcile).toEqual([['u1', `u1_${DATE}`, DATE]]);
+        // 이번 명상으로 받을 마음 점수가 서버에 보일 때까지 기다리게 넘긴다.
+        expect(m.calls.reconcile).toEqual([['u1', `u1_${DATE}`, DATE, { expected: { mindPoints: 10 } }]]);
         expect(m.calls.toast.at(-1)).toContain('오늘 기록에 바로 저장했어요');
         expect(m.payload({})).toMatchObject({ meditationDone: true, meditationMethodId: 'box_breathing', meditationDurationSec: 300 });
     });
@@ -240,7 +251,9 @@ describe('바로 저장하지 못하면 저장 버튼으로 남긴다', () => {
         expect(m.localStorage.has(DRAFT_KEY)).toBe(true);
         expect(m.calls.toast.at(-1)).toContain('저장하면 오늘 기록에 반영돼요');
         expect(m.payload({})).toMatchObject({ meditationDone: true, meditationMethodId: 'abdominal_breathing' });
-        // 문서가 없는 것은 오류가 아니다. 경고 없이 저장 버튼으로 넘긴다.
+        // 문서가 없는 것은 오류가 아니다. 쓰기를 보내지 않고(보내면 규칙 거절이 온다) 경고 없이 저장 버튼으로 넘긴다.
+        expect(m.calls.updateAttempts).toBe(0);
+        expect(m.calls.serverReads).toBe(0);
         expect(m.calls.warn).toHaveLength(0);
         expect(m.calls.reconcile).toHaveLength(0);
         expect(m.calls.cache).toHaveLength(0);
@@ -282,13 +295,34 @@ describe('기기 안 사본에는 명상 칸만 더한다', () => {
         expect(cached.data.sleepAndMind).toMatchObject({ gratitude: '방금 쓴 감사', meditationDone: true, meditationMethodId: 'abdominal_breathing' });
     });
 
-    it('사본이 없으면 사본을 만들지 않는다 — 명상 칸만 든 반쪽 사본이 되지 않게', async () => {
+    it('사본이 없으면 문서가 있는지 모르니 쓰지 않고 저장 버튼으로 넘긴다', async () => {
         const m = loadMachine({ cachedLog: null });
         m.start();
         m.complete();
         await m.flush();
-        expect(m.dailyLogWrites()).toHaveLength(1);
+        expect(m.calls.updateAttempts).toBe(0);
         expect(m.calls.cache).toHaveLength(0);
+        expect(m.localStorage.has(DRAFT_KEY)).toBe(true);
+        expect(m.calls.toast.at(-1)).toContain('저장하면 오늘 기록에 반영돼요');
+    });
+
+    it('자동 AI 분석이 만든 날(사본에 userId 없이 칸만 있음)도 문서가 있는 것으로 보고 쓴다', async () => {
+        const m = loadMachine({ cachedLog: { awardedPoints: {}, sleepAndMind: { sleepAnalysis: { summary: 'x' } } } });
+        m.start();
+        m.complete();
+        await m.flush();
+        expect(m.calls.updateAttempts).toBe(1);
+        expect(m.dailyLogWrites()).toHaveLength(1);
+    });
+
+    it('사본은 있는데 서버에 문서가 없으면(드문 경우) 거절을 경고로 남기고 초안을 지킨다', async () => {
+        const m = loadMachine({ docExists: false, cachedLog: EXISTING_DOC_CACHE });
+        m.start();
+        m.complete();
+        await m.flush();
+        expect(m.calls.updateAttempts).toBe(1);
+        expect(m.calls.warn.some((line) => line.includes('[meditation-autosave]') && line.includes('permission-denied'))).toBe(true);
+        expect(m.localStorage.has(DRAFT_KEY)).toBe(true);
     });
 });
 

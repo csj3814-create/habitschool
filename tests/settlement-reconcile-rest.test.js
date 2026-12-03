@@ -22,7 +22,16 @@ const DOC_ID = `u1_${DATE}`;
 const NOT_YET = '미달성';
 
 function element(props = {}) {
-    return { value: '', innerText: '', className: '', ...props };
+    // 점수 칸이 거쳐 간 글을 모두 남긴다 — 잠깐이라도 틀린 점수를 그렸는지 본다.
+    let text = props.innerText ?? '';
+    const el = {
+        value: '', className: '', history: [],
+        get innerText() { return text; },
+        set innerText(next) { text = next; el.history.push(next); }
+    };
+    if (props.value !== undefined) el.value = props.value;
+    if (props.className !== undefined) el.className = props.className;
+    return el;
 }
 
 function loadReconcile({
@@ -30,7 +39,9 @@ function loadReconcile({
     userData = { coins: 1234 },
     visibleDate = DATE,
     appEnv = 'staging',
-    cachedLog = { userId: 'u1', date: DATE, sleepAndMind: { gratitude: '저장한 글' }, awardedPoints: {} }
+    cachedLog = { userId: 'u1', date: DATE, sleepAndMind: { gratitude: '저장한 글' }, awardedPoints: {} },
+    syncState = { dateStr: DATE, state: 'ok' },
+    hiddenGratitudeUnreadDocId = ''
 } = {}) {
     const source = slice('const SETTLEMENT_READ_TIMEOUT_MS', '\nfunction reconcileSettlementAfterBackgroundSave(');
     const elements = {
@@ -55,10 +66,12 @@ function loadReconcile({
             const data = ref.startsWith('users/') ? userData : responses.shift();
             return { exists: () => !!data, data: () => data };
         },
+        // 응답 자리에 함수를 두면 그 읽기 도중에 일어나는 일(새 저장 등)을 흉내 낼 수 있다.
         getFirestoreDocViaRest: async ({ path, idToken, projectId }) => {
             calls.rest.push({ path, idToken, projectId });
             if (path.startsWith('users/')) return userData;
-            return responses.length ? responses.shift() : null;
+            const next = responses.length ? responses.shift() : null;
+            return typeof next === 'function' ? next(api) : next;
         },
         withRejectingTimeout: (promise) => promise,
         getCachedDailyLog: () => (cachedLog ? JSON.parse(JSON.stringify(cachedLog)) : null),
@@ -73,7 +86,9 @@ function loadReconcile({
         loadDataForSelectedDate: async () => { calls.reload += 1; },
         // 2.5초 기다림을 바로 넘긴다.
         setTimeout: (fn) => { fn(); return 0; },
-        console: { ...console, info: (...args) => calls.info.push(args.join(' ')) }
+        console: { ...console, info: (...args) => calls.info.push(args.join(' ')) },
+        _dailyLogSyncState: syncState,
+        hiddenGratitudeUnreadDocId
     };
     const names = Object.keys(env);
     // eslint-disable-next-line no-new-func
@@ -81,7 +96,12 @@ function loadReconcile({
         ${source}
         return reconcileSettlementAfterSave;
     `)(...names.map((name) => env[name]));
-    return { reconcile, calls, elements };
+    // 끝에서 이어 도는 확인(다음 저장 몫)까지 다 끝나기를 기다린다.
+    const settle = async () => {
+        for (let i = 0; i < 20; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+    const api = { reconcile, calls, elements, settle };
+    return api;
 }
 
 describe('저장 뒤 정산 확인', () => {
@@ -150,6 +170,75 @@ describe('저장 뒤 정산 확인', () => {
         expect(r.calls.rest).toHaveLength(4);
         expect(r.calls.cache).toHaveLength(0);
         expect(r.elements['point-balance'].innerText).toBe('1224');
+    });
+
+    it('이미 정산된 문서여도 이번 저장의 점수가 보일 때까지 기다린다(버전 3 은 처음부터 3)', async () => {
+        const r = loadReconcile({
+            dailyLogResponses: [
+                // 2.5초: 명상 정산 전 — 문서는 오래전부터 버전 3
+                { rewardLedgerVersion: 3, awardedPoints: { diet: true, dietPoints: 10 } },
+                // 5초: 정산 끝
+                { rewardLedgerVersion: 3, awardedPoints: { diet: true, dietPoints: 10, mind: true, mindPoints: 10 } }
+            ]
+        });
+        await r.reconcile('u1', DOC_ID, DATE, { expected: { mindPoints: 10 } });
+        expect(r.calls.rest.filter((c) => c.path.startsWith('daily_logs/'))).toHaveLength(2);
+        expect(r.elements['quest-mind'].history).toEqual(['+10P']);
+        expect(r.calls.cache.at(-1).data.awardedPoints.mindPoints).toBe(10);
+    });
+
+    it('끝까지 기대에 못 미치면 서버 값이 맞다 — 마지막으로 본 정산 값을 그린다', async () => {
+        const seen = { rewardLedgerVersion: 3, awardedPoints: { mind: true, mindPoints: 10 } };
+        const r = loadReconcile({ dailyLogResponses: [seen, seen, seen, seen] });
+        // 수면 사진이 검증을 통과하지 못해 서버는 20 이 아니라 10 을 준 경우
+        await r.reconcile('u1', DOC_ID, DATE, { expected: { mindPoints: 20 } });
+        expect(r.calls.rest.filter((c) => c.path.startsWith('daily_logs/'))).toHaveLength(4);
+        expect(r.elements['quest-mind'].history).toEqual(['+10P']);
+        expect(r.elements['point-balance'].innerText).toBe(1234);
+    });
+
+    it('확인이 도는 중에 저장 버튼을 누르면 버리지 않고, 옛 값을 그리지 않고, 새 저장 기준으로 다시 본다', async () => {
+        const beforeSave = { rewardLedgerVersion: 3, awardedPoints: { mind: true, mindPoints: 10 } };
+        const afterSave = { rewardLedgerVersion: 3, awardedPoints: { mind: true, mindPoints: 20 } };
+        const r = loadReconcile({
+            dailyLogResponses: [
+                // 명상 바로 저장의 확인(R1)이 읽는 도중에 회원이 수면 사진과 함께 저장 버튼을 누른다.
+                (api) => {
+                    api.reconcile('u1', DOC_ID, DATE, { expected: { mindPoints: 20 }, refreshIfUnconfirmed: true });
+                    return beforeSave;
+                },
+                beforeSave, // 새 확인(R2)의 첫 읽기: 저장 버튼 정산 전
+                afterSave // 그다음: 정산 끝
+            ]
+        });
+        await r.reconcile('u1', DOC_ID, DATE, { expected: { mindPoints: 10 } });
+        await r.settle();
+        // 저장 전 점수(+10P)를 한 번도 그리지 않고 서버 확정값(+20P)으로 끝난다.
+        expect(r.elements['quest-mind'].history).toEqual(['+20P']);
+        expect(r.calls.cache.at(-1).data.awardedPoints.mindPoints).toBe(20);
+        expect(r.calls.rest.filter((c) => c.path.startsWith('daily_logs/'))).toHaveLength(3);
+    });
+
+    it('저장 버튼 뒤, 서버 확인 없이 그린 화면이었으면 그 날 기록을 다시 불러온다', async () => {
+        const stale = loadReconcile({ syncState: { dateStr: DATE, state: 'stale' } });
+        await stale.reconcile('u1', DOC_ID, DATE, { refreshIfUnconfirmed: true });
+        expect(stale.calls.reload).toBe(1);
+
+        const hiddenUnread = loadReconcile({ hiddenGratitudeUnreadDocId: DOC_ID });
+        await hiddenUnread.reconcile('u1', DOC_ID, DATE, { refreshIfUnconfirmed: true });
+        expect(hiddenUnread.calls.reload).toBe(1);
+    });
+
+    it('서버가 확인한 화면이거나 배경 저장이면 다시 불러오지 않는다', async () => {
+        const confirmed = loadReconcile();
+        await confirmed.reconcile('u1', DOC_ID, DATE, { refreshIfUnconfirmed: true });
+        expect(confirmed.calls.reload).toBe(0);
+
+        // 명상 바로 저장 같은 배경 저장은 화면이 어떻든 입력 칸을 다시 그리지 않는다.
+        const background = loadReconcile({ syncState: { dateStr: DATE, state: 'stale' } });
+        await background.reconcile('u1', DOC_ID, DATE, { expected: { mindPoints: 10 } });
+        expect(background.calls.reload).toBe(0);
+        expect(background.elements['gratitude-journal'].value).toBe('아직 저장 안 한 감사');
     });
 
     it('로컬(에뮬레이터)에서는 REST 주소가 없어 SDK 로 읽는다', async () => {
