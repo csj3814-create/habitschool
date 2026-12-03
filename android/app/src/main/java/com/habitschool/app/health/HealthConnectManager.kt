@@ -9,14 +9,11 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.BasalMetabolicRateRecord
 import androidx.health.connect.client.records.BodyFatRecord
-import androidx.health.connect.client.records.BodyWaterMassRecord
-import androidx.health.connect.client.records.BoneMassRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.ExerciseRouteResult
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeightRecord
-import androidx.health.connect.client.records.LeanBodyMassRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.SpeedRecord
@@ -52,25 +49,22 @@ data class HealthConnectSnapshot(
 /**
  * Health Connect 에서 읽은 가장 최근 체성분.
  *
- * Health Connect 의 신체 측정 기록은 체중·체지방률·기초대사량·제지방량·골량·체수분·키
- * 일곱 가지뿐이다. **골격근량과 내장지방은 규격에 없다.** 제지방량은 뼈·장기·체수분을
- * 포함한 다른 값이라 골격근량 대신 쓰지 않는다 — 웹도 그 칸을 비워 둔다.
+ * 읽는 것은 체중·체지방률·기초대사량·키 넷이다. **골격근량과 내장지방은 Health Connect 규격에 없다.**
+ * 1.0.17(20): 제지방량·골량·체수분은 읽지 않는다. 플레이가 1.0.15 를 '과도한 데이터 액세스(최소 범위)' 로
+ * 거부했다(2026-11-30) — 체성분 기록 상세에만 보여 심사에서 쓰이는 곳을 확인하지 못했다.
+ * 웹은 옛 앱(1.0.16 이하)이 보내는 값을 위해 hcLeanMass·hcBoneMass·hcBodyWater 를 계속 받는다.
  */
 data class HealthConnectBodySnapshot(
     val weightKg: Double? = null,
     val bodyFatPercent: Double? = null,
     val basalKcalPerDay: Double? = null,
-    val leanMassKg: Double? = null,
-    val boneMassKg: Double? = null,
-    val bodyWaterKg: Double? = null,
     val heightCm: Double? = null,
     val measuredAtEpochMillis: Long? = null,
     val originPackage: String? = null
 ) {
     // 키만 있으면 측정이 아니다 — 가져올 체성분이 없는 것으로 본다.
     fun hasAnyValue(): Boolean =
-        weightKg != null || bodyFatPercent != null || basalKcalPerDay != null || leanMassKg != null ||
-            boneMassKg != null || bodyWaterKg != null
+        weightKg != null || bodyFatPercent != null || basalKcalPerDay != null
 }
 
 class HealthConnectManager(private val context: Context) {
@@ -105,7 +99,7 @@ class HealthConnectManager(private val context: Context) {
     /**
      * 최근 180일 안의 가장 최근 측정 하나.
      *
-     * 항목마다 "가장 최근" 을 따로 고르면 오늘 잰 체중과 석 달 전 제지방량이 한 기록으로
+     * 항목마다 "가장 최근" 을 따로 고르면 오늘 잰 체중과 석 달 전 체지방률이 한 기록으로
      * 묶인다. 그래서 기준 기록을 하나 정하고, 그와 [SAME_MEASUREMENT_WINDOW_HOURS] 안에
      * 있는 값만 함께 보낸다. 기준은 체중이다 — 체성분 저울은 한 번에 모두 쓰고, 체중이
      * 가장 흔하게 남는 값이다. 체중이 없으면 남은 것 중 가장 최근 것이 기준이다.
@@ -133,17 +127,11 @@ class HealthConnectManager(private val context: Context) {
         val weight = latest(WeightRecord::class)
         val bodyFat = latest(BodyFatRecord::class)
         val bmr = latest(BasalMetabolicRateRecord::class)
-        val lean = latest(LeanBodyMassRecord::class)
-        val bone = latest(BoneMassRecord::class)
-        val water = latest(BodyWaterMassRecord::class)
         val height = latest(HeightRecord::class, end.minus(HEIGHT_LOOKBACK_DAYS, ChronoUnit.DAYS))
 
         val timed: List<Pair<Instant, String>> = listOfNotNull(
             bodyFat?.let { it.time to it.metadata.dataOrigin.packageName },
-            bmr?.let { it.time to it.metadata.dataOrigin.packageName },
-            lean?.let { it.time to it.metadata.dataOrigin.packageName },
-            bone?.let { it.time to it.metadata.dataOrigin.packageName },
-            water?.let { it.time to it.metadata.dataOrigin.packageName }
+            bmr?.let { it.time to it.metadata.dataOrigin.packageName }
         )
         val anchor: Pair<Instant, String>? = weight?.let { it.time to it.metadata.dataOrigin.packageName }
             ?: timed.maxByOrNull { it.first }
@@ -157,9 +145,6 @@ class HealthConnectManager(private val context: Context) {
             weightKg = weight?.weight?.inKilograms,
             bodyFatPercent = bodyFat?.takeIf { sameMeasurement(it.time) }?.percentage?.value,
             basalKcalPerDay = bmr?.takeIf { sameMeasurement(it.time) }?.basalMetabolicRate?.inKilocaloriesPerDay,
-            leanMassKg = lean?.takeIf { sameMeasurement(it.time) }?.mass?.inKilograms,
-            boneMassKg = bone?.takeIf { sameMeasurement(it.time) }?.mass?.inKilograms,
-            bodyWaterKg = water?.takeIf { sameMeasurement(it.time) }?.mass?.inKilograms,
             heightCm = height?.height?.inMeters?.let { it * 100 },
             measuredAtEpochMillis = anchor?.first?.toEpochMilli(),
             originPackage = anchor?.second
@@ -462,9 +447,6 @@ class HealthConnectManager(private val context: Context) {
             HealthPermission.getReadPermission(WeightRecord::class),
             HealthPermission.getReadPermission(BodyFatRecord::class),
             HealthPermission.getReadPermission(BasalMetabolicRateRecord::class),
-            HealthPermission.getReadPermission(LeanBodyMassRecord::class),
-            HealthPermission.getReadPermission(BoneMassRecord::class),
-            HealthPermission.getReadPermission(BodyWaterMassRecord::class),
             HealthPermission.getReadPermission(HeightRecord::class)
         )
 

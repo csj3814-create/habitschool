@@ -146,7 +146,18 @@ describe('Android 셸과 웹이 같은 약속을 쓴다', () => {
         // 한쪽 이름만 바뀌면 값은 주소에 실려 오는데 웹은 빈칸으로 본다.
         const webKeys = APP.split('const HEALTH_CONNECT_BODY_PARAM_KEYS = [')[1].split(']')[0]
             .match(/'([^']+)'/g).map((k) => k.replace(/'/g, ''));
-        for (const key of webKeys) expect(ROUTES).toContain(`"${key}" to`);
+        // 1.0.17(20) 셸은 제지방량·골량·체수분을 읽지 않는다(플레이 '최소 범위' 거부, 2026-11-30).
+        // 웹은 그 값을 아직 보내는 옛 셸(1.0.16 이하)을 위해 이름을 계속 받는다.
+        const LEGACY_ONLY = new Set(['hcLeanMass', 'hcBoneMass', 'hcBodyWater']);
+        for (const key of webKeys) {
+            if (LEGACY_ONLY.has(key)) expect(ROUTES).not.toContain(`"${key}" to`);
+            else expect(ROUTES).toContain(`"${key}" to`);
+        }
+        // 셸이 싣는 이름은 모두 웹이 읽는다.
+        const shellKeys = [...ROUTES.split('fun withHealthConnectBody(')[1].split('fun ')[0]
+            .matchAll(/"(hc[A-Za-z]+)" to/g)].map(([, key]) => key);
+        expect(shellKeys.length).toBeGreaterThan(0);
+        for (const key of shellKeys) expect(webKeys).toContain(key);
         expect(ROUTES).toContain('"focus" to "health-connect-body"');
     });
 

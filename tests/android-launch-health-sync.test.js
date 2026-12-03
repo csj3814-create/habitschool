@@ -54,15 +54,14 @@ describe('Android launch-time Health Connect sync', () => {
             'android.permission.health.READ_ACTIVE_CALORIES_BURNED',
             'android.permission.health.READ_BASAL_METABOLIC_RATE',
             'android.permission.health.READ_BODY_FAT',
-            'android.permission.health.READ_BODY_WATER_MASS',
-            'android.permission.health.READ_BONE_MASS',
+            // 1.0.17 (2026-12-03): 제지방량·골량·체수분을 뺐다 — 플레이 '최소 범위' 거부(1.0.15, 11-30).
+            // 칼로리·거리는 남겼다(운동 카드에 보인다). 셋을 다시 넣으려면 화면에 보이는 곳부터 만든다.
             'android.permission.health.READ_DISTANCE',
             'android.permission.health.READ_EXERCISE',
             // 1.0.16 (2026-11-27): 운동 동선·심박·속도 — 플레이 건강 권한 선언에 세 줄 추가
             'android.permission.health.READ_EXERCISE_ROUTES',
             'android.permission.health.READ_HEART_RATE',
             'android.permission.health.READ_HEIGHT',
-            'android.permission.health.READ_LEAN_BODY_MASS',
             'android.permission.health.READ_SLEEP',
             'android.permission.health.READ_SPEED',
             'android.permission.health.READ_STEPS',
