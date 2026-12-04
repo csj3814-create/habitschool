@@ -220,12 +220,14 @@ describe('러닝 동선 · 심박 · 페이스 (1.0.16)', async () => {
         expect(html).not.toContain('data-hc-share');
     });
 
-    it('심박·페이스가 없는 달리기에는 권한을 켜는 단추를 한 번 권한다 (동선은 약속하지 않는다)', () => {
+    it('심박·페이스가 없는 달리기에는 권한을 켜는 단추를 한 번 권한다 (동선·페이스는 약속하지 않는다)', () => {
         const offered = buildHealthExerciseCardHtml(run, { offerDetail: true });
         expect(offered).toContain('data-hc-detail');
-        expect(offered).toContain('심박·페이스도 가져오기');
-        expect(offered).not.toContain('동선');
-        expect(buildHealthExerciseCardHtml(run, { offerDetail: true, english: true })).toContain('Show my heart rate & pace');
+        // 1.0.18 동선, 1.0.19 속도(구간 페이스)를 뺐다 — 단추가 약속하면 안 된다.
+        // (카드의 「페이스」 숫자는 거리·시간으로 계산해 그대로 있으니 단추 글자만 본다.)
+        const button = (html) => (html.match(/<button[^>]*data-hc-detail[^>]*>([^<]*)<\/button>/) || [])[1] || '';
+        expect(button(offered)).toBe('💓 심박도 가져오기');
+        expect(button(buildHealthExerciseCardHtml(run, { offerDetail: true, english: true }))).toBe('💓 Show my heart rate');
         expect(buildHealthExerciseCardHtml({ ...detailed, ...sanitizeWorkoutDetail(detailed) }, { offerDetail: true })).not.toContain('data-hc-detail');
         expect(buildHealthExerciseCardHtml({ type: 'yoga', label: '요가', minutes: 30 }, { offerDetail: true })).not.toContain('data-hc-detail');
         expect(buildHealthExerciseCardHtml(run)).not.toContain('data-hc-detail');
@@ -279,11 +281,14 @@ describe('러닝 동선 · 심박 · 페이스 (1.0.16)', async () => {
 
     it('네이티브: 권한 셋, 위도·경도를 웹으로 보내지 않는다', () => {
         const manifest = readFileSync('android/app/src/main/AndroidManifest.xml');
-        ['READ_HEART_RATE', 'READ_SPEED'].forEach((p) => expect(manifest).toContain(`android.permission.health.${p}`));
+        expect(manifest).toContain('android.permission.health.READ_HEART_RATE');
         // 1.0.18: 동선은 앱 권한 창으로 줄 수 없는 권한이라 뺐다. 읽는 코드도 없어야 한다.
         expect(manifest).not.toContain('android.permission.health.READ_EXERCISE_ROUTES');
+        // 1.0.19: 속도도 뺐다 — Nothing X 는 운동마다 평균 속도 하나만 써 페이스 그래프를 보여 줄 수 없었다.
+        expect(manifest).not.toContain('android.permission.health.READ_SPEED');
         const manager = readFileSync('android/app/src/main/java/com/habitschool/app/health/HealthConnectManager.kt');
         expect(manager).not.toMatch(/READ_EXERCISE_ROUTES_PERMISSION|ExerciseRouteResult|shapeRoute\(|readRecord\(ExerciseSessionRecord/);
+        expect(manager).not.toMatch(/SpeedRecord|paceSeries\(/);
         const codec = readFileSync('android/app/src/main/java/com/habitschool/app/health/WorkoutDetailCodec.kt');
         expect(codec).toContain('fun shapeRoute(points: List<Pair<Double, Double>>): IntArray');
         const activity = readFileSync('android/app/src/main/java/com/habitschool/app/health/HealthConnectActivity.kt');

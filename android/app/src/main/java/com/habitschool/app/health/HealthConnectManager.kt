@@ -15,7 +15,6 @@ import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeightRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
-import androidx.health.connect.client.records.SpeedRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.DataOrigin
@@ -188,7 +187,6 @@ class HealthConnectManager(private val context: Context) {
         val caloriesGranted = HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class) in granted
         val distanceGranted = HealthPermission.getReadPermission(DistanceRecord::class) in granted
         val heartRateGranted = HealthPermission.getReadPermission(HeartRateRecord::class) in granted
-        val speedGranted = HealthPermission.getReadPermission(SpeedRecord::class) in granted
 
         val zoneId = ZoneId.systemDefault()
         val today = LocalDate.now(zoneId)
@@ -236,9 +234,9 @@ class HealthConnectManager(private val context: Context) {
                     val detailed = typeKey in DETAIL_EXERCISE_TYPES
                     val startMs = record.startTime.toEpochMilli()
                     val endMs = record.endTime.toEpochMilli()
-                    // 1.0.16: 심박·속도. 하나가 실패해도 운동 기록은 그대로 간다.
-                    // 동선(경로)은 1.0.18 부터 읽지 않는다 — 매니페스트 주석 참고. 다시 넣으려면 경로 동의 창
-                    // (ExerciseRouteRequestContract)을 띄우는 길과, 경로를 실제로 쓰는 워치 앱부터 확인한다.
+                    // 1.0.16: 심박. 실패해도 운동 기록은 그대로 간다.
+                    // 동선(경로)은 1.0.18, 속도(구간 페이스)는 1.0.19 부터 읽지 않는다 — 매니페스트 주석 참고.
+                    // 다시 넣으려면 그 데이터를 1분보다 촘촘히 실제로 쓰는 워치 앱부터 확인한다(Nothing X 는 운동마다 평균 하나).
                     val heartRate = if (!detailed || !heartRateGranted) IntArray(0) else runCatching {
                         val samples = client.readRecords(
                             ReadRecordsRequest(
@@ -249,16 +247,6 @@ class HealthConnectManager(private val context: Context) {
                         ).records.flatMap { r -> r.samples.map { it.time.toEpochMilli() to it.beatsPerMinute.toDouble() } }
                         WorkoutDetailCodec.heartRateSeries(samples, startMs, endMs)
                     }.onFailure { Log.w(TAG, "heart rate read failed", it) }.getOrDefault(IntArray(0))
-                    val pace = if (!detailed || !speedGranted) IntArray(0) else runCatching {
-                        val samples = client.readRecords(
-                            ReadRecordsRequest(
-                                recordType = SpeedRecord::class,
-                                timeRangeFilter = range,
-                                dataOriginFilter = origin
-                            )
-                        ).records.flatMap { r -> r.samples.map { it.time.toEpochMilli() to it.speed.inMetersPerSecond } }
-                        WorkoutDetailCodec.paceSeries(samples, startMs, endMs)
-                    }.onFailure { Log.w(TAG, "speed read failed", it) }.getOrDefault(IntArray(0))
                     HealthConnectExerciseSession(
                         typeKey = typeKey,
                         startEpochMillis = record.startTime.toEpochMilli(),
@@ -268,8 +256,7 @@ class HealthConnectManager(private val context: Context) {
                         distanceMeters = totals?.get(DistanceRecord.DISTANCE_TOTAL)
                             ?.inMeters?.let { Math.round(it).toInt() },
                         originPackage = record.metadata.dataOrigin.packageName,
-                        heartRate = heartRate,
-                        pace = pace
+                        heartRate = heartRate
                     )
                 }
         }.onFailure { Log.w(TAG, "exercise read failed", it) }.getOrDefault(emptyList())
@@ -449,14 +436,14 @@ class HealthConnectManager(private val context: Context) {
             HealthPermission.getReadPermission(DistanceRecord::class)
         )
 
-        // 1.0.16: 운동 심박·속도 (2026-11-27). 수면·운동과 같은 창에서 묻는다.
+        // 1.0.16: 운동 심박 (2026-11-27). 수면·운동과 같은 창에서 묻는다.
         // 1.0.18: 동선(READ_EXERCISE_ROUTES)은 뺐다 — 이 창으로는 줄 수 없는 권한이었다(매니페스트 주석).
+        // 1.0.19: 속도(READ_SPEED)도 뺐다 — Nothing X 는 운동마다 평균 속도 하나만 써서 페이스 그래프를 보여 줄 수 없었다.
         val workoutDetailPermissions: Set<String> = setOf(
-            HealthPermission.getReadPermission(HeartRateRecord::class),
-            HealthPermission.getReadPermission(SpeedRecord::class)
+            HealthPermission.getReadPermission(HeartRateRecord::class)
         )
 
-        // 심박·페이스가 뜻이 있는 운동만 자세히 읽는다.
+        // 심박이 뜻이 있는 운동만 자세히 읽는다.
         private val DETAIL_EXERCISE_TYPES = setOf("walking", "running", "running_treadmill", "hiking", "biking")
 
         private const val TAG = "HealthConnectManager"

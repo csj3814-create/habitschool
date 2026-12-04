@@ -1,6 +1,6 @@
-# Health Connect 권한 선언 · 데이터 보안 (1.0.18)
+# Health Connect 권한 선언 · 데이터 보안 (1.0.19)
 
-처음 작성 2026-10-13(1.0.10). **2026-12-03 1.0.17, 2026-12-04 1.0.18 로 고침.** Play Console → 앱 콘텐츠 → **건강 앱**(Health Connect 권한 질문이 이 양식 안에 있다), **데이터 보안**에 넣을 문구.
+처음 작성 2026-10-13(1.0.10). **2026-12-03 1.0.17, 2026-12-04 1.0.18 → 같은 날 1.0.19 로 고침.** Play Console → 앱 콘텐츠 → **건강 앱**(Health Connect 권한 질문이 이 양식 안에 있다), **데이터 보안**에 넣을 문구.
 코드와 맞춘 사실만 적었다 (`HealthConnectManager.kt`, `js/health-connect-*.js`, `js/health-cards.js`, `privacy.html` 1-라).
 
 ## 왜 고쳤나 (2026-11-30 거부)
@@ -24,7 +24,7 @@
     (앱 권한 → 해빛스쿨 → 추가 액세스 → 운동 경로)이나 운동마다 뜨는 경로 동의 창(ExerciseRouteRequestContract)으로만
     받는다. 앱은 그 창을 띄우지 않았다. https://developer.android.com/reference/android/health/connect/HealthPermissions
   - **삼성 헬스는 경로를 Health Connect 에 쓰지 않는다**(삼성 개발자 블로그의 대응표에 경로가 없고, 구글 도움말도 갤럭시 워치의
-    "운동 지도·경로" 는 공유되지 않는다고 적는다). 속도는 쓴다.
+    "운동 지도·경로" 는 공유되지 않는다고 적는다). 속도는 쓴다(1분보다 촘촘한지는 확인 못 했다).
     https://developer.samsung.com/health/blog/en/accessing-samsung-health-data-through-health-connect ·
     https://support.google.com/fitbit/answer/14236613
   - 심사자도 회원도 볼 수 없는 권한이라 1.0.15 와 같은 거부 사유가 된다.
@@ -35,24 +35,43 @@
   - 권한 안내 문구(한국어·영어): 운동 괄호에서 "경로 모양" 삭제.
   - 웹 운동 카드 단추: 「🗺️ 동선·심박도 가져오기」 → 「💓 심박·페이스도 가져오기」(영어 'Show my heart rate & pace'). 운영 웹 배포가 따로 필요하다.
 
+### 2026-12-04 — 속도도 뺐다 (1.0.19)
+
+- 1.0.18 내부 테스트로 13분(12:42~12:55) 실외 달리기를 Nothing X 워치로 기록했는데도 페이스 그래프가 나오지 않았다.
+  - 저장된 1분 칸 페이스: `[563, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]`. 같은 워치의 심박은 12칸 중 11칸이 찼다 — 앱이 읽는 시간·출처 거르기는 맞다.
+  - Nothing X 로 뛴 네 번(11-27 59분, 11-28 4분, 12-04 3분·13분)이 모두 **첫 칸 하나에만** 속도가 있었다. 13분·3분 달리기의 그 값은
+    거리÷시간(운동 평균)과 맞는다. **Nothing X 는 운동마다 속도를 평균 하나만 Health Connect 에 쓴다**고 본다(공개 문서는 없다).
+  - 페이스 그래프는 값이 있는 1분 칸이 둘 이상 이어져 있어야 선이 보인다(`js/health-cards.js` `buildSeriesSvg`). 몇 분을 뛰어도 안 된다.
+  - 속도는 페이스 그래프에만 쓴다. 카드의 「페이스 N'NN"/km」 숫자는 거리·시간으로 계산한다(`formatPace`) — 속도 권한이 아니다.
+  - 영상에서 쓰이는 곳을 보여 줄 수 없는 권한은 1.0.15 와 같은 거부 사유가 된다. 운영(1.0.14)은 속도를 읽은 적이 없어 회원이 잃는 것은 없다.
+- 대표 결정(2026-12-04): **속도도 빼고 1.0.19 로 간다.** 심박은 남긴다(심박 그래프·평균 심박이 영상에 나온다).
+- 1.0.19(버전 코드 22)에서 바꾼 것
+  - 매니페스트·네이티브: READ_SPEED 와 속도 읽기 삭제(웹으로 가는 `pace` 자리는 비워 둔다. `paceSeries` 는 남겨 두었다 — 쓰지 않아 R8 이 뺀다).
+  - 권한 안내 문구(한국어·영어): 운동 괄호에서 "속도" 삭제 → 「운동(칼로리·거리·심박)」.
+  - 웹 운동 카드 단추: 「💓 심박·페이스도 가져오기」 → 「💓 심박도 가져오기」(영어 'Show my heart rate'). **운영 웹 배포가 따로 필요하다** —
+    2026-12-04 운영(v634)은 아직 「심박·페이스도 가져오기」다. 아래 Play Console 순서 0번.
+  - 페이스 그래프 그리기 코드는 남긴다 — 내부 시험판(1.0.16~1.0.18)이 저장한 기록에만 있다.
+- 속도를 다시 넣으려면: 1분보다 촘촘한 속도를 실제로 쓰는 워치 앱을 Health Connect 앱(데이터 및 액세스 → 속도)에서 먼저 확인하고,
+  그 워치로 그래프를 영상에 찍을 수 있을 때 넣는다.
+
 ## 공통 사실 (어느 칸이든 이와 어긋나게 쓰지 않는다)
 
 - **읽기만** 한다. 쓰기·삭제 권한 없음. 백그라운드 읽기(`READ_HEALTH_DATA_IN_BACKGROUND`) 없음
-- 읽는 때: 앱을 열 때, 운동 탭 "Health Connect에서 가져오기", 「📊 내 기록」 탭의 "🔗 헬스커넥트" 버튼 — 모두 앱이 앞에 있을 때
+- 읽는 때: 앱을 열 때, 운동 탭 「Health Connect에서 가져오기」, 마음 탭 「Health Connect에서 수면 가져오기」, 운동 카드 「💓 심박도 가져오기」, 「📊 내 기록」 탭 「🔗 헬스커넥트」 — 모두 앱이 앞에 있을 때
 - **걸음수·수면·운동은 앱을 열 때 그날 기록에 저장**된다(2026-10-14 부터). 회원이 직접 넣은 값은 덮지 않는다
 - **체성분은 칸만 채우고** 회원이 저장을 눌러야 계정(Firestore, 서울)에 저장된다
-- 운동 경로는 읽지 않는다(1.0.18 부터, 위 2026-12-04 참고)
+- 운동 경로는 읽지 않는다(1.0.18 부터), 운동 속도도 읽지 않는다(1.0.19 부터) — 위 2026-12-04 참고
 - 걸음수 요약만 위젯 표시용으로 기기에 캐시
 - 광고·마케팅 사용 없음, 판매 없음, 제3자 제공 없음
 - 체중·체성분은 별도 민감정보(건강정보) 동의가 있어야 가져오기 버튼이 동작
-- 권한 창은 두 번이다: ① 운동 탭에서 걸음수·수면·운동·칼로리·거리·심박·속도 7개 ② 「📊 내 기록」 탭에서 체성분 4개(체중·체지방률·기초대사량·키). 하나를 거절해도 나머지는 동작
+- 권한 창은 두 번이다: ① 운동 탭에서 걸음수·수면·운동·칼로리·거리·심박 6개 ② 「📊 내 기록」 탭에서 체성분 4개(체중·체지방률·기초대사량·키). 하나를 거절해도 나머지는 동작
 - 개인정보처리방침: https://habitschool.web.app/privacy (1-라), 영문 /en/privacy (1-d)
 
 ## 앱 설명 (선언 첫 칸 — "앱이 건강 데이터를 어떻게 쓰는지")
 
 **한국어**
 해빛스쿨은 식단·운동·수면·마음 습관을 매일 기록하고 건강습관 점수(미국심장협회 Life's Essential 8 기반)와
-대사건강 점수로 변화를 보여 주는 습관 관리 앱입니다. Health Connect 에서 걸음수·수면·운동(칼로리·거리·심박·속도)을
+대사건강 점수로 변화를 보여 주는 습관 관리 앱입니다. Health Connect 에서 걸음수·수면·운동(칼로리·거리·심박)을
 읽어 「운동」 탭과 「마음」 탭의 그날 기록에 보여 주고 저장합니다. 체중·체지방률·기초대사량·키는 「내 기록」 탭의
 체성분 칸을 채우고, 회원이 저장을 눌렀을 때만 기록됩니다. 해빛스쿨은 Health Connect 에 쓰거나 지우지 않으며,
 받은 데이터를 광고에 쓰거나 판매·제3자 제공하지 않습니다.
@@ -60,13 +79,13 @@
 **English**
 Habit School is a habit-tracking app where members log their diet, exercise, sleep and mental-wellbeing habits every
 day and see their progress through a health habit score (based on the American Heart Association's Life's Essential 8)
-and a metabolic health score. It reads steps, sleep and exercise (calories, distance, heart rate and speed)
+and a metabolic health score. It reads steps, sleep and exercise (calories, distance and heart rate)
 from Health Connect and shows and saves them in that day's log on the 'Exercise' and 'Mind' tabs. Weight, body fat,
 basal metabolic rate and height fill the body composition fields on the 'My records' tab and are saved only when the
 member taps Save. Habit School never writes to or deletes from Health Connect, and does not use the data for advertising,
 sell it, or share it with third parties.
 
-## 콘솔 칸별 문구 — 「건강 앱」 2단계 「건강 데이터 권한」 (1.0.18)
+## 콘솔 칸별 문구 — 「건강 앱」 2단계 「건강 데이터 권한」 (1.0.19)
 
 2026-12-04 정리. Play Console → 앱 콘텐츠 → 건강 앱 → 2단계 칸마다 아래 상자를 통째로 붙여 넣는다(영어 다음 한국어).
 화면 이름은 앱 글자 그대로다(한국어 `index.html`, 영어 `en/index.html`·`js/i18n-en.js`·`js/health-cards.js`).
@@ -128,7 +147,7 @@ Values only fill the fields; they are saved to the member's account only when th
 ```
 
 **제지방량 · 골량 · 체수분 (READ_LEAN_BODY_MASS · READ_BONE_MASS · READ_BODY_WATER_MASS)** — 세 칸 모두 같은 문구.
-거부된 1.0.15(18)가 프로덕션 트랙에 남아 있어 목록에 보인다. 1.0.18 로 프로덕션 새 버전을 만들면 빠진다.
+거부된 1.0.15(18)가 프로덕션 트랙에 남아 있어 목록에 보인다. 1.0.19 로 프로덕션 새 버전을 만들면 빠진다.
 ```
 Removed in version 1.0.17 (versionCode 20). Only the older versions that this release replaces still request it; the app no longer reads this data type.
 
@@ -152,13 +171,13 @@ Read only while the app is open; never written or deleted. Not used for advertis
 
 **운동 (READ_EXERCISE)**
 ```
-Habit School shows each workout recorded today as a workout card (type, duration, start time) under the 'Today's steps' card on the 'Exercise' tab, and counts active minutes for the physical-activity part of the health habit score.
+Habit School shows each workout recorded today as a workout card (type, duration, start time) at the bottom of the 'Today's steps' card on the 'Exercise' tab, and counts active minutes for the physical-activity part of the health habit score.
 
 Where to see it: 'Exercise' tab → 'Today's steps' card → 'Import from Health Connect' (after the first import it reads 'Refresh from Health Connect') → allow.
 
 Read only while the app is open; never written or deleted. Not used for advertising, sold, or shared with third parties.
 
-오늘 한 운동을 「운동」 탭 「오늘의 걸음수」 카드 아래 운동 카드(종류·운동 시간·시작 시각)로 보여 주고, 건강습관 점수의 신체활동 시간을 계산합니다.
+오늘 한 운동을 「운동」 탭 「오늘의 걸음수」 카드 맨 아래 운동 카드(종류·운동 시간·시작 시각)로 보여 주고, 건강습관 점수의 신체활동 시간을 계산합니다.
 보는 곳: 「운동」 탭 → 「오늘의 걸음수」 카드 → 「Health Connect에서 가져오기」(한 번 가져온 뒤에는 「Health Connect 다시 가져오기」) → 허용.
 앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
 ```
@@ -167,12 +186,12 @@ Read only while the app is open; never written or deleted. Not used for advertis
 ```
 Habit School shows the calories burned in each workout as the 'Calories N kcal' item on its workout card on the 'Exercise' tab.
 
-Where to see it: 'Exercise' tab → 'Today's steps' card → 'Import from Health Connect' (after the first import it reads 'Refresh from Health Connect') → allow → the workout card below. It appears when the app that recorded the workout (e.g. Samsung Health with a watch) saved calories to Health Connect.
+Where to see it: 'Exercise' tab → 'Today's steps' card → 'Import from Health Connect' (after the first import it reads 'Refresh from Health Connect') → allow → the workout card below. It appears when the app that recorded the workout (e.g. Garmin Connect or Nothing X with a watch) saved active calories to Health Connect.
 
 Read only while the app is open; never written or deleted. Not used for advertising, sold, or shared with third parties.
 
 「운동」 탭 운동 카드의 「칼로리 N kcal」 칸에 그 운동의 소모 칼로리를 보여 줍니다.
-보는 곳: 「운동」 탭 → 「오늘의 걸음수」 카드 → 「Health Connect에서 가져오기」(한 번 가져온 뒤에는 「Health Connect 다시 가져오기」) → 허용 → 아래 운동 카드. 운동을 기록한 앱(예: 워치와 삼성 헬스)이 칼로리를 Health Connect에 넣었을 때 보입니다.
+보는 곳: 「운동」 탭 → 「오늘의 걸음수」 카드 → 「Health Connect에서 가져오기」(한 번 가져온 뒤에는 「Health Connect 다시 가져오기」) → 허용 → 아래 운동 카드. 운동을 기록한 앱(예: 워치와 Garmin Connect·Nothing X)이 활동 칼로리를 Health Connect에 넣었을 때 보입니다.
 앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
 ```
 
@@ -189,24 +208,18 @@ Read only while the app is open; never written or deleted. Not used for advertis
 앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
 ```
 
-**운동 경로 (READ_EXERCISE_ROUTES)** — 1.0.18 에서 뺐다. 이 권한은 1.0.16(19)에서 처음 넣어, 지금은 내부 테스트의 1.0.17(20)만 요청한다(프로덕션 1.0.15 에는 없다). 내부 테스트를 1.0.18 로 바꾸면 칸이 사라진다 — 그 전에 칸이 보이면 이 문구.
+**운동 경로 (READ_EXERCISE_ROUTES)** — 1.0.18 에서 뺐다. 1.0.16·1.0.17 내부 테스트 빌드만 요청했다(프로덕션 1.0.15 에는 없다). 내부에서 1.0.18 이 1.0.17 을 대체했으면 칸은 이미 없을 수 있다 — 보이면 이 문구.
 ```
-Removed in version 1.0.18 (versionCode 21). Only the 1.0.17 internal-test build, which 1.0.18 replaces, requested it; the app no longer reads exercise routes.
+Removed in version 1.0.18 (versionCode 21). Only internal-test builds (1.0.16 and 1.0.17) requested it, never a production version; the app no longer reads exercise routes.
 
-1.0.18(버전 코드 21)에서 뺀 권한입니다. 1.0.18 로 대체되는 내부 테스트 1.0.17 만 요청했으며, 앱은 더 이상 운동 경로를 읽지 않습니다.
+1.0.18(버전 코드 21)에서 뺀 권한입니다. 내부 테스트 빌드(1.0.16·1.0.17)만 요청했고 프로덕션 버전은 요청한 적이 없으며, 앱은 더 이상 운동 경로를 읽지 않습니다.
 ```
 
-**속도 (READ_SPEED)**
+**속도 (READ_SPEED)** — 1.0.19 에서 뺐다. 1.0.16~1.0.18 내부 테스트 빌드만 요청했고 지금은 내부의 1.0.18(21)만 요청한다(프로덕션 1.0.15 에는 없다). 내부 테스트를 1.0.19 로 바꾸면 칸이 사라진다 — 그 전에 칸이 보이면 이 문구.
 ```
-Habit School draws the 'Pace' graph (split pace) at the bottom of the workout card on the 'Exercise' tab from per-minute speed during a walk, run or hike.
+Removed in version 1.0.19 (versionCode 22). Only internal-test builds (1.0.16 to 1.0.18) requested it, never a production version; the app no longer reads speed. The pace on the workout card is calculated from distance and time (see Distance).
 
-Where to see it: 'Exercise' tab → 'Today's steps' card → 'Import from Health Connect' (after the first import it reads 'Refresh from Health Connect') → allow → the card of a walk or run of 5 minutes or more recorded with a watch (the graph needs speed data in at least two one-minute intervals).
-
-Read only while the app is open; never written or deleted. Not used for advertising, sold, or shared with third parties.
-
-「운동」 탭 운동 카드 아래 「페이스」 그래프(구간 페이스)를 걷기·달리기·등산의 1분 단위 속도로 그립니다.
-보는 곳: 「운동」 탭 → 「오늘의 걸음수」 카드 → 「Health Connect에서 가져오기」(한 번 가져온 뒤에는 「Health Connect 다시 가져오기」) → 허용 → 워치로 5분 넘게 기록한 걷기·달리기 카드(속도 값이 있는 1분 칸이 둘 이상이어야 그래프가 그려집니다).
-앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
+1.0.19(버전 코드 22)에서 뺀 권한입니다. 내부 테스트 빌드(1.0.16~1.0.18)만 요청했고 프로덕션 버전은 요청한 적이 없으며, 앱은 더 이상 속도를 읽지 않습니다. 운동 카드의 페이스는 거리와 시간으로 계산합니다(거리 참고).
 ```
 
 **심박수 (READ_HEART_RATE)**
@@ -241,7 +254,7 @@ Read only while the app is open; never written or deleted. Not used for advertis
 
 ```
 To see every Health Connect data type in use:
-1. 'Exercise' tab → 'Today's steps' card → 'Import from Health Connect' (after the first import it reads 'Refresh from Health Connect') → allow. Steps appear as the large number; each workout recorded today appears as a workout card showing distance (km), pace, calories (kcal), average heart rate, and the heart-rate and pace graphs. Calories, distance, heart rate and speed appear only when the app that recorded the workout (e.g. Samsung Health with a watch) wrote them to Health Connect. Heart rate and speed are read only for walking, running, hiking and cycling workouts, and the pace graph needs speed data in at least two one-minute intervals, so please check with an outdoor walk or run of 5 minutes or more recorded with a watch.
+1. 'Exercise' tab → 'Today's steps' card → 'Import from Health Connect' (after the first import it reads 'Refresh from Health Connect') → allow. Steps appear as the large number; each workout recorded today appears as a workout card showing distance (km), pace (calculated from distance and time), calories (kcal), average heart rate and the heart-rate graph. Calories, distance and heart rate appear only when the app that recorded the workout (e.g. a watch's companion app) wrote them to Health Connect. Heart rate is read only for walking, running, hiking and cycling workouts, so please check with a walk or run of a few minutes recorded with a watch.
 2. 'Mind' tab → 'Sleep analysis' card → 'Import sleep from Health Connect' shows last night's sleep and its stages.
 3. 'My records' tab → tap the score strip at the top ('Healthy habits …') → tap 'Health features need your consent …' → 'Agree and use' → 'My body composition' card → 'Health Connect' button → allow. Weight, body fat and basal metabolic rate fill the card; height fills 'Height' in 'Basic info' above it.
 "Today" follows the member's time zone, which starts as Korea (KST). On a device in another time zone, tap the KST badge next to the date to switch, or sleep and workouts from your morning may count as the previous day.
@@ -252,21 +265,24 @@ A demo video is attached: <영상 링크>
 칸 글자 수가 모자라면 아래 짧은 판을 쓴다(실제 youtu.be 링크를 넣어 약 430자, 500자 안). 영상 링크는 youtu.be 짧은 주소로 넣는다.
 
 ```
-1) Exercise tab > Today's steps > Import from Health Connect: steps; workout cards with km, pace, kcal, avg HR, heart-rate and pace graphs (outdoor walk or run of 5+ min with a watch).
+1) Exercise tab > Today's steps > Import from Health Connect: steps; workout cards with km, pace (from distance), kcal, avg HR and heart-rate graph (walk or run recorded with a watch).
 2) Mind tab > Sleep analysis > Import sleep from Health Connect: sleep and stages.
 3) My records tab > score strip > Agree and use > My body composition > Health Connect: weight, body fat, BMR, height.
 Video: https://youtu.be/<영상 ID>
 ```
 
-관리형 게시가 꺼져 있어(2026-12-04 확인) 저장한 변경은 빠른 검사 뒤 곧바로 검토로 넘어간다. 앱 액세스는 영상 링크가 생긴 뒤, 프로덕션 1.0.18 과 같은 때 저장한다.
+관리형 게시가 꺼져 있어(2026-12-04 확인) 저장한 변경은 빠른 검사 뒤 곧바로 검토로 넘어간다. 앱 액세스는 영상 링크가 생긴 뒤, 프로덕션 1.0.19 와 같은 때 저장한다.
 
 ## 시연 영상 — 촬영 순서 (대표)
 
-준비: 1.0.18 을 내부 테스트로 폰에 설치. 한국 시간대 폰. 그날 워치로 **실외** 달리기나 걷기를 **5분 넘게** 기록
-(칼로리·거리·심박·속도가 Health Connect 에 들어가야 한다). 2026-12-04 1차 영상(Nothing X, 3분)은 페이스 그래프가 없어 다시 찍는다.
+준비: 1.0.19 를 내부 테스트로 폰에 설치. 한국 시간대 폰. **그날** 워치로 달리기나 걷기를 **3분 넘게** 기록
+(칼로리·거리·심박이 Health Connect 에 들어가야 한다. 심박 그래프는 값 있는 1분 칸이 둘 이상 이어져 있어야 선이 보인다). 앱은 오늘 0시 이후 운동만 읽으니,
+같은 날 이미 뛴 기록이 있으면 다시 뛰지 않아도 된다.
+2026-12-04 영상 두 개(1.0.17·1.0.18)는 권한 창에 「속도」가 보여 1.0.19 로 다시 찍는다. 2차 영상(13분 달리기)의 순서·장면은 그대로 쓰면 된다.
 갤러리 「이번 주 열심 학생」 처럼 다른 회원 이름이 보이는 장면은 찍지 않는다.
 **촬영 전에 권한을 비운다**: 이 폰은 1.0.17 에서 이미 허용해 권한 창이 다시 뜨지 않는다. Health Connect 설정 → 앱 권한 → 해빛스쿨 →
-「모두 삭제」(또는 1.0.18 을 지웠다 다시 설치). 그래야 운동 탭의 7개 창과 내 기록 탭의 4개 창이 영상에 나온다.
+「모두 삭제」(「해빛스쿨 데이터도 삭제」 체크는 하지 않아도 된다 — 해빛스쿨은 쓰지 않아 지울 데이터가 없다. 또는 앱을 지웠다 다시 설치).
+그래야 운동 탭의 6개 창과 내 기록 탭의 4개 창이 영상에 나온다.
 오늘 걸음을 이미 가져왔으면 단추가 「Health Connect 다시 가져오기」로 보인다 — 같은 단추다.
 체성분은 이번 거부 사유가 아니라(체중·체지방률·기초대사량·키는 통과) 선택이다. 체성분 체중계가 없으면 삼성 헬스에서 체중을
 직접 입력해 두거나, 그것도 없으면 4번에서 권한 창(체중·체지방률·기초대사량·키)과 빈 체성분 칸까지만 보여 준다.
@@ -274,7 +290,7 @@ Video: https://youtu.be/<영상 ID>
 
 1. 앱을 연다 → 「🏃 운동」 탭 → 「Health Connect에서 가져오기」 → 권한 창에서 허용(창에 나오는 항목이 보이게 잠깐 멈춘다).
 2. 걸음 숫자를 보여 준다 → 아래 운동 카드로 내려가 **하나씩 손가락으로 짚는다**: 큰 「km」(거리) → 「페이스」 → 「칼로리 N kcal」
-   → 「평균 심박」 → 「심박」 그래프 → 「페이스」 그래프(속도). 칼로리·km 는 거부 사유라 특히 천천히.
+   → 「평균 심박」 → 「심박」 그래프. 칼로리·km 는 거부 사유라 특히 천천히.
 3. 「🌙 마음」 탭 → 「💤 수면 분석」 카드와 수면 단계 그래프(「깸·렘·얕은·깊은」).
 4. 「📊 내 기록」 → 맨 위 점수 띠(「💚 건강습관 …」) → (처음이면) 「🔒 건강정보 기능은 동의가 필요해요 …」 → 「동의하고 사용하기」
    → 「🧬 나의 체성분」 → 「🔗 헬스커넥트」 → 허용
@@ -283,25 +299,28 @@ Video: https://youtu.be/<영상 ID>
 
 ## Play Console 순서 (대표)
 
-1. **트랙 확인**: 1.0.15(18)·1.0.16(19)·1.0.17(20)이 내부·비공개 테스트 트랙에 활성으로 남아 있으면 1.0.18(21)로 바꾼다
-   (남아 있으면 뺀 권한을 아직 요청하는 셈이 된다).
-2. 1.0.18 AAB 를 내부 테스트에 올려 폰에 설치 → 위 영상 촬영.
+0. **운영 웹을 먼저 올린다**(촬영·제출 전): 운동 카드 단추가 「💓 심박도 가져오기」('Show my heart rate')로 보여야 한다.
+   스테이징 → 대표 확인 → 운영 순서. 지금 운영(v634)은 「심박·페이스도 가져오기」다. 작은 글자 수정이라 버전(?v)은 그대로 둬도 된다 —
+   심사자는 새로 설치해 서버의 최신 파일을 받는다.
+1. **트랙 확인**: 1.0.16(19)~1.0.18(21)이 내부·비공개 테스트 트랙에 활성으로 남아 있으면 1.0.19(22)로 바꾼다(1.0.15(18)는 4번에서 대체)
+   (남아 있으면 뺀 권한을 아직 요청하는 셈이 된다). 내부 테스트에 1.0.19 를 올리면 1.0.18 을 대체한다.
+2. 1.0.19 AAB 를 내부 테스트에 올려 폰에 설치 → 위 영상 촬영.
 3. 앱 콘텐츠 → 건강 앱 → 2단계 「건강 데이터 권한」: 위 「콘솔 칸별 문구」를 칸마다 붙여 넣는다(뺀 권한 칸은 삭제 안내 문구).
-   2026-12-04 1.0.17 기준으로 한 번 제출했다 — 운동 경로·속도·심박 칸을 위 1.0.18 문구로 다시 고친다.
-   2026-12-04 확인: 민감 권한 번들은 18(1.0.15, 프로덕션)·12(1.0.9, 알파 — 걸음만)·20(1.0.17, 내부). 19 는 어느 트랙에도 없다.
-4. 프로덕션 새 버전 1.0.18 → 출시 노트(아래) → 심사 제출(거부된 1.0.15 를 대체). 이의신청은 필요 없다.
+   2026-12-04 1.0.17 기준으로 한 번 제출했다 — 운동 경로·속도 칸은 삭제 안내 문구로, 활동 칼로리 칸은 위 문구로 다시 고친다.
+   2026-12-04 확인: 민감 권한 번들은 18(1.0.15, 프로덕션)·12(1.0.9, 알파 — 걸음만)·20(1.0.17, 내부). 그 뒤 21(1.0.18)을 내부에 올렸다.
+4. 프로덕션 새 버전 1.0.19 → 출시 노트(아래) → 심사 제출(거부된 1.0.15 를 대체). 이의신청은 필요 없다.
 
-## 출시 노트 (1.0.18 — 운영 1.0.14 이후 바뀐 것)
+## 출시 노트 (1.0.19 — 운영 1.0.14 이후 바뀐 것)
 
 ```
 <ko-KR>
 - 수면 분석에서 밤사이 깸·렘·얕은 잠·깊은 잠이 어떻게 이어졌는지 그래프로 보여 줍니다.
-- 달리기·걷기 기록에 심박 그래프와 구간 페이스 그래프가 함께 나옵니다.
+- 워치로 기록한 달리기·걷기에 심박 그래프와 평균 심박이 함께 나옵니다.
 - Health Connect 연결 안내를 실제로 가져오는 기록에 맞게 다듬었습니다.
 </ko-KR>
 <en-US>
 - Sleep analysis now shows how you moved through Awake, REM, Light and Deep sleep during the night.
-- Runs and walks now show heart rate and split pace graphs.
+- Runs and walks recorded with a watch now show a heart rate graph and average heart rate.
 - The Health Connect setup screens now describe exactly what the app reads.
 </en-US>
 ```
@@ -310,7 +329,7 @@ Video: https://youtu.be/<영상 ID>
 
 **건강 및 피트니스** 카테고리
 - **건강 정보**: 수집 ✅ (수면, 체성분)
-- **피트니스 정보**: 수집 ✅ (걸음수, 운동 세션·칼로리·거리·심박·속도)
+- **피트니스 정보**: 수집 ✅ (걸음수, 운동 세션·칼로리·거리·심박) — 속도는 1.0.19 부터 읽지 않는다
 - **위치**: 수집 안 함 — 1.0.18 부터 운동 경로를 읽지 않는다
 
 두 항목 모두 같은 답:
@@ -325,7 +344,11 @@ Video: https://youtu.be/<영상 ID>
 - 개인정보처리방침(`privacy.html` 66행, `en/privacy.html` 70행)에는 제지방량·골량·체수분이 남아 있다. 설치된 옛 앱(1.0.16 이하)이
   아직 이 값을 보내므로 지우지 않는다. 다음 방침 개정 때 "(Android 앱 1.0.16 이하)" 단서와 '최근 변경' 날짜를 함께 고친다.
 - 세 값을 다시 읽고 싶으면, 먼저 체성분 카드에 보이는 칸을 만들고 영상으로 보여 줄 수 있게 한 뒤 넣는다.
-- 개인정보처리방침(`privacy.html` 31·64·71행, `en/privacy.html` 35·68·75행)에 운동 경로 모양이 남아 있다. 공개 업데이트 노트(`changelog.html` v621, `CHANGELOG.md`)도 "달린 길 모양" 을 1.0.16 부터 보여 준다고 적는다(1.0.16 은 운영에 나간 적이 없다). 더 적게 읽는 쪽이라 급하지 않다 —
+- 개인정보처리방침(`privacy.html` 31·64·71행, `en/privacy.html` 35·68·75행)에 운동 경로 모양과 속도(페이스 그래프)가 남아 있다. 공개 업데이트 노트(`changelog.html` 228행, `CHANGELOG.md` 28행)도 「달린 길 모양」과 「구간 페이스 그래프」를 1.0.16 부터 보여 준다고 적는다(1.0.16 은 운영에 나간 적이 없고 1.0.19 는 둘 다 읽지 않는다). 더 적게 읽는 쪽이라 급하지 않다 —
   다음 방침 개정 때 뺀다.
 - 경로를 다시 넣으려면: 경로 동의 창(ExerciseRouteRequestContract)이나 설정 안내를 먼저 붙이고, 경로를 실제로 쓰는 워치 앱
   (구글 헬스·픽셀 워치, 폴라, Zepp, 미 피트니스 등)으로 영상까지 찍을 수 있을 때 넣는다. 삼성 헬스 회원에게는 나오지 않는다.
+- 속도를 다시 넣으려면: 위 2026-12-04(1.0.19) 끝 문단.
+- 삼성 헬스 운동에는 칼로리가 나오지 않는다(2026-11-05~12-04 삼성 헬스 운동 167건, 회원 18명, kcal 0건). 삼성은 운동 칼로리를
+  TotalCaloriesBurned 로 쓰는데 앱은 ActiveCaloriesBurned 만 읽는다. 새 권한이 필요해 1.0.19 심사가 끝난 뒤 따로 한다 —
+  계획: `tasks/2026-12-04_삼성헬스_운동칼로리_계획.md`.

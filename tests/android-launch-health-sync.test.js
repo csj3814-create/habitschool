@@ -60,10 +60,11 @@ describe('Android launch-time Health Connect sync', () => {
             'android.permission.health.READ_EXERCISE',
             // 1.0.16 (2026-11-27): 운동 심박·속도. 동선(READ_EXERCISE_ROUTES)은 1.0.18 (2026-12-04)에 뺐다 —
             // 앱 권한 창으로는 줄 수 없는 권한이고 삼성 헬스도 경로를 쓰지 않아 심사에서 보여 줄 수 없었다.
+            // 속도(READ_SPEED)는 1.0.19 (2026-12-04)에 뺐다 — Nothing X 는 운동마다 평균 속도 하나만 써서
+            // 페이스 그래프를 심사 영상에 보여 줄 수 없었다.
             'android.permission.health.READ_HEART_RATE',
             'android.permission.health.READ_HEIGHT',
             'android.permission.health.READ_SLEEP',
-            'android.permission.health.READ_SPEED',
             'android.permission.health.READ_STEPS',
             'android.permission.health.READ_WEIGHT'
         ]);

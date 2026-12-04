@@ -263,6 +263,7 @@ class HealthConnectPermissionActivity : AppCompatActivity() {
         private const val EXTRA_SOURCE = "extra_source"
         private const val PROMPT_PREFS_NAME = "habitschool_health_prompts"
         // v2(1.0.16): 동선·심박·속도가 더해져, 전에 물었던 회원에게도 한 번 더 묻는다.
+        // 동선은 1.0.18, 속도는 1.0.19 에 빠져 지금은 심박만 더해진 셈이다. 운영(1.0.14) 회원은 아직 v2 를 안 받았다.
         private const val KEY_ACTIVITY_PERMISSIONS_ASKED = "activity_permissions_asked_v2"
 
         fun createSyncIntent(

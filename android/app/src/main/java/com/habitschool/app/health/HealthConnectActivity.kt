@@ -34,7 +34,7 @@ data class HealthConnectExerciseSession(
     val distanceMeters: Int? = null,
     val originPackage: String,
     // 1.0.16: 동선 모양 [x, y, …] (0~1000), 분당 심박, 1km 페이스(초). WorkoutDetailCodec 참고.
-    // 동선은 1.0.18 부터 읽지 않아 늘 비어 있다(웹으로 보내지 않는다). 경로 동의 창을 붙이면 다시 채운다.
+    // 동선은 1.0.18, 페이스는 1.0.19 부터 읽지 않아 늘 비어 있다(비어 있으면 웹으로 보내지 않는다).
     val route: IntArray = IntArray(0),
     val heartRate: IntArray = IntArray(0),
     val pace: IntArray = IntArray(0)

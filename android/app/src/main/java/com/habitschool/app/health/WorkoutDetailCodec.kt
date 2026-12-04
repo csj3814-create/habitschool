@@ -120,7 +120,8 @@ object WorkoutDetailCodec {
             .toIntArray()
             .takeIf { series -> series.any { it > 0 } } ?: IntArray(0)
 
-    /** 속도(m/s) 칸 → 1km 페이스(초). 거의 멈춘 칸(0.5 m/s 미만)은 0. */
+    /** 속도(m/s) 칸 → 1km 페이스(초). 거의 멈춘 칸(0.5 m/s 미만)은 0.
+     *  1.0.19 부터 속도를 읽지 않아 쓰지 않는다(R8 이 뺀다). 속도 권한을 되살리면 다시 쓴다. */
     fun paceSeries(samples: List<Pair<Long, Double>>, startMillis: Long, endMillis: Long): IntArray =
         bucketAverage(samples, startMillis, endMillis)
             .map { mps -> if (mps >= 0.5) (1000.0 / mps).roundToInt().coerceAtMost(1800) else 0 }

@@ -28,7 +28,7 @@ const EXERCISE_EN = {
     swimming_open_water: 'Open-water swimming', strength_training: 'Strength training',
     weightlifting: 'Weightlifting', yoga: 'Yoga', pilates: 'Pilates', hiit: 'HIIT', dancing: 'Dancing'
 };
-// 동선·심박·속도를 읽는 종목 — android HealthConnectManager.DETAIL_EXERCISE_TYPES 와 같다.
+// 심박을 읽는 종목 — android HealthConnectManager.DETAIL_EXERCISE_TYPES 와 같다(동선은 1.0.18, 속도는 1.0.19 에 뺐다).
 const DETAIL_TYPES = new Set(['walking', 'running', 'running_treadmill', 'hiking', 'biking']);
 // 페이스(분/km)를 보여 주는 종목.
 const PACE_TYPES = new Set(['walking', 'running', 'running_treadmill', 'hiking']);
@@ -302,10 +302,11 @@ export function buildHealthExerciseCardHtml(item, { english = false, formatClock
         hrSvg ? `<div class="hc-series-row"><em>${english ? 'Heart rate' : '심박'}</em>${hrSvg}</div>` : '',
         paceSvg ? `<div class="hc-series-row"><em>${english ? 'Pace' : '페이스'}</em>${paceSvg}</div>` : ''
     ].join('');
-    // 심박·속도 권한은 앱을 열 때 묻지 않는다(시작이 느려지면 안 된다). 여기서 한 번 권한다.
-    // 앱 1.0.18 부터 동선은 읽지 않아 단추 글자에서도 뺐다(2026-12-04).
+    // 심박 권한은 앱을 열 때 묻지 않는다(시작이 느려지면 안 된다). 여기서 한 번 권한다.
+    // 앱 1.0.18 부터 동선, 1.0.19 부터 속도(구간 페이스)는 읽지 않아 단추 글자에서도 뺐다(2026-12-04).
+    // 페이스 그래프 그리기는 남겨 둔다 — 내부 시험판(1.0.16~1.0.18)이 저장한 기록에만 있다.
     const detailButton = offerDetail && DETAIL_TYPES.has(type) && !routeSvg && !hrSvg && !paceSvg
-        ? `<button type="button" class="hc-detail-btn" data-hc-detail="1">💓 ${english ? 'Show my heart rate & pace' : '심박·페이스도 가져오기'}</button>`
+        ? `<button type="button" class="hc-detail-btn" data-hc-detail="1">💓 ${english ? 'Show my heart rate' : '심박도 가져오기'}</button>`
         : '';
 
     return `<div class="hc-card hc-exercise-card${compact ? ' hc-card-compact' : ''}${routeSvg ? ' has-route' : ''}">

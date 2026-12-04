@@ -9,7 +9,7 @@
     <string name="twa_share_target">{\"action\":\"https://habitschool.web.app/share-target\",\"method\":\"POST\",\"enctype\":\"multipart/form-data\",\"params\":{\"title\":\"title\",\"text\":\"text\",\"files\":[{\"name\":\"dietPhotos\",\"accept\":[\"image/*\",\"text/csv\",\"text/comma-separated-values\",\"application/csv\",\".csv\",\"application/octet-stream\"]}]}}</string>
 
     <string name="native_health_title">Connect Health Connect</string>
-    <string name="native_health_permission_copy">Habit School reads today\'s steps, sleep and exercise (calories, distance, heart rate and speed) from Health Connect and shows them in today\'s log on the Exercise and Mind tabs. Today\'s steps also appear on your widget. It only reads; it never writes or deletes.</string>
+    <string name="native_health_permission_copy">Habit School reads today\'s steps, sleep and exercise (calories, distance and heart rate) from Health Connect and shows them in today\'s log on the Exercise and Mind tabs. Today\'s steps also appear on your widget. It only reads; it never writes or deletes.</string>
     <string name="native_health_grant_permission">Allow Health Connect access</string>
     <string name="native_health_open_exercise">Open the Exercise tab</string>
     <string name="native_health_sync_again">Sync again</string>
@@ -35,7 +35,7 @@
     <string name="native_health_onboarding_cta">Get started</string>
 
     <string name="native_health_privacy_title">About Health Connect permissions</string>
-    <string name="native_health_privacy_copy">Habit School only reads steps, sleep, exercise (with its calories, distance, heart rate and speed) and body composition (weight, body fat, basal metabolic rate, height) from Health Connect. It never writes or deletes anything. Steps, sleep and exercise are saved to that day\'s log when you open the app, without overwriting values you entered yourself. Body composition fills the body composition fields on the My records tab, and only the values you save are stored in your account. We never use it for ads or sell it. You can turn permissions off anytime in Health Connect settings.</string>
+    <string name="native_health_privacy_copy">Habit School only reads steps, sleep, exercise (with its calories, distance and heart rate) and body composition (weight, body fat, basal metabolic rate, height) from Health Connect. It never writes or deletes anything. Steps, sleep and exercise are saved to that day\'s log when you open the app, without overwriting values you entered yourself. Body composition fills the body composition fields on the My records tab, and only the values you save are stored in your account. We never use it for ads or sell it. You can turn permissions off anytime in Health Connect settings.</string>
     <string name="native_health_privacy_cta">View privacy policy</string>
     <string name="privacy_policy_path">/en/privacy</string>
 
