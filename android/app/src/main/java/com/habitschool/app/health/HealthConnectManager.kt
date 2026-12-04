@@ -11,7 +11,6 @@ import androidx.health.connect.client.records.BasalMetabolicRateRecord
 import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
-import androidx.health.connect.client.records.ExerciseRouteResult
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeightRecord
 import androidx.health.connect.client.records.Record
@@ -188,7 +187,6 @@ class HealthConnectManager(private val context: Context) {
         val exerciseGranted = HealthPermission.getReadPermission(ExerciseSessionRecord::class) in granted
         val caloriesGranted = HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class) in granted
         val distanceGranted = HealthPermission.getReadPermission(DistanceRecord::class) in granted
-        val routeGranted = READ_EXERCISE_ROUTES_PERMISSION in granted
         val heartRateGranted = HealthPermission.getReadPermission(HeartRateRecord::class) in granted
         val speedGranted = HealthPermission.getReadPermission(SpeedRecord::class) in granted
 
@@ -238,16 +236,9 @@ class HealthConnectManager(private val context: Context) {
                     val detailed = typeKey in DETAIL_EXERCISE_TYPES
                     val startMs = record.startTime.toEpochMilli()
                     val endMs = record.endTime.toEpochMilli()
-                    // 1.0.16: 동선·심박·속도. 하나가 실패해도 운동 기록은 그대로 간다.
-                    val route = if (!detailed || !routeGranted) IntArray(0) else runCatching {
-                        val full = client.readRecord(ExerciseSessionRecord::class, record.metadata.id).record
-                        when (val result = full.exerciseRouteResult) {
-                            is ExerciseRouteResult.Data -> WorkoutDetailCodec.shapeRoute(
-                                result.exerciseRoute.route.map { it.latitude to it.longitude }
-                            )
-                            else -> IntArray(0) // 허락이 필요하거나 동선이 없다 — 창을 띄우지 않는다
-                        }
-                    }.onFailure { Log.w(TAG, "route read failed", it) }.getOrDefault(IntArray(0))
+                    // 1.0.16: 심박·속도. 하나가 실패해도 운동 기록은 그대로 간다.
+                    // 동선(경로)은 1.0.18 부터 읽지 않는다 — 매니페스트 주석 참고. 다시 넣으려면 경로 동의 창
+                    // (ExerciseRouteRequestContract)을 띄우는 길과, 경로를 실제로 쓰는 워치 앱부터 확인한다.
                     val heartRate = if (!detailed || !heartRateGranted) IntArray(0) else runCatching {
                         val samples = client.readRecords(
                             ReadRecordsRequest(
@@ -277,7 +268,6 @@ class HealthConnectManager(private val context: Context) {
                         distanceMeters = totals?.get(DistanceRecord.DISTANCE_TOTAL)
                             ?.inMeters?.let { Math.round(it).toInt() },
                         originPackage = record.metadata.dataOrigin.packageName,
-                        route = route,
                         heartRate = heartRate,
                         pace = pace
                     )
@@ -459,16 +449,14 @@ class HealthConnectManager(private val context: Context) {
             HealthPermission.getReadPermission(DistanceRecord::class)
         )
 
-        // 1.0.16: 운동 동선·심박·속도 (2026-11-27). 수면·운동과 같은 창에서 묻는다.
-        // connect-client 1.1.0 에는 읽기 상수가 없다(쓰기 PERMISSION_WRITE_EXERCISE_ROUTE 만). 플랫폼 이름 그대로.
-        const val READ_EXERCISE_ROUTES_PERMISSION = "android.permission.health.READ_EXERCISE_ROUTES"
+        // 1.0.16: 운동 심박·속도 (2026-11-27). 수면·운동과 같은 창에서 묻는다.
+        // 1.0.18: 동선(READ_EXERCISE_ROUTES)은 뺐다 — 이 창으로는 줄 수 없는 권한이었다(매니페스트 주석).
         val workoutDetailPermissions: Set<String> = setOf(
-            READ_EXERCISE_ROUTES_PERMISSION,
             HealthPermission.getReadPermission(HeartRateRecord::class),
             HealthPermission.getReadPermission(SpeedRecord::class)
         )
 
-        // 동선·페이스가 뜻이 있는 운동만 자세히 읽는다.
+        // 심박·페이스가 뜻이 있는 운동만 자세히 읽는다.
         private val DETAIL_EXERCISE_TYPES = setOf("walking", "running", "running_treadmill", "hiking", "biking")
 
         private const val TAG = "HealthConnectManager"

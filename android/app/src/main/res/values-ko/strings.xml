@@ -7,7 +7,7 @@
     <!-- 1.0.17: 권한 창 바로 뒤에 보이는 화면이다. 예전 문구("걸음 수만 읽는 1차 PoC")는 실제로 묻는 것(걸음·수면·운동)과
          달라, 플레이 심사가 '쓰이는 곳을 확인하지 못함' 으로 본 까닭 중 하나로 보고 고쳤다(2026-12-03). -->
     <string name="native_health_title">Health Connect 연결</string>
-    <string name="native_health_permission_copy">해빛스쿨은 Health Connect에서 오늘의 걸음 수, 수면, 운동(칼로리·거리·경로 모양·심박·속도)을 읽어 운동 탭과 마음 탭의 오늘 기록에 보여 주고, 걸음 수는 위젯에도 보여 줍니다. 읽기만 하며 쓰거나 지우지 않습니다.</string>
+    <string name="native_health_permission_copy">해빛스쿨은 Health Connect에서 오늘의 걸음 수, 수면, 운동(칼로리·거리·심박·속도)을 읽어 운동 탭과 마음 탭의 오늘 기록에 보여 주고, 걸음 수는 위젯에도 보여 줍니다. 읽기만 하며 쓰거나 지우지 않습니다.</string>
     <string name="native_health_grant_permission">Health Connect 권한 허용</string>
     <string name="native_health_open_exercise">운동 탭 열기</string>
     <string name="native_health_sync_again">다시 동기화</string>
@@ -33,7 +33,7 @@
     <string name="native_health_onboarding_cta">연결 시작</string>
 
     <string name="native_health_privacy_title">Health Connect 권한 안내</string>
-    <string name="native_health_privacy_copy">해빛스쿨은 Health Connect에서 걸음 수, 수면, 운동(칼로리·거리·경로 모양·심박·속도), 체성분(체중·체지방률·기초대사량·키)을 읽기만 하며, 쓰거나 지우지 않습니다. 걸음 수·수면·운동은 앱을 열 때 그날 기록에 저장되며 회원님이 직접 넣은 값은 덮지 않습니다. 체성분은 내 기록 탭의 체성분 칸을 채우고, 회원님이 저장을 누른 값만 계정에 저장됩니다. 광고에 쓰거나 판매하지 않습니다. 권한은 Health Connect 설정에서 언제든 끌 수 있습니다.</string>
+    <string name="native_health_privacy_copy">해빛스쿨은 Health Connect에서 걸음 수, 수면, 운동(칼로리·거리·심박·속도), 체성분(체중·체지방률·기초대사량·키)을 읽기만 하며, 쓰거나 지우지 않습니다. 걸음 수·수면·운동은 앱을 열 때 그날 기록에 저장되며 회원님이 직접 넣은 값은 덮지 않습니다. 체성분은 내 기록 탭의 체성분 칸을 채우고, 회원님이 저장을 누른 값만 계정에 저장됩니다. 광고에 쓰거나 판매하지 않습니다. 권한은 Health Connect 설정에서 언제든 끌 수 있습니다.</string>
     <string name="native_health_privacy_cta">개인정보처리방침 보기</string>
     <string name="privacy_policy_path">/privacy.html</string>
 

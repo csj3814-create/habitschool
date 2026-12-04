@@ -302,9 +302,10 @@ export function buildHealthExerciseCardHtml(item, { english = false, formatClock
         hrSvg ? `<div class="hc-series-row"><em>${english ? 'Heart rate' : '심박'}</em>${hrSvg}</div>` : '',
         paceSvg ? `<div class="hc-series-row"><em>${english ? 'Pace' : '페이스'}</em>${paceSvg}</div>` : ''
     ].join('');
-    // 동선·심박·속도 권한은 앱을 열 때 묻지 않는다(시작이 느려지면 안 된다). 여기서 한 번 권한다.
+    // 심박·속도 권한은 앱을 열 때 묻지 않는다(시작이 느려지면 안 된다). 여기서 한 번 권한다.
+    // 앱 1.0.18 부터 동선은 읽지 않아 단추 글자에서도 뺐다(2026-12-04).
     const detailButton = offerDetail && DETAIL_TYPES.has(type) && !routeSvg && !hrSvg && !paceSvg
-        ? `<button type="button" class="hc-detail-btn" data-hc-detail="1">🗺️ ${english ? 'Show my route & heart rate' : '동선·심박도 가져오기'}</button>`
+        ? `<button type="button" class="hc-detail-btn" data-hc-detail="1">💓 ${english ? 'Show my heart rate & pace' : '심박·페이스도 가져오기'}</button>`
         : '';
 
     return `<div class="hc-card hc-exercise-card${compact ? ' hc-card-compact' : ''}${routeSvg ? ' has-route' : ''}">

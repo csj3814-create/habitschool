@@ -220,8 +220,12 @@ describe('러닝 동선 · 심박 · 페이스 (1.0.16)', async () => {
         expect(html).not.toContain('data-hc-share');
     });
 
-    it('동선·심박이 없는 달리기에는 권한을 켜는 단추를 한 번 권한다', () => {
-        expect(buildHealthExerciseCardHtml(run, { offerDetail: true })).toContain('data-hc-detail');
+    it('심박·페이스가 없는 달리기에는 권한을 켜는 단추를 한 번 권한다 (동선은 약속하지 않는다)', () => {
+        const offered = buildHealthExerciseCardHtml(run, { offerDetail: true });
+        expect(offered).toContain('data-hc-detail');
+        expect(offered).toContain('심박·페이스도 가져오기');
+        expect(offered).not.toContain('동선');
+        expect(buildHealthExerciseCardHtml(run, { offerDetail: true, english: true })).toContain('Show my heart rate & pace');
         expect(buildHealthExerciseCardHtml({ ...detailed, ...sanitizeWorkoutDetail(detailed) }, { offerDetail: true })).not.toContain('data-hc-detail');
         expect(buildHealthExerciseCardHtml({ type: 'yoga', label: '요가', minutes: 30 }, { offerDetail: true })).not.toContain('data-hc-detail');
         expect(buildHealthExerciseCardHtml(run)).not.toContain('data-hc-detail');
@@ -275,7 +279,11 @@ describe('러닝 동선 · 심박 · 페이스 (1.0.16)', async () => {
 
     it('네이티브: 권한 셋, 위도·경도를 웹으로 보내지 않는다', () => {
         const manifest = readFileSync('android/app/src/main/AndroidManifest.xml');
-        ['READ_EXERCISE_ROUTES', 'READ_HEART_RATE', 'READ_SPEED'].forEach((p) => expect(manifest).toContain(`android.permission.health.${p}`));
+        ['READ_HEART_RATE', 'READ_SPEED'].forEach((p) => expect(manifest).toContain(`android.permission.health.${p}`));
+        // 1.0.18: 동선은 앱 권한 창으로 줄 수 없는 권한이라 뺐다. 읽는 코드도 없어야 한다.
+        expect(manifest).not.toContain('android.permission.health.READ_EXERCISE_ROUTES');
+        const manager = readFileSync('android/app/src/main/java/com/habitschool/app/health/HealthConnectManager.kt');
+        expect(manager).not.toMatch(/READ_EXERCISE_ROUTES_PERMISSION|ExerciseRouteResult|shapeRoute\(|readRecord\(ExerciseSessionRecord/);
         const codec = readFileSync('android/app/src/main/java/com/habitschool/app/health/WorkoutDetailCodec.kt');
         expect(codec).toContain('fun shapeRoute(points: List<Pair<Double, Double>>): IntArray');
         const activity = readFileSync('android/app/src/main/java/com/habitschool/app/health/HealthConnectActivity.kt');

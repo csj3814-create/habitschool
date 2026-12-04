@@ -15,7 +15,9 @@
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
     <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
     <uses-permission android:name="android.permission.health.READ_DISTANCE" />
-    <uses-permission android:name="android.permission.health.READ_EXERCISE_ROUTES" />
+    <!-- 1.0.18(21): 운동 경로(READ_EXERCISE_ROUTES)를 뺐다. 이 권한은 앱의 권한 창으로는 줄 수 없고(안드로이드가 무시한다)
+         Health Connect 설정이나 운동마다 뜨는 경로 동의 창으로만 받는데, 앱은 그 창을 띄우지 않았다. 삼성 헬스도
+         경로를 Health Connect 에 쓰지 않는다. 심사에서 보여 줄 수 없는 권한이라 1.0.15 와 같은 거부를 피하려고 뺐다(2026-12-04). -->
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_SPEED" />
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />

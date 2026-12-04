@@ -58,8 +58,8 @@ describe('Android launch-time Health Connect sync', () => {
             // 칼로리·거리는 남겼다(운동 카드에 보인다). 셋을 다시 넣으려면 화면에 보이는 곳부터 만든다.
             'android.permission.health.READ_DISTANCE',
             'android.permission.health.READ_EXERCISE',
-            // 1.0.16 (2026-11-27): 운동 동선·심박·속도 — 플레이 건강 권한 선언에 세 줄 추가
-            'android.permission.health.READ_EXERCISE_ROUTES',
+            // 1.0.16 (2026-11-27): 운동 심박·속도. 동선(READ_EXERCISE_ROUTES)은 1.0.18 (2026-12-04)에 뺐다 —
+            // 앱 권한 창으로는 줄 수 없는 권한이고 삼성 헬스도 경로를 쓰지 않아 심사에서 보여 줄 수 없었다.
             'android.permission.health.READ_HEART_RATE',
             'android.permission.health.READ_HEIGHT',
             'android.permission.health.READ_SLEEP',
