@@ -233,9 +233,13 @@ const MEDITATION_VIBRATION_STORAGE_KEY = 'habitschool-meditation-vibration-v1';
 const MEDITATION_VIBRATION_PATTERNS = Object.freeze({
     inhale: [60],
     exhale: [60, 110, 60],
+    // 준비 시간이 끝나고 마음챙김이 시작될 때. 호흡은 첫 들이쉼 진동이 그 신호다.
+    mindfulness_start: [60],
     complete: [140, 100, 140]
 });
 const MEDITATION_ORB_MIN_SCALE = 0.55;
+// 시작을 누르고 자리를 잡는 시간. 끝나는 시각을 이만큼 뒤로 두고, 남은 초가 명상 길이보다 큰 동안을 준비 시간으로 본다.
+const MEDITATION_PREP_SEC = 5;
 const MEDITATION_SESSION_THEME_COLOR = '#0B0F14';
 const MEDIA_PICKER_RECOVERY_GRACE_MS = 12000;
 const MEDIA_PICKER_CAMERA_GRACE_MS = 5 * 60 * 1000;
@@ -16468,11 +16472,29 @@ function getMeditationCountdownSeconds(state = _meditationUiState) {
     return Math.max(0, Number(state.remainingSec || 0));
 }
 
+// 준비 중이면 명상이 시작될 때까지 남은 초, 아니면 0(2026-12-04 대표 요청 "시작하고 처음에 준비 시간").
+// 시작할 때 끝나는 시각을 준비 시간만큼 뒤로 두었으니, 남은 초가 명상 길이보다 큰 동안이 준비 시간이다.
+// 따로 저장하는 값이 없어 새로고침·일시정지·재개에도 그대로 이어진다.
+function getMeditationPrepSeconds(state = _meditationUiState) {
+    if (!state || state.done || !isActiveMeditationStatus(state.status)) return 0;
+    const totalSec = Math.max(1, Number(state.durationSec || 1));
+    return Math.max(0, getMeditationCountdownSeconds(state) - totalSec);
+}
+
+// 명상 자체의 남은 초(준비 시간은 뺀다). 남은 시간·단계·안내는 이것을 본다. 끝났는지는 getMeditationCountdownSeconds 로 본다.
+function getMeditationPracticeRemainingSeconds(state = _meditationUiState) {
+    if (!state) return 0;
+    const totalSec = Math.max(1, Number(state.durationSec || 1));
+    return Math.min(totalSec, getMeditationCountdownSeconds(state));
+}
+
 function getMeditationRunningCueInfo(state = _meditationUiState) {
     if (!state || state.status !== 'running') return null;
+    // 준비 시간에는 단계 소리·진동이 없다. 준비가 끝나는 틱에 첫 단계(마음챙김은 시작 소리)가 새 단계로 울린다.
+    if (getMeditationPrepSeconds(state) > 0) return null;
     const methodMeta = getMeditationMethodMeta(state.methodId);
     const totalSec = Math.max(1, Number(state.durationSec || methodMeta.durationSec || 1));
-    const remainingSec = getMeditationCountdownSeconds(state);
+    const remainingSec = getMeditationPracticeRemainingSeconds(state);
     const elapsedSec = Math.max(0, totalSec - remainingSec);
     const phaseUiState = getMeditationPhaseUiState(state.methodId, { elapsedSec, remainingSec, totalSec });
     if (phaseUiState?.steps?.length) {
@@ -16489,7 +16511,31 @@ function getMeditationRunningCueInfo(state = _meditationUiState) {
             cycleIndex
         };
     }
+    // 마음챙김은 단계가 없다. 준비가 끝날 때 시작 소리 한 번(같은 표식이라 그 뒤 틱은 다시 울리지 않는다).
+    if (state.methodId === MEDITATION_METHOD_IDS.MINDFULNESS) {
+        return {
+            token: `${state.dateStr}:${state.methodId}:start`,
+            kind: 'mindfulness_start',
+            voiceCue: '',
+            cycleIndex: 0
+        };
+    }
     return null;
+}
+
+// 준비 안내 한 줄. 시작을 누른 그 순간에 말한다 — iOS 사파리는 누른 순간이 아닌 첫 음성을 막아,
+// 5초 뒤 첫 단계 안내부터 말하면 그 뒤로도 조용할 수 있다. 안내 소리를 꺼 두었으면 말하지 않는다.
+function speakMeditationPrepCue() {
+    return speakMeditationVoiceCue(isEnglishLocale()
+        ? 'Sit comfortably and relax your shoulders.'
+        : '편하게 앉아 어깨 힘을 빼요.');
+}
+
+function buildMeditationPrepLine(prepSec = 0) {
+    const seconds = Math.max(1, Math.round(Number(prepSec) || 0));
+    return isEnglishLocale()
+        ? `Starting in ${seconds}s. Sit comfortably and relax your shoulders.`
+        : `${seconds}초 뒤 시작해요. 편하게 앉아 어깨 힘을 빼요.`;
 }
 
 function setMeditationCueTokenFromState(state = _meditationUiState) {
@@ -16671,9 +16717,11 @@ function getMeditationBreathScale(fill = 0) {
     return Number((MEDITATION_ORB_MIN_SCALE + ((1 - MEDITATION_ORB_MIN_SCALE) * fill)).toFixed(4));
 }
 
-// 큰 숨 원. 단계가 바뀔 때 한 번만 지금 자리에서 그 단계 끝 크기로 옮겨 놓고, 그 사이는 CSS 가 움직인다.
-// 매초 다시 정하면 원이 1초마다 끊겨 움직인다.
-function renderMeditationBreathOrb(state, phaseUiState = null) {
+// 큰 숨 원. 풍선처럼 서서히 — 단계가 바뀔 때 한 번만 지금 자리에서 그 단계 끝 크기로 옮겨 놓고, 그 사이는 CSS 가
+// 단계 길이 동안 부드럽게(ease-in-out) 움직인다. 매초 다시 정하면 원이 1초마다 끊겨 움직인다.
+// 2026-12-04 대표: "꼭 1초마다 커지고 작아지지 않아도 돼. 실시간 풍선처럼 서서히 커지고 작아지면 더 좋지."
+// 준비 중에는 가장 작은 크기로 쉬고, 가운데에 시작까지 남은 초를 쓴다. 준비가 끝나는 틱에 첫 들이쉼으로 커지기 시작한다.
+function renderMeditationBreathOrb(state, phaseUiState = null, { prepSec = 0 } = {}) {
     const breathEl = document.getElementById('meditation-session-breath');
     const orbEl = document.getElementById('meditation-session-orb');
     if (!breathEl || !orbEl) return;
@@ -16683,6 +16731,18 @@ function renderMeditationBreathOrb(state, phaseUiState = null) {
     const status = state?.status || '';
     breathEl.hidden = !steps.length;
     if (!steps.length || (status !== 'running' && status !== 'paused')) {
+        orbEl.dataset.token = '';
+        return;
+    }
+    if (prepSec > 0) {
+        if (labelEl) {
+            labelEl.textContent = status === 'paused'
+                ? (isEnglishLocale() ? 'Paused' : '일시정지')
+                : (isEnglishLocale() ? 'Get ready' : '준비');
+        }
+        if (countEl) countEl.textContent = status === 'running' ? String(prepSec) : '';
+        orbEl.style.setProperty('--breath-duration', '0s');
+        orbEl.style.setProperty('--breath-scale', String(MEDITATION_ORB_MIN_SCALE));
         orbEl.dataset.token = '';
         return;
     }
@@ -16803,16 +16863,24 @@ function renderMeditationPhaseSteps(phaseStepsEl, phaseUiState = null) {
 function renderMeditationProgress(state = _meditationUiState || createMeditationUiState()) {
     const methodMeta = getMeditationMethodMeta(state.methodId);
     const totalSec = Math.max(1, Number(state.durationSec || methodMeta.durationSec || 1));
-    const remainingSec = state.done ? 0 : getMeditationCountdownSeconds(state);
+    const prepSec = getMeditationPrepSeconds(state);
+    // 준비 중에는 남은 시간이 명상 길이 그대로(05:00) 서 있다.
+    const remainingSec = state.done ? 0 : getMeditationPracticeRemainingSeconds(state);
     const elapsedSec = Math.max(0, totalSec - remainingSec);
     const phaseUiState = getMeditationPhaseUiState(state.methodId, { elapsedSec, remainingSec, totalSec });
 
-    renderMeditationPhaseSteps(document.getElementById('meditation-phase-steps'), phaseUiState);
+    // 준비 중에는 단계 칸을 보이되 아무 칸도 켜지 않는다. 준비가 끝나는 틱에 첫 칸이 처음부터 차오른다.
+    renderMeditationPhaseSteps(
+        document.getElementById('meditation-phase-steps'),
+        prepSec > 0 && phaseUiState ? { ...phaseUiState, activeIndex: -1 } : phaseUiState
+    );
     const phaseEl = document.getElementById('meditation-phase-line');
     if (phaseEl) {
         phaseEl.textContent = state.done
             ? methodMeta.completionLine
-            : getMeditationPhaseLine(state.methodId, { elapsedSec, remainingSec, totalSec });
+            : (prepSec > 0
+                ? buildMeditationPrepLine(prepSec)
+                : getMeditationPhaseLine(state.methodId, { elapsedSec, remainingSec, totalSec }));
     }
     const timerEl = document.getElementById('meditation-remaining-time');
     if (timerEl) timerEl.textContent = formatMeditationClock(state.done ? totalSec : remainingSec);
@@ -16821,7 +16889,7 @@ function renderMeditationProgress(state = _meditationUiState || createMeditation
         const progress = state.done ? 1 : Math.min(1, Math.max(0, elapsedSec / totalSec));
         progressEl.style.width = `${Math.round(progress * 100)}%`;
     }
-    renderMeditationBreathOrb(state, phaseUiState);
+    renderMeditationBreathOrb(state, phaseUiState, { prepSec });
 }
 
 function renderMeditationUi({ skipGuideUpdate = false } = {}) {
@@ -17215,7 +17283,7 @@ function _getRecordGuideStates() {
     const meditationMeta = getMeditationMethodMeta(meditationState.methodId);
     const meditationReady = !!meditationState.done;
     const meditationActive = meditationState.status === 'running' || meditationState.status === 'paused';
-    const meditationRemainingSec = meditationReady ? 0 : getMeditationCountdownSeconds(meditationState);
+    const meditationRemainingSec = meditationReady ? 0 : getMeditationPracticeRemainingSeconds(meditationState);
     const gratitudeReady = !!document.getElementById('gratitude-journal')?.value?.trim();
     const mindReadyCount = [sleepReady, meditationReady, gratitudeReady].filter(Boolean).length;
     let mindBadge = `준비 ${mindReadyCount}개`;
@@ -17648,6 +17716,8 @@ window.startMeditationSession = function() {
     _meditationRestorableState = _meditationUiState
         ? createMeditationUiState(_meditationUiState)
         : createMeditationUiState({ dateStr: currentDateStr, methodId: methodMeta.id });
+    // 준비 시간만큼 끝나는 시각을 뒤로 둔다. 명상 길이는 그대로 다 한다(getMeditationPrepSeconds).
+    const countdownSec = MEDITATION_PREP_SEC + methodMeta.durationSec;
     _meditationUiState = createMeditationUiState({
         dateStr: currentDateStr,
         methodId: methodMeta.id,
@@ -17655,8 +17725,8 @@ window.startMeditationSession = function() {
         done: false,
         completedAt: '',
         status: 'running',
-        remainingSec: methodMeta.durationSec,
-        endAtMs: Date.now() + (methodMeta.durationSec * 1000)
+        remainingSec: countdownSec,
+        endAtMs: Date.now() + (countdownSec * 1000)
     });
     writeMeditationTimerState(_meditationUiState);
     _meditationLastCueToken = '';
@@ -17665,11 +17735,8 @@ window.startMeditationSession = function() {
     }
     // 진행 화면이 열리고 화면 켜 두기를 잡는다(syncMeditationSessionLayer). 마음챙김 영상도 이때 가운데에서 튼다.
     renderMeditationUi();
-    if (_meditationUiState.methodId === MEDITATION_METHOD_IDS.MINDFULNESS) {
-        playMeditationCue('mindfulness_start');
-    } else {
-        maybePlayMeditationRunningCue({ force: true });
-    }
+    // 첫 단계 소리·진동(마음챙김은 시작 소리)은 준비가 끝나는 틱이 낸다. 지금은 준비 안내 한 줄만.
+    speakMeditationPrepCue();
     startMeditationTimerTick();
 };
 
@@ -17758,7 +17825,12 @@ window.toggleMeditationSound = function() {
     if (_meditationUiState?.status === 'running') {
         if (nextEnabled) {
             _meditationLastCueToken = '';
-            maybePlayMeditationRunningCue({ force: true, vibrate: false });
+            if (getMeditationPrepSeconds(_meditationUiState) > 0) {
+                // 준비 중이면 준비 안내를 말한다. 누른 이 순간에 한 번 말해 두어야 iOS 가 뒤의 안내도 들려준다.
+                speakMeditationPrepCue();
+            } else {
+                maybePlayMeditationRunningCue({ force: true, vibrate: false });
+            }
         } else {
             cancelMeditationVoiceCue();
             // 지금 단계 표는 남긴다. 비우면 다음 틱이 같은 단계를 새 단계로 보고 진동을 한 번 더 냈다

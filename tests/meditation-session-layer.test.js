@@ -73,7 +73,7 @@ function loadDeviceHelpers({ wakeLock = null, vibrate = undefined, maxTouchPoint
         },
         console: { ...console, warn: (...args) => warns.push(args.join(' ')) },
         MEDITATION_VIBRATION_STORAGE_KEY: 'habitschool-meditation-vibration-v1',
-        MEDITATION_VIBRATION_PATTERNS: { inhale: [60], exhale: [60, 110, 60], complete: [140, 100, 140] }
+        MEDITATION_VIBRATION_PATTERNS: { inhale: [60], exhale: [60, 110, 60], mindfulness_start: [60], complete: [140, 100, 140] }
     };
     const names = Object.keys(env);
     // eslint-disable-next-line no-new-func
@@ -404,7 +404,8 @@ describe('진행 화면', () => {
         expect(iframe.src).toBe('about:blank');
     });
 
-    it('숨 원은 단계가 바뀔 때만 지금 크기에서 그 단계 끝 크기로 옮긴다(매초 다시 정하지 않는다)', () => {
+    // 2026-12-04 대표: "꼭 1초마다 커지고 작아지지 않아도 돼. 실시간 풍선처럼 서서히 커지고 작아지면 더 좋지."
+    it('숨 원은 풍선처럼 서서히 — 단계가 바뀔 때만 지금 크기에서 그 단계 끝 크기로 옮긴다(매초 다시 정하지 않는다)', () => {
         const m = loadLayer();
         const at = (elapsedSec) => getMeditationPhaseUiState(MEDITATION_METHOD_IDS.ABDOMINAL, { elapsedSec, remainingSec: 300 - elapsedSec, totalSec: 300 });
         m.renderMeditationBreathOrb(running, at(0));
@@ -438,11 +439,238 @@ describe('진행 화면', () => {
         expect(m.els['meditation-session-breath-count'].textContent).toBe('');
     });
 
+    it('준비 중에는 가장 작은 크기로 쉬고 "준비" 와 남은 초를 쓰며, 준비가 끝나면 첫 들이쉼으로 서서히 커진다', () => {
+        const m = loadLayer();
+        const at0 = getMeditationPhaseUiState(MEDITATION_METHOD_IDS.ABDOMINAL, { elapsedSec: 0, remainingSec: 300, totalSec: 300 });
+        m.renderMeditationBreathOrb(running, at0, { prepSec: 3 });
+        expect(m.scaleLog).toEqual(['--breath-duration=0s', '--breath-scale=0.55']);
+        expect(m.els['meditation-session-breath-label'].textContent).toBe('준비');
+        expect(m.els['meditation-session-breath-count'].textContent).toBe('3');
+        m.renderMeditationBreathOrb({ ...running, status: 'paused', endAtMs: 0 }, at0, { prepSec: 3 });
+        expect(m.els['meditation-session-breath-label'].textContent).toBe('일시정지');
+        expect(m.els['meditation-session-breath-count'].textContent).toBe('');
+        m.scaleLog.length = 0;
+        m.renderMeditationBreathOrb(running, at0, { prepSec: 0 });
+        expect(m.scaleLog).toEqual(['--breath-duration=0s', '--breath-scale=0.55', '--breath-duration=4s', '--breath-scale=1']);
+        expect(m.els['meditation-session-breath-label'].textContent).toBe('들이쉼');
+    });
+
     it('마음챙김(단계가 없음)은 숨 원을 숨긴다', () => {
         const m = loadLayer();
         const ui = getMeditationPhaseUiState(MEDITATION_METHOD_IDS.MINDFULNESS, { elapsedSec: 10, remainingSec: 290, totalSec: 300 });
         m.renderMeditationBreathOrb({ ...running, methodId: MEDITATION_METHOD_IDS.MINDFULNESS }, ui);
         expect(m.els['meditation-session-breath'].hidden).toBe(true);
+    });
+});
+
+// 2026-12-04 대표 요청: "시작하고 처음에 준비 시간이 있으면 좋겠어."
+// 시작하면 끝나는 시각을 5초 뒤로 두고, 남은 초가 명상 길이보다 큰 동안을 준비 시간으로 본다.
+function loadCueMachine({ methodId = MEDITATION_METHOD_IDS.ABDOMINAL, now = 1_000_000 } = {}) {
+    const source = slice('function getMeditationCountdownSeconds(', '\n/**');
+    const played = [];
+    const vibrations = [];
+    const spoken = [];
+    const clock = { now };
+    const env = {
+        Date: { now: () => clock.now },
+        getMeditationMethodMeta,
+        getMeditationPhaseUiState,
+        MEDITATION_METHOD_IDS,
+        MEDITATION_VOICE_INTRO_CYCLES: 3,
+        isActiveMeditationStatus: (status) => status === 'running' || status === 'paused',
+        isEnglishLocale: () => false,
+        speakMeditationVoiceCue: (text) => { spoken.push(text); return false; },
+        playMeditationCue: (kind) => played.push(kind),
+        vibrateMeditationCue: (kind) => vibrations.push(kind)
+    };
+    const names = Object.keys(env);
+    // eslint-disable-next-line no-new-func
+    const api = new Function(...names, `
+        let _meditationUiState = null;
+        let _meditationLastCueToken = '';
+        ${source}
+        return {
+            getMeditationPrepSeconds, getMeditationPracticeRemainingSeconds, getMeditationRunningCueInfo,
+            maybePlayMeditationRunningCue, speakMeditationPrepCue, buildMeditationPrepLine,
+            setState: (s) => { _meditationUiState = s; },
+            resetCue: () => { _meditationLastCueToken = ''; }
+        };
+    `)(...names.map((n) => env[n]));
+    const startState = { dateStr: '2026-12-04', methodId, durationSec: 300, status: 'running', done: false, endAtMs: now + 305_000 };
+    return { ...api, played, vibrations, spoken, clock, startState };
+}
+
+describe('준비 시간', () => {
+    it('시작하면 5초 동안 준비 — 명상 남은 시간은 그동안 5분 그대로다', () => {
+        const m = loadCueMachine();
+        expect(m.getMeditationPrepSeconds(m.startState)).toBe(5);
+        expect(m.getMeditationPracticeRemainingSeconds(m.startState)).toBe(300);
+        m.clock.now += 2_500;
+        expect(m.getMeditationPrepSeconds(m.startState)).toBe(3);
+        expect(m.getMeditationPracticeRemainingSeconds(m.startState)).toBe(300);
+        m.clock.now += 2_500;
+        expect(m.getMeditationPrepSeconds(m.startState)).toBe(0);
+        expect(m.getMeditationPracticeRemainingSeconds(m.startState)).toBe(300);
+        m.clock.now += 1_000;
+        expect(m.getMeditationPracticeRemainingSeconds(m.startState)).toBe(299);
+    });
+
+    it('준비 중에 일시정지해도 준비 시간은 이어진다(남은 초에 들어 있다). 끝난 명상은 준비가 없다', () => {
+        const m = loadCueMachine();
+        expect(m.getMeditationPrepSeconds({ ...m.startState, status: 'paused', endAtMs: 0, remainingSec: 303 })).toBe(3);
+        expect(m.getMeditationPrepSeconds({ ...m.startState, status: 'paused', endAtMs: 0, remainingSec: 200 })).toBe(0);
+        expect(m.getMeditationPrepSeconds({ ...m.startState, status: 'completed', done: true })).toBe(0);
+    });
+
+    it('준비 중에는 소리·진동이 없고, 준비가 끝나는 틱에 첫 들이쉼이 한 번 울린다', () => {
+        const m = loadCueMachine();
+        m.setState(m.startState);
+        expect(m.getMeditationRunningCueInfo(m.startState)).toBe(null);
+        m.maybePlayMeditationRunningCue({ force: true });
+        for (let i = 0; i < 4; i += 1) {
+            m.clock.now += 1_000;
+            m.maybePlayMeditationRunningCue({ force: false });
+        }
+        expect(m.played).toEqual([]);
+        expect(m.vibrations).toEqual([]);
+        m.clock.now += 1_000; // 준비 끝
+        m.maybePlayMeditationRunningCue({ force: false });
+        m.clock.now += 1_000; // 같은 들이쉼의 둘째 초
+        m.maybePlayMeditationRunningCue({ force: false });
+        expect(m.played).toEqual(['inhale']);
+        expect(m.vibrations).toEqual(['inhale']);
+    });
+
+    it('마음챙김은 준비가 끝날 때 시작 소리와 진동을 한 번 낸다', () => {
+        const m = loadCueMachine({ methodId: MEDITATION_METHOD_IDS.MINDFULNESS });
+        m.setState(m.startState);
+        m.maybePlayMeditationRunningCue({ force: true });
+        expect(m.played).toEqual([]);
+        m.clock.now += 5_000;
+        m.maybePlayMeditationRunningCue({ force: false });
+        m.clock.now += 1_000;
+        m.maybePlayMeditationRunningCue({ force: false });
+        expect(m.played).toEqual(['mindfulness_start']);
+        expect(m.vibrations).toEqual(['mindfulness_start']);
+        expect(app).toMatch(/mindfulness_start: \[60\]/);
+    });
+
+    it('준비 문구와 안내 한 줄', () => {
+        const m = loadCueMachine();
+        expect(m.buildMeditationPrepLine(3)).toBe('3초 뒤 시작해요. 편하게 앉아 어깨 힘을 빼요.');
+        m.speakMeditationPrepCue();
+        expect(m.spoken).toEqual(['편하게 앉아 어깨 힘을 빼요.']);
+    });
+
+    function runStart({ methodId = MEDITATION_METHOD_IDS.ABDOMINAL } = {}) {
+        const source = slice('window.startMeditationSession = function', '\nwindow.pauseMeditationSession = function');
+        const calls = [];
+        const window = {};
+        const env = {
+            window,
+            Date: { now: () => 1_000_000 },
+            DEFAULT_MEDITATION_METHOD_ID: MEDITATION_METHOD_IDS.ABDOMINAL,
+            MEDITATION_METHOD_IDS,
+            MEDITATION_PREP_SEC: 5,
+            getSelectedRecordDateStr: () => '2026-12-04',
+            getMeditationMethodMeta,
+            ensureMeditationAudioContext: () => calls.push('audio'),
+            cancelMeditationVoiceCue: () => {},
+            stopMeditationTimerTick: () => {},
+            clearMeditationDraftState: () => {},
+            createMeditationUiState: (o = {}) => ({ ...o }),
+            writeMeditationTimerState: (s) => calls.push(`write:${s.endAtMs}`),
+            prepareMindfulnessVideoStart: () => calls.push('video'),
+            renderMeditationUi: () => calls.push('render'),
+            speakMeditationPrepCue: () => calls.push('prep-voice'),
+            maybePlayMeditationRunningCue: () => calls.push('cue'),
+            playMeditationCue: (kind) => calls.push(`play:${kind}`),
+            startMeditationTimerTick: () => calls.push('tick')
+        };
+        const names = Object.keys(env);
+        // eslint-disable-next-line no-new-func
+        const state = new Function(...names, `
+            let _meditationUiState = { methodId: '${methodId}', dateStr: '2026-12-04', status: 'idle' };
+            let _meditationRestorableState = null;
+            let _meditationLastCueToken = 'x';
+            ${source}
+            window.startMeditationSession();
+            return _meditationUiState;
+        `)(...names.map((n) => env[n]));
+        return { state, calls };
+    }
+
+    it('시작을 누르면 끝나는 시각이 5초 + 5분 뒤이고, 누른 순간에는 준비 안내만 말한다', () => {
+        const { state, calls } = runStart();
+        expect(state).toMatchObject({ status: 'running', durationSec: 300, remainingSec: 305, endAtMs: 1_000_000 + 305_000 });
+        expect(calls).toEqual(['audio', 'write:1305000', 'render', 'prep-voice', 'tick']);
+    });
+
+    it('마음챙김도 같다 — 시작 소리는 누른 순간이 아니라 준비가 끝날 때', () => {
+        const { calls } = runStart({ methodId: MEDITATION_METHOD_IDS.MINDFULNESS });
+        expect(calls).toEqual(['audio', 'write:1305000', 'video', 'render', 'prep-voice', 'tick']);
+    });
+
+    it('준비 중에 안내 소리를 켜면 준비 안내를 말한다(누른 순간 — iOS 음성 허락)', () => {
+        const toggle = slice('window.toggleMeditationSound = function', '\nwindow.toggleMeditationVibration = function');
+        const calls = [];
+        const env = {
+            window: {},
+            isMeditationSoundEnabled: () => false,
+            persistMeditationSoundEnabled: () => {},
+            ensureMeditationAudioContext: () => {},
+            cancelMeditationVoiceCue: () => {},
+            getMeditationPrepSeconds: () => 3,
+            speakMeditationPrepCue: () => calls.push('prep-voice'),
+            maybePlayMeditationRunningCue: () => calls.push('cue'),
+            setMeditationCueTokenFromState: () => {},
+            renderMeditationUi: () => {}
+        };
+        const names = Object.keys(env);
+        // eslint-disable-next-line no-new-func
+        new Function(...names, `
+            let _meditationUiState = { status: 'running' };
+            let _meditationLastCueToken = 'x';
+            ${toggle}
+            window.toggleMeditationSound();
+        `)(...names.map((n) => env[n]));
+        expect(calls).toEqual(['prep-voice']);
+    });
+
+    it('준비 중 화면: 남은 시간은 5분 그대로, 문구는 준비 안내, 단계 칸은 아무것도 켜지 않는다', () => {
+        const source = slice('function renderMeditationProgress(', '\nfunction renderMeditationUi(');
+        const els = {
+            'meditation-phase-steps': {},
+            'meditation-phase-line': { textContent: '' },
+            'meditation-remaining-time': { textContent: '' },
+            'meditation-progress-bar': { style: {} }
+        };
+        const seen = {};
+        const env = {
+            document: { getElementById: (id) => els[id] || null },
+            createMeditationUiState: () => ({}),
+            getMeditationMethodMeta,
+            getMeditationPhaseUiState,
+            getMeditationPhaseLine: () => '단계 문구',
+            getMeditationPrepSeconds: () => 4,
+            getMeditationPracticeRemainingSeconds: () => 300,
+            buildMeditationPrepLine: (sec) => `${sec}초 뒤 시작`,
+            formatMeditationClock: (sec) => `clock:${sec}`,
+            renderMeditationPhaseSteps: (_el, phase) => { seen.activeIndex = phase.activeIndex; },
+            renderMeditationBreathOrb: (_s, _p, opts) => { seen.orb = opts; }
+        };
+        const names = Object.keys(env);
+        // eslint-disable-next-line no-new-func
+        new Function(...names, `
+            let _meditationUiState = null;
+            ${source}
+            renderMeditationProgress({ methodId: '${MEDITATION_METHOD_IDS.ABDOMINAL}', durationSec: 300, status: 'running', done: false });
+        `)(...names.map((n) => env[n]));
+        expect(els['meditation-remaining-time'].textContent).toBe('clock:300');
+        expect(els['meditation-phase-line'].textContent).toBe('4초 뒤 시작');
+        expect(els['meditation-progress-bar'].style.width).toBe('0%');
+        expect(seen.activeIndex).toBe(-1);
+        expect(seen.orb).toEqual({ prepSec: 4 });
     });
 });
 

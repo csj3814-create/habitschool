@@ -86,6 +86,8 @@ function loadMachine({
         stopMeditationTimerTick: () => {},
         startMeditationTimerTick: () => {},
         prepareMindfulnessVideoStart: () => {},
+        speakMeditationPrepCue: () => false,
+        MEDITATION_PREP_SEC: 5,
         vibrateMeditationCue: () => {},
         cancelMeditationVoiceCue: () => {},
         ensureMeditationAudioContext: () => {},
