@@ -555,6 +555,52 @@ describe('준비 시간', () => {
         expect(app).toMatch(/mindfulness_start: \[60\]/);
     });
 
+    it('마음챙김 도중에 안내 소리를 껐다 켜도 시작 소리는 다시 울리지 않는다', () => {
+        const m = loadCueMachine({ methodId: MEDITATION_METHOD_IDS.MINDFULNESS });
+        const toggle = slice('window.toggleMeditationSound = function', '\nwindow.toggleMeditationVibration = function');
+        const cueFns = slice('function getMeditationCountdownSeconds(', '\n/**');
+        const played = [];
+        const vibrations = [];
+        let soundOn = true;
+        const clock = { now: 1_000_000 };
+        const env = {
+            window: {},
+            Date: { now: () => clock.now },
+            getMeditationMethodMeta,
+            getMeditationPhaseUiState,
+            MEDITATION_METHOD_IDS,
+            MEDITATION_VOICE_INTRO_CYCLES: 3,
+            isActiveMeditationStatus: (status) => status === 'running' || status === 'paused',
+            isEnglishLocale: () => false,
+            isMeditationSoundEnabled: () => soundOn,
+            persistMeditationSoundEnabled: (v) => { soundOn = v; },
+            ensureMeditationAudioContext: () => {},
+            cancelMeditationVoiceCue: () => {},
+            speakMeditationVoiceCue: () => false,
+            playMeditationCue: (kind) => played.push(kind),
+            vibrateMeditationCue: (kind) => vibrations.push(kind),
+            renderMeditationUi: () => {}
+        };
+        const names = Object.keys(env);
+        // eslint-disable-next-line no-new-func
+        const api = new Function(...names, `
+            let _meditationUiState = ${JSON.stringify(m.startState)};
+            let _meditationLastCueToken = '';
+            ${cueFns}
+            ${toggle}
+            return { tick: () => maybePlayMeditationRunningCue({ force: false }), toggle: () => window.toggleMeditationSound() };
+        `)(...names.map((n) => env[n]));
+        clock.now += 5_000;
+        api.tick();                 // 준비 끝: 시작 소리 한 번
+        clock.now += 60_000;
+        api.toggle();               // 1분 뒤 소리 끔
+        api.toggle();               // 다시 켬
+        clock.now += 1_000;
+        api.tick();
+        expect(played).toEqual(['mindfulness_start']);
+        expect(vibrations).toEqual(['mindfulness_start']);
+    });
+
     it('준비 문구와 안내 한 줄', () => {
         const m = loadCueMachine();
         expect(m.buildMeditationPrepLine(3)).toBe('3초 뒤 시작해요. 편하게 앉아 어깨 힘을 빼요.');

@@ -17828,6 +17828,10 @@ window.toggleMeditationSound = function() {
             if (getMeditationPrepSeconds(_meditationUiState) > 0) {
                 // 준비 중이면 준비 안내를 말한다. 누른 이 순간에 한 번 말해 두어야 iOS 가 뒤의 안내도 들려준다.
                 speakMeditationPrepCue();
+            } else if (getMeditationRunningCueInfo(_meditationUiState)?.kind === 'mindfulness_start') {
+                // 마음챙김 시작 소리는 준비가 끝날 때 한 번뿐이다. 도중에 소리를 켜도 다시 울리지 않고,
+                // 표식을 되돌려 다음 틱도 새 신호로 보지 않게 한다(2026-12-04 교차 검토).
+                setMeditationCueTokenFromState(_meditationUiState);
             } else {
                 maybePlayMeditationRunningCue({ force: true, vibrate: false });
             }
