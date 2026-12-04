@@ -584,15 +584,15 @@
             border: 1px solid rgba(150, 196, 228, 0.16);
         }
 
-        /* 숨 원: 들이쉼에 커지고 내쉼에 작아진다. 크기는 코드가 단계마다 정하고 CSS 가 그 단계 길이만큼 옮긴다. */
+        /* 숨 원: 들이쉼에 커지고 내쉼에 작아진다. */
         .meditation-session-orb {
             position: absolute;
             inset: 0;
             border-radius: 50%;
             background: radial-gradient(circle at 50% 40%, rgba(124, 190, 226, 0.5) 0%, rgba(70, 132, 176, 0.28) 55%, rgba(40, 84, 118, 0.1) 100%);
             box-shadow: 0 0 48px rgba(90, 160, 210, 0.14);
+            /* 크기는 app-core.js 가 화면마다 실제 시각으로 정한다(stepMeditationOrbFrame). CSS 전환은 걸지 않는다. */
             transform: scale(var(--breath-scale, 0.55));
-            transition: transform var(--breath-duration, 0s) ease-in-out;
             will-change: transform;
         }
 

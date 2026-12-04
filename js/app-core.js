@@ -364,6 +364,8 @@ let _meditationWakeLockWanted = false;
 let _meditationWakeLockGeneration = 0;
 let _meditationWakeLockPending = null;
 let _meditationWakeLockUnsupportedWarned = false;
+let _meditationOrbFrame = 0;
+let _meditationOrbLastScale = '';
 let _gratitudeSpeechRecognition = null;
 let _gratitudeSpeechSupported = null;
 let _gratitudeSpeechListening = false;
@@ -16717,10 +16719,66 @@ function getMeditationBreathScale(fill = 0) {
     return Number((MEDITATION_ORB_MIN_SCALE + ((1 - MEDITATION_ORB_MIN_SCALE) * fill)).toFixed(4));
 }
 
-// 큰 숨 원. 풍선처럼 서서히 — 단계가 바뀔 때 한 번만 지금 자리에서 그 단계 끝 크기로 옮겨 놓고, 그 사이는 CSS 가
-// 단계 길이 동안 부드럽게(ease-in-out) 움직인다. 매초 다시 정하면 원이 1초마다 끊겨 움직인다.
-// 2026-12-04 대표: "꼭 1초마다 커지고 작아지지 않아도 돼. 실시간 풍선처럼 서서히 커지고 작아지면 더 좋지."
-// 준비 중에는 가장 작은 크기로 쉬고, 가운데에 시작까지 남은 초를 쓴다. 준비가 끝나는 틱에 첫 들이쉼으로 커지기 시작한다.
+// 끝나는 시각까지 leftMs 가 남았을 때 숨 원의 크기. 준비 중에는 가장 작게, 단계가 없는 방법(마음챙김)은 null.
+// 단계 안에서는 사인 곡선으로 천천히 시작해 천천히 멈춘다 — 풍선에 숨을 넣고 빼는 모양.
+function getMeditationOrbScaleAt(state, leftMs = 0) {
+    if (!state) return null;
+    const totalMs = Math.max(1, Number(state.durationSec || 1)) * 1000;
+    if (leftMs >= totalMs) {
+        return getMeditationPhaseUiState(state.methodId, { elapsedSec: 0, remainingSec: totalMs / 1000, totalSec: totalMs / 1000 })
+            ? MEDITATION_ORB_MIN_SCALE
+            : null;
+    }
+    const practiceLeftMs = Math.max(0, leftMs);
+    const phase = getMeditationPhaseUiState(state.methodId, {
+        elapsedSec: (totalMs - practiceLeftMs) / 1000,
+        remainingSec: Math.max(0.001, practiceLeftMs / 1000),
+        totalSec: totalMs / 1000
+    });
+    if (!phase?.steps?.length) return null;
+    const step = phase.steps[phase.activeIndex] || {};
+    const progress = Math.min(1, Math.max(0, Number(phase.activeProgress) || 0));
+    const eased = (1 - Math.cos(Math.PI * progress)) / 2;
+    return getMeditationBreathScale(getMeditationBreathFill(String(step.visual || '').trim(), eased));
+}
+
+function setMeditationOrbScale(orbEl, scale) {
+    const value = String(scale);
+    // 멈춤 단계·준비처럼 크기가 그대로인 동안은 스타일을 건드리지 않는다.
+    if (value === _meditationOrbLastScale) return;
+    _meditationOrbLastScale = value;
+    orbEl.style.setProperty('--breath-scale', value);
+}
+
+// 진행 중이면 화면을 그릴 때마다(requestAnimationFrame) 지금 시각으로 크기를 정한다. 진행 중이 아니게 되면 스스로 멈춘다.
+// 화면이 꺼지거나 앱이 뒤로 가면 브라우저가 부르지 않으니 그동안은 일을 하지 않는다.
+function stepMeditationOrbFrame() {
+    _meditationOrbFrame = 0;
+    const orbEl = document.getElementById('meditation-session-orb');
+    const state = _meditationUiState;
+    if (!orbEl || state?.status !== 'running' || !(state.endAtMs > 0)) return;
+    const scale = getMeditationOrbScaleAt(state, state.endAtMs - Date.now());
+    if (scale === null) return;
+    setMeditationOrbScale(orbEl, scale);
+    _meditationOrbFrame = window.requestAnimationFrame(stepMeditationOrbFrame);
+}
+
+function startMeditationOrbAnimation() {
+    if (_meditationOrbFrame || typeof window.requestAnimationFrame !== 'function') return;
+    _meditationOrbFrame = window.requestAnimationFrame(stepMeditationOrbFrame);
+}
+
+function stopMeditationOrbAnimation() {
+    if (!_meditationOrbFrame) return;
+    if (typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(_meditationOrbFrame);
+    _meditationOrbFrame = 0;
+}
+
+// 큰 숨 원. 풍선처럼 실시간으로 — 들이쉬는 동안 서서히 커지고 내쉬는 동안 서서히 작아진다.
+// 2026-12-04 대표: "실시간 풍선처럼 서서히 커지고 작아지면 더 좋지." 예전에는 단계가 바뀔 때 CSS 전환을 한 번 걸어
+// 두었는데, 커질 때마다 브라우저가 원을 큰 크기로 다시 그리느라 0.5~0.7초 늦게 출발했다(미리보기 창에서 매 들이쉼).
+// 기기 사정에 기대지 않게 화면마다 실제 시각으로 크기를 정한다. 여기(매초 틱)는 가운데 글자와 반복을 켜고 끄는 일만 한다.
+// 준비 중에는 가장 작은 크기로 쉬고 가운데에 시작까지 남은 초를 쓴다.
 function renderMeditationBreathOrb(state, phaseUiState = null, { prepSec = 0 } = {}) {
     const breathEl = document.getElementById('meditation-session-breath');
     const orbEl = document.getElementById('meditation-session-orb');
@@ -16731,51 +16789,33 @@ function renderMeditationBreathOrb(state, phaseUiState = null, { prepSec = 0 } =
     const status = state?.status || '';
     breathEl.hidden = !steps.length;
     if (!steps.length || (status !== 'running' && status !== 'paused')) {
-        orbEl.dataset.token = '';
+        stopMeditationOrbAnimation();
         return;
     }
+    const isPaused = status === 'paused';
+    let label = '';
+    let count = '';
     if (prepSec > 0) {
-        if (labelEl) {
-            labelEl.textContent = status === 'paused'
-                ? (isEnglishLocale() ? 'Paused' : '일시정지')
-                : (isEnglishLocale() ? 'Get ready' : '준비');
-        }
-        if (countEl) countEl.textContent = status === 'running' ? String(prepSec) : '';
-        orbEl.style.setProperty('--breath-duration', '0s');
-        orbEl.style.setProperty('--breath-scale', String(MEDITATION_ORB_MIN_SCALE));
-        orbEl.dataset.token = '';
+        label = isEnglishLocale() ? 'Get ready' : '준비';
+        count = String(prepSec);
+    } else {
+        const activeIndex = Number.isInteger(phaseUiState.activeIndex) ? phaseUiState.activeIndex : 0;
+        const step = steps[activeIndex] || {};
+        const stepSec = Math.max(1, Number(phaseUiState.activeStepSeconds || step.seconds || 1));
+        const elapsedInStep = Math.min(stepSec, Math.max(0, Number(phaseUiState.activeElapsedSec || 0)));
+        label = String(step.label || '');
+        count = String(Math.max(1, Math.ceil(stepSec - elapsedInStep)));
+    }
+    if (labelEl) labelEl.textContent = isPaused ? (isEnglishLocale() ? 'Paused' : '일시정지') : label;
+    if (countEl) countEl.textContent = isPaused ? '' : count;
+    if (!isPaused) {
+        startMeditationOrbAnimation();
         return;
     }
-    const activeIndex = Number.isInteger(phaseUiState.activeIndex) ? phaseUiState.activeIndex : 0;
-    const step = steps[activeIndex] || {};
-    const visual = String(step.visual || '').trim();
-    const stepSec = Math.max(1, Number(phaseUiState.activeStepSeconds || step.seconds || 1));
-    const elapsedInStep = Math.min(stepSec, Math.max(0, Number(phaseUiState.activeElapsedSec || 0)));
-    const startScale = getMeditationBreathScale(getMeditationBreathFill(visual, elapsedInStep / stepSec));
-    if (labelEl) {
-        labelEl.textContent = status === 'paused'
-            ? (isEnglishLocale() ? 'Paused' : '일시정지')
-            : String(step.label || '');
-    }
-    if (countEl) {
-        countEl.textContent = status === 'running'
-            ? String(Math.max(1, Math.ceil(stepSec - elapsedInStep)))
-            : '';
-    }
-    if (status !== 'running') {
-        orbEl.style.setProperty('--breath-duration', '0s');
-        orbEl.style.setProperty('--breath-scale', String(startScale));
-        orbEl.dataset.token = '';
-        return;
-    }
-    const token = `${state.dateStr}:${state.methodId}:${state.endAtMs}:${phaseUiState.cycleIndex || 0}:${activeIndex}`;
-    if (orbEl.dataset.token === token) return;
-    orbEl.dataset.token = token;
-    orbEl.style.setProperty('--breath-duration', '0s');
-    orbEl.style.setProperty('--breath-scale', String(startScale));
-    void orbEl.offsetWidth;
-    orbEl.style.setProperty('--breath-duration', `${Math.max(0.1, stepSec - elapsedInStep)}s`);
-    orbEl.style.setProperty('--breath-scale', String(getMeditationBreathScale(getMeditationBreathFill(visual, 1))));
+    // 일시정지: 다시 시작할 자리(남은 초)의 크기에 멈춰 둔다. 재개하면 그 자리에서 이어 움직인다.
+    stopMeditationOrbAnimation();
+    const pausedScale = getMeditationOrbScaleAt(state, Math.max(0, Number(state.remainingSec || 0)) * 1000);
+    if (pausedScale !== null) setMeditationOrbScale(orbEl, pausedScale);
 }
 
 function getMeditationPhaseStartFill(visual = '') {

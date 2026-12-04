@@ -315,7 +315,17 @@ function loadLayer() {
         { id: '', tagName: 'SCRIPT', inert: false, dataset: {} }
     ];
     els['meditation-session-layer'].tagName = 'DIV';
+    // 화면 그리기(requestAnimationFrame)는 손으로 한 장씩 넘긴다. 시계도 손으로.
+    const frames = [];
+    const clock = { now: 1_000_000 };
+    const fakeWindow = {
+        requestAnimationFrame: (fn) => { frames.push(fn); return frames.length; },
+        cancelAnimationFrame: () => { frames.length = 0; }
+    };
     const env = {
+        window: fakeWindow,
+        Date: { now: () => clock.now },
+        getMeditationPhaseUiState,
         document: {
             getElementById: (id) => els[id] || null,
             querySelectorAll: () => metas,
@@ -337,14 +347,25 @@ function loadLayer() {
         let _meditationUiState = null;
         let _meditationSessionLayerOpen = false;
         let _meditationPickerOpen = true;
+        let _meditationOrbFrame = 0;
+        let _meditationOrbLastScale = '';
         ${source}
         return {
             syncMeditationSessionLayer, renderMeditationBreathOrb, syncMindfulnessVideoFrame,
-            getMeditationBreathScale, getMeditationBreathFill,
+            getMeditationBreathScale, getMeditationBreathFill, getMeditationOrbScaleAt,
+            setState: (s) => { _meditationUiState = s; },
             pickerOpen: () => _meditationPickerOpen
         };
     `)(...names.map((n) => env[n]));
-    return { ...api, els, metas, rootClasses, calls, scaleLog, bodyChildren };
+    // 다음 화면 한 장: 그 시각으로 시계를 옮기고, 걸려 있는 그리기를 부른다.
+    const frame = (atMs) => {
+        clock.now = atMs;
+        const fn = frames.shift();
+        if (fn) fn(atMs);
+        return !!fn;
+    };
+    const scale = () => els['meditation-session-orb']._style.get('--breath-scale');
+    return { ...api, els, metas, rootClasses, calls, scaleLog, bodyChildren, frames, frame, clock, scale };
 }
 
 describe('진행 화면', () => {
@@ -404,55 +425,81 @@ describe('진행 화면', () => {
         expect(iframe.src).toBe('about:blank');
     });
 
-    // 2026-12-04 대표: "꼭 1초마다 커지고 작아지지 않아도 돼. 실시간 풍선처럼 서서히 커지고 작아지면 더 좋지."
-    it('숨 원은 풍선처럼 서서히 — 단계가 바뀔 때만 지금 크기에서 그 단계 끝 크기로 옮긴다(매초 다시 정하지 않는다)', () => {
+    // 2026-12-04 대표: "실시간 풍선처럼 서서히 커지고 작아지면 더 좋지." 화면마다 실제 시각으로 크기를 정한다.
+    const startRunning = (m, { prepMs = 0, methodId = MEDITATION_METHOD_IDS.ABDOMINAL } = {}) => {
+        const t0 = m.clock.now;
+        const state = { ...running, methodId, durationSec: 300, endAtMs: t0 + prepMs + 300_000 };
+        m.setState(state);
+        const at = (elapsedSec) => getMeditationPhaseUiState(methodId, { elapsedSec, remainingSec: 300 - elapsedSec, totalSec: 300 });
+        m.renderMeditationBreathOrb(state, at(0), { prepSec: Math.ceil(prepMs / 1000) });
+        return { t0, state, at };
+    };
+
+    it('숨 원은 풍선처럼 실시간으로 — 들이쉼 동안 서서히 커지고 내쉼 동안 서서히 작아진다', () => {
         const m = loadLayer();
-        const at = (elapsedSec) => getMeditationPhaseUiState(MEDITATION_METHOD_IDS.ABDOMINAL, { elapsedSec, remainingSec: 300 - elapsedSec, totalSec: 300 });
-        m.renderMeditationBreathOrb(running, at(0));
-        expect(m.scaleLog).toEqual(['--breath-duration=0s', '--breath-scale=0.55', '--breath-duration=4s', '--breath-scale=1']);
+        const { t0 } = startRunning(m);
+        const seen = [0, 500, 1000, 2000, 3000, 4000, 7000, 9500, 10000].map((ms) => {
+            expect(m.frame(t0 + ms)).toBe(true);
+            return m.scale();
+        });
+        // 복식호흡: 들이쉼 4초(0.55 → 1, 천천히 시작해 천천히 멈춤), 내쉼 6초(1 → 0.55), 다시 들이쉼
+        expect(seen).toEqual(['0.55', '0.5671', '0.6159', '0.775', '0.9341', '1', '0.775', '0.5577', '0.55']);
+        // 그리기는 진행 중인 동안 계속 걸려 있다(한 장 그리면 다음 장을 건다).
+        expect(m.frames).toHaveLength(1);
+        // CSS 전환은 쓰지 않는다 — 커질 때 브라우저가 다시 그리느라 늦게 출발했다.
+        expect(m.scaleLog.some((x) => x.startsWith('--breath-duration'))).toBe(false);
+    });
+
+    it('가운데 글자는 매초 틱이 쓴다(단계 이름과 그 단계 남은 초)', () => {
+        const m = loadLayer();
+        const { state, at } = startRunning(m);
+        m.renderMeditationBreathOrb(state, at(1));
         expect(m.els['meditation-session-breath-label'].textContent).toBe('들이쉼');
-        expect(m.els['meditation-session-breath-count'].textContent).toBe('4');
-        m.scaleLog.length = 0;
-        m.renderMeditationBreathOrb(running, at(1));
-        m.renderMeditationBreathOrb(running, at(2));
-        expect(m.scaleLog).toEqual([]);
-        expect(m.els['meditation-session-breath-count'].textContent).toBe('2');
-        m.renderMeditationBreathOrb(running, at(4));
-        expect(m.scaleLog).toEqual(['--breath-duration=0s', '--breath-scale=1', '--breath-duration=6s', '--breath-scale=0.55']);
-        expect(m.els['meditation-session-breath-label'].textContent).toBe('내쉼');
-    });
-
-    it('도중에 다시 열면(새로고침·재개) 단계 중간 크기에서 남은 시간만큼만 움직인다', () => {
-        const m = loadLayer();
-        const ui = getMeditationPhaseUiState(MEDITATION_METHOD_IDS.ABDOMINAL, { elapsedSec: 6, remainingSec: 294, totalSec: 300 });
-        m.renderMeditationBreathOrb(running, ui);
-        // 내쉼 6초 중 2초가 지났다 → 2/3 남은 크기에서 4초 동안 작아진다
-        expect(m.scaleLog).toEqual(['--breath-duration=0s', '--breath-scale=0.85', '--breath-duration=4s', '--breath-scale=0.55']);
-    });
-
-    it('일시정지면 원을 그 자리에 멈추고 "일시정지" 라고 쓴다', () => {
-        const m = loadLayer();
-        const ui = getMeditationPhaseUiState(MEDITATION_METHOD_IDS.ABDOMINAL, { elapsedSec: 2, remainingSec: 298, totalSec: 300 });
-        m.renderMeditationBreathOrb({ ...running, status: 'paused', endAtMs: 0 }, ui);
-        expect(m.scaleLog).toEqual(['--breath-duration=0s', '--breath-scale=0.775']);
-        expect(m.els['meditation-session-breath-label'].textContent).toBe('일시정지');
-        expect(m.els['meditation-session-breath-count'].textContent).toBe('');
-    });
-
-    it('준비 중에는 가장 작은 크기로 쉬고 "준비" 와 남은 초를 쓰며, 준비가 끝나면 첫 들이쉼으로 서서히 커진다', () => {
-        const m = loadLayer();
-        const at0 = getMeditationPhaseUiState(MEDITATION_METHOD_IDS.ABDOMINAL, { elapsedSec: 0, remainingSec: 300, totalSec: 300 });
-        m.renderMeditationBreathOrb(running, at0, { prepSec: 3 });
-        expect(m.scaleLog).toEqual(['--breath-duration=0s', '--breath-scale=0.55']);
-        expect(m.els['meditation-session-breath-label'].textContent).toBe('준비');
         expect(m.els['meditation-session-breath-count'].textContent).toBe('3');
-        m.renderMeditationBreathOrb({ ...running, status: 'paused', endAtMs: 0 }, at0, { prepSec: 3 });
+        m.renderMeditationBreathOrb(state, at(4));
+        expect(m.els['meditation-session-breath-label'].textContent).toBe('내쉼');
+        expect(m.els['meditation-session-breath-count'].textContent).toBe('6');
+        // 틱이 거듭 불러도 그리기를 겹쳐 걸지 않는다.
+        expect(m.frames).toHaveLength(1);
+    });
+
+    it('멈춤 단계는 크기를 그대로 둔다(채운 멈춤은 가장 크게, 비운 멈춤은 가장 작게)', () => {
+        const m = loadLayer();
+        const box = { ...running, methodId: MEDITATION_METHOD_IDS.BOX, durationSec: 300 };
+        expect(m.getMeditationOrbScaleAt(box, (300 - 5.5) * 1000)).toBe(1);
+        expect(m.getMeditationOrbScaleAt(box, (300 - 13.5) * 1000)).toBe(0.55);
+    });
+
+    it('준비 중에는 가장 작게 쉬고 "준비" 와 남은 초를 쓰며, 준비가 끝나는 순간부터 커진다', () => {
+        const m = loadLayer();
+        const { t0 } = startRunning(m, { prepMs: 5000 });
+        expect(m.els['meditation-session-breath-label'].textContent).toBe('준비');
+        expect(m.els['meditation-session-breath-count'].textContent).toBe('5');
+        [0, 2000, 4900, 5000].forEach((ms) => { m.frame(t0 + ms); expect(m.scale()).toBe('0.55'); });
+        // 크기가 그대로인 동안은 스타일을 한 번만 쓴다.
+        expect(m.scaleLog.filter((x) => x.startsWith('--breath-scale'))).toHaveLength(1);
+        m.frame(t0 + 6000);
+        expect(m.scale()).toBe('0.6159');
+    });
+
+    it('일시정지면 그리기를 멈추고 다시 시작할 자리의 크기에 둔 채 "일시정지" 라고 쓴다', () => {
+        const m = loadLayer();
+        const { at } = startRunning(m);
+        const paused = { ...running, durationSec: 300, status: 'paused', endAtMs: 0, remainingSec: 298 };
+        m.setState(paused);
+        m.renderMeditationBreathOrb(paused, at(2));
+        expect(m.frames).toHaveLength(0);
+        expect(m.scale()).toBe('0.775');
         expect(m.els['meditation-session-breath-label'].textContent).toBe('일시정지');
         expect(m.els['meditation-session-breath-count'].textContent).toBe('');
-        m.scaleLog.length = 0;
-        m.renderMeditationBreathOrb(running, at0, { prepSec: 0 });
-        expect(m.scaleLog).toEqual(['--breath-duration=0s', '--breath-scale=0.55', '--breath-duration=4s', '--breath-scale=1']);
-        expect(m.els['meditation-session-breath-label'].textContent).toBe('들이쉼');
+    });
+
+    it('진행 중이 아니게 되면 그리기가 스스로 멈춘다(완료·중단)', () => {
+        const m = loadLayer();
+        const { t0 } = startRunning(m);
+        m.setState({ ...running, status: 'completed', done: true });
+        expect(m.frame(t0 + 1000)).toBe(true);
+        expect(m.frames).toHaveLength(0);
     });
 
     it('마음챙김(단계가 없음)은 숨 원을 숨긴다', () => {
@@ -460,6 +507,8 @@ describe('진행 화면', () => {
         const ui = getMeditationPhaseUiState(MEDITATION_METHOD_IDS.MINDFULNESS, { elapsedSec: 10, remainingSec: 290, totalSec: 300 });
         m.renderMeditationBreathOrb({ ...running, methodId: MEDITATION_METHOD_IDS.MINDFULNESS }, ui);
         expect(m.els['meditation-session-breath'].hidden).toBe(true);
+        expect(m.frames).toHaveLength(0);
+        expect(m.getMeditationOrbScaleAt({ ...running, methodId: MEDITATION_METHOD_IDS.MINDFULNESS, durationSec: 300 }, 100_000)).toBe(null);
     });
 });
 
