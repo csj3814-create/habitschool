@@ -181,9 +181,29 @@ export function hasAnyHabitGroupExerciseRecord(dailyLog = {}) {
     return hasStepGoalRecord(dailyLog, 10000) || hasExerciseRecord(dailyLog);
 }
 
-const RUNNING_TYPE_PATTERN = /달리|러닝|런닝|조깅|마라톤|트레드밀|running|run\b|jog|treadmill|marathon/i;
+const RUNNING_TYPE_PATTERN = /달리|러닝|런닝|조깅|마라톤|트레드밀|running|run|jog|treadmill|marathon/i;
 const MIN_READABLE_PACE = 2.5;
 const RUNNING_REASON_ORDER = ['no_record', 'no_analysis', 'not_running', 'unread', 'short', 'slow'];
+// 워치가 Health Connect 로 보낸 달리기(exercise.healthSessions). 2026-12-08 대표: 캡처 없이도 인정.
+const WATCH_RUNNING_TYPES = new Set(['running', 'running_treadmill']);
+const MAX_WATCH_SESSIONS = 12;
+
+/** 워치 달리기를 거리·시간으로. 시간은 시작·끝 시각으로 재고, 없으면 적힌 분을 쓴다. */
+export function watchRunsOf(exercise = {}) {
+    const sessions = Array.isArray(exercise?.healthSessions) ? exercise.healthSessions : [];
+    return sessions.slice(0, MAX_WATCH_SESSIONS)
+        .filter((item) => item && WATCH_RUNNING_TYPES.has(String(item.type || '')))
+        .map((item) => {
+            const start = Number(item.startEpochMillis);
+            const end = Number(item.endEpochMillis);
+            const byClock = Number.isFinite(start) && Number.isFinite(end) && end > start ? (end - start) / 60000 : 0;
+            const minutes = byClock > 0 ? byClock : Number(item.minutes);
+            return {
+                distanceKm: Number(item.distanceKm),
+                durationMinutes: minutes > 0 ? Math.round(minutes * 100) / 100 : 0
+            };
+        });
+}
 
 // functions/running-group.js 와 같은 판정이다. 인증은 서버가 정하고, 여기 답은 저장 직후 안내에만 쓴다.
 export function evaluateRunningRecord(exercise = {}, requirement = {}) {
@@ -195,6 +215,8 @@ export function evaluateRunningRecord(exercise = {}, requirement = {}) {
         if (RUNNING_REASON_ORDER.indexOf(next) > RUNNING_REASON_ORDER.indexOf(reason)) reason = next;
     };
 
+    // 사진이 있는 캡처를 먼저 본다 — 모임 피드에 사진이 붙는다. 그다음 워치 달리기.
+    const candidates = [];
     for (const item of items) {
         const analysis = item?.aiAnalysis;
         if (!analysis || !(item.imageUrl || item.imageThumbUrl)) {
@@ -205,8 +227,15 @@ export function evaluateRunningRecord(exercise = {}, requirement = {}) {
             raise('not_running');
             continue;
         }
-        const distanceKm = Number(analysis.distanceKm);
-        const durationMinutes = Number(analysis.durationMinutes ?? item.durationMinutes);
+        candidates.push({
+            distanceKm: Number(analysis.distanceKm),
+            durationMinutes: Number(analysis.durationMinutes ?? item.durationMinutes),
+            imageThumbUrl: item.imageThumbUrl || item.imageUrl || ''
+        });
+    }
+    watchRunsOf(exercise).forEach((run) => candidates.push({ ...run, imageThumbUrl: '' }));
+
+    for (const { distanceKm, durationMinutes, imageThumbUrl } of candidates) {
         if (!(distanceKm > 0) || !(durationMinutes > 0)) {
             raise('unread');
             continue;
@@ -230,31 +259,52 @@ export function evaluateRunningRecord(exercise = {}, requirement = {}) {
             distanceKm,
             durationMinutes,
             paceMinPerKm: Math.round(pace * 100) / 100,
-            imageThumbUrl: item.imageThumbUrl || item.imageUrl || ''
+            imageThumbUrl
         };
     }
     return { qualified: false, reason };
 }
 
+// 같은 달리기를 워치로도 받고 캡처로도 올리면 한 번만 센다. 거리가 10%(최소 0.2km) 안이면 같은 달리기다.
+function isSameRunDistance(a, b) {
+    return Math.abs(a - b) <= Math.max(0.2, Math.max(a, b) * 0.1);
+}
+
 /**
  * 하루 기록에서 달린 거리·시간을 더한다(러닝 마일리지, 2026-11-21 대표).
- * 모임 인증 기준(1km·12분/km)과 상관없이, AI 가 러닝 앱 캡처에서 읽은 달리기는 모두 센다.
+ * 모임 인증 기준(1km·12분/km)과 상관없이, AI 가 러닝 앱 캡처에서 읽은 달리기와 워치 달리기를 모두 센다.
  * 거리·시간을 못 읽었거나 사람이 달릴 수 없는 속도(2.5분/km 보다 빠름)는 빼고 센다.
+ * 워치 달리기와 거리가 같은 캡처는 같은 달리기로 보고 워치 쪽만 센다.
  */
 export function sumDailyRunning(dailyLog = {}) {
     const items = Array.isArray(dailyLog?.exercise?.cardioList) ? dailyLog.exercise.cardioList : [];
+    const readable = ({ distanceKm, durationMinutes }) => distanceKm > 0 && durationMinutes > 0
+        && durationMinutes / distanceKm >= MIN_READABLE_PACE;
+    const watchRuns = watchRunsOf(dailyLog?.exercise).filter(readable);
+    const unmatched = watchRuns.map((run) => run.distanceKm);
     let km = 0;
     let minutes = 0;
     let runs = 0;
+    watchRuns.forEach((run) => {
+        km += run.distanceKm;
+        minutes += run.durationMinutes;
+        runs += 1;
+    });
     for (const item of items) {
         const analysis = item?.aiAnalysis;
         if (!analysis || !RUNNING_TYPE_PATTERN.test(String(analysis.exerciseType || ''))) continue;
-        const distanceKm = Number(analysis.distanceKm);
-        const durationMinutes = Number(analysis.durationMinutes ?? item.durationMinutes);
-        if (!(distanceKm > 0) || !(durationMinutes > 0)) continue;
-        if (durationMinutes / distanceKm < MIN_READABLE_PACE) continue;
-        km += distanceKm;
-        minutes += durationMinutes;
+        const run = {
+            distanceKm: Number(analysis.distanceKm),
+            durationMinutes: Number(analysis.durationMinutes ?? item.durationMinutes)
+        };
+        if (!readable(run)) continue;
+        const twin = unmatched.findIndex((watchKm) => isSameRunDistance(watchKm, run.distanceKm));
+        if (twin >= 0) {
+            unmatched.splice(twin, 1);
+            continue;
+        }
+        km += run.distanceKm;
+        minutes += run.durationMinutes;
         runs += 1;
     }
     return { km, minutes, runs };

@@ -26,7 +26,27 @@ const run = (distanceKm, durationMinutes, exerciseType = '달리기', extra = {}
     ...extra
 });
 
+// 2026-12-06 제보: Nothing X 가 Health Connect 로 보낸 달리기(2km, 12.6분)가 인정되지 않았다.
+const watch = (distanceKm, minutes, type = 'running', extra = {}) => ({
+    type,
+    label: '달리기',
+    providerLabel: 'Nothing X',
+    distanceKm,
+    minutes: Math.round(minutes),
+    startEpochMillis: 1796547303000,
+    endEpochMillis: 1796547303000 + Math.round(minutes * 60000),
+    ...extra
+});
+
 const CASES = [
+    ['워치 달리기는 캡처 없이 인정 (12/6 제보)', { healthSessions: [watch(2, 12.6)] }, true, ''],
+    ['워치 러닝머신도 인정', { healthSessions: [watch(3, 20, 'running_treadmill')] }, true, ''],
+    ['워치 걷기는 달리기가 아님', { healthSessions: [watch(2, 20, 'walking')] }, false, 'no_record'],
+    ['워치 달리기도 1km 미만은 안 됨', { healthSessions: [watch(0.8, 6)] }, false, 'short'],
+    ['워치 달리기도 12분/km 보다 느리면 안 됨', { healthSessions: [watch(2, 30)] }, false, 'slow'],
+    ['워치 거리가 없으면 읽지 못한 것', { healthSessions: [watch(null, 20)] }, false, 'unread'],
+    ['시각이 없으면 적힌 분으로', { healthSessions: [watch(2, 13, 'running', { startEpochMillis: null, endEpochMillis: null })] }, true, ''],
+    ['캡처가 기준 아래여도 워치 달리기가 넘으면 인증', { cardioList: [run(2, 20, '걷기')], healthSessions: [watch(2, 12.6)] }, true, ''],
     ['5km 30분', { cardioList: [run(5, 30)] }, true, ''],
     ['딱 1km, 딱 12분', { cardioList: [run(1, 12)] }, true, ''],
     ['러닝머신도 달리기', { cardioList: [run(3, 20, '러닝머신')] }, true, ''],
@@ -64,6 +84,20 @@ describe('running group check-in rule', () => {
             paceMinPerKm: 6,
             imageThumbUrl: 'https://example.test/run_thumb.jpg'
         });
+    });
+});
+
+describe('watch runs in the running group rule', () => {
+    it('uses the watch clock for time and prefers a capture with a photo', () => {
+        expect(evaluateRunningRecord({ healthSessions: [watch(2, 12.6)] }, REQUIREMENT)).toMatchObject({
+            qualified: true,
+            distanceKm: 2,
+            durationMinutes: 12.6,
+            paceMinPerKm: 6.3,
+            imageThumbUrl: ''
+        });
+        expect(evaluateRunningRecord({ cardioList: [run(2.06, 12.57)], healthSessions: [watch(2, 12.6)] }, REQUIREMENT))
+            .toMatchObject({ distanceKm: 2.06, imageThumbUrl: 'https://example.test/run_thumb.jpg' });
     });
 });
 

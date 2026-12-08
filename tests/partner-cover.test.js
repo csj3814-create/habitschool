@@ -288,6 +288,18 @@ describe('러닝 마일리지 (2026-11-21 대표)', async () => {
         expect(sumDailyRunning(log)).toEqual({ km: 0, minutes: 0, runs: 0 });
     });
 
+    // 2026-12-08 대표: 워치 달리기도 센다. 같은 달리기를 캡처로도 올리면 한 번만.
+    const watch = (distanceKm, minutes, type = 'running') => ({ type, distanceKm, startEpochMillis: 0 + 1000, endEpochMillis: 1000 + minutes * 60000 });
+    it('워치 달리기도 센다 (12/6 제보)', () => {
+        const log = { exercise: { healthSessions: [watch(2, 13), watch(1, 11, 'walking')] } };
+        expect(sumDailyRunning(log)).toEqual({ km: 2, minutes: 13, runs: 1 });
+    });
+
+    it('워치와 같은 달리기를 캡처로도 올리면 한 번만 센다', () => {
+        const log = { exercise: { healthSessions: [watch(2, 13)], cardioList: [run('달리기', 2.06, 12.57), run('러닝', 5, 30)] } };
+        expect(sumDailyRunning(log)).toEqual({ km: 7, minutes: 43, runs: 2 });
+    });
+
     it('이번 주 거리·시간·달린 날', () => {
         const logs = [
             { date: '2026-11-17', exercise: { cardioList: [run('러닝', 5.25, 31)] } },
