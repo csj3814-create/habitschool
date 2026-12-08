@@ -18458,8 +18458,20 @@ window.saveHealthProfile = async function () {
         if (profileWeightEl && bodyWeight !== null) profileWeightEl.dataset.savedWeight = String(bodyWeight);
         _pendingBodyCompositionExtras = null;
         _pendingHealthConnectBodyImport = null;
+        // 키를 바꾸지 않고 저장했으면 「바꾸면 …」 대신 넣어 둔 키로 계산한다고 말하고, 바꾸기 단추는 거둔다 —
+        // 저장한 뒤에 누르면 아무 일도 일어나지 않는다.
+        const heightNoteEl = document.getElementById('hc-height-note');
+        if (_healthConnectHeightOffer !== null && heightNoteEl?.querySelector('button')) {
+            if (profileData.heightCm) {
+                heightNoteEl.textContent = t('hcBody.heightKeptSaved', {
+                    hc: String(_healthConnectHeightOffer),
+                    saved: String(profileData.heightCm)
+                });
+            } else {
+                heightNoteEl.remove();
+            }
+        }
         _healthConnectHeightOffer = null;
-        // 키 바꾸기 단추도 거둔다 — 저장한 뒤에 누르면 아무 일도 일어나지 않는다.
         document.querySelector('#hc-height-note button')?.remove();
         clearHealthProfileDraft();
         // 저장했으니 따라붙던 저장 버튼은 제자리로, 고친 카드는 다시 한 줄로.

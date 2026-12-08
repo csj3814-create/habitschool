@@ -752,9 +752,10 @@ export const EN_MESSAGES = {
     'hcBody.failed': 'Could not import body composition from Health Connect. Please try again shortly.',
     'hcBody.older': 'The latest body composition in Health Connect (measured {measured}) is older than your saved record ({saved}), so nothing was filled in. Weigh yourself again, let it reach Health Connect, then tap again.',
     'hcBody.fillAnyway': 'Fill in these values anyway',
-    'hcBody.heightFilled': 'Read your height from Health Connect ({cm} cm) and filled it in Basic info. Tap save to use it for the BMI in your Healthy habits score.',
-    'hcBody.heightSame': 'Read your height from Health Connect: {cm} cm. It matches the height you entered and is used for the BMI in your Healthy habits score.',
+    'hcBody.heightFilled': 'Height read from Health Connect ({cm} cm) and filled in Basic info. Tap save to use it for the BMI in your health habit score.',
+    'hcBody.heightSame': 'Height read from Health Connect: {cm} cm. It matches the height you entered, which is used for the BMI in your health habit score.',
     'hcBody.heightKept': 'Health Connect height: {hc} cm. We kept the height you entered ({saved} cm). If you switch, your BMI will use the new height.',
+    'hcBody.heightKeptSaved': 'Health Connect height: {hc} cm. Your BMI uses the height you entered ({saved} cm).',
     'hcBody.useHeight': 'Use Health Connect height ({cm} cm)',
     'hcBody.heightUsed': 'Height set to {cm} cm from Health Connect. Tap save to use it for your BMI.',
     // Invite share button and QR window (E2 part 2)

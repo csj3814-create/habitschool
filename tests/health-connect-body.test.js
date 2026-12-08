@@ -248,7 +248,7 @@ describe('Health Connect 키 (2026-12-08 — 키를 넣어 둔 회원에게도 �
             expect(healthConnectHeightButtonLabel(check)).toBe('');
         }
         expect(describeHealthConnectHeight(compareHealthConnectHeight(184, '184')))
-            .toBe('Health Connect 에서 키 184cm 를 읽었어요. 넣어 둔 키와 같아 건강습관 점수의 BMI 에 그대로 써요.');
+            .toBe('Health Connect 에서 키 184cm 를 읽었어요. 넣어 둔 키와 같아 그 키 그대로 건강습관 점수의 BMI 에 써요.');
     });
 
     it('0.5cm 부터는 다른 키다', () => {
@@ -272,9 +272,9 @@ describe('Health Connect 키 (2026-12-08 — 키를 넣어 둔 회원에게도 �
             .toBe('Health Connect height: 182.5 cm. We kept the height you entered (184 cm). If you switch, your BMI will use the new height.');
         expect(healthConnectHeightButtonLabel(compareHealthConnectHeight(182.5, '184'))).toBe('Use Health Connect height (182.5 cm)');
         expect(describeHealthConnectHeight(compareHealthConnectHeight(184, '184')))
-            .toBe('Read your height from Health Connect: 184 cm. It matches the height you entered and is used for the BMI in your Healthy habits score.');
+            .toBe('Height read from Health Connect: 184 cm. It matches the height you entered, which is used for the BMI in your health habit score.');
         expect(describeHealthConnectHeight(compareHealthConnectHeight(184, '')))
-            .toBe('Read your height from Health Connect (184 cm) and filled it in Basic info. Tap save to use it for the BMI in your Healthy habits score.');
+            .toBe('Height read from Health Connect (184 cm) and filled in Basic info. Tap save to use it for the BMI in your health habit score.');
     });
 
     it('한국어·영어 문구가 둘 다 있고 자리표시가 같다', () => {
@@ -282,6 +282,7 @@ describe('Health Connect 키 (2026-12-08 — 키를 넣어 둔 회원에게도 �
             'hcBody.heightFilled': ['{cm}'],
             'hcBody.heightSame': ['{cm}'],
             'hcBody.heightKept': ['{saved}', '{hc}'],
+            'hcBody.heightKeptSaved': ['{saved}', '{hc}'],
             'hcBody.useHeight': ['{cm}'],
             'hcBody.heightUsed': ['{cm}']
         };
@@ -321,6 +322,9 @@ describe('Health Connect 키 (2026-12-08 — 키를 넣어 둔 회원에게도 �
         const saveBody = save.slice(0, save.indexOf('\n};\n'));
         expect(saveBody).toContain('_healthConnectHeightOffer = null;');
         expect(saveBody).toContain("document.querySelector('#hc-height-note button')?.remove();");
+        // 바꾸지 않고 저장했으면 「바꾸면 …」 문장도 넣어 둔 키로 계산한다는 말로 바꾼다.
+        expect(saveBody).toContain("t('hcBody.heightKeptSaved'");
+        expect(saveBody.indexOf("t('hcBody.heightKeptSaved'")).toBeLessThan(saveBody.indexOf('_healthConnectHeightOffer = null;'));
         const use = source.slice(source.indexOf('window.useHealthConnectHeight = function'));
         const useBody = use.slice(0, use.indexOf('\n};\n'));
         expect(useBody).toContain("document.querySelector('#hc-height-note button')?.remove();");
