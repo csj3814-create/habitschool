@@ -200,7 +200,9 @@ export function watchRunsOf(exercise = {}) {
             const minutes = byClock > 0 ? byClock : Number(item.minutes);
             return {
                 distanceKm: Number(item.distanceKm),
-                durationMinutes: minutes > 0 ? Math.round(minutes * 100) / 100 : 0
+                durationMinutes: minutes > 0 ? Math.round(minutes * 100) / 100 : 0,
+                startMs: byClock > 0 ? start : null,
+                endMs: byClock > 0 ? end : null
             };
         });
 }
@@ -265,23 +267,37 @@ export function evaluateRunningRecord(exercise = {}, requirement = {}) {
     return { qualified: false, reason };
 }
 
-// 같은 달리기를 워치로도 받고 캡처로도 올리면 한 번만 센다. 거리가 10%(최소 0.2km) 안이면 같은 달리기다.
-function isSameRunDistance(a, b) {
-    return Math.abs(a - b) <= Math.max(0.2, Math.max(a, b) * 0.1);
+// 같은 달리기를 워치로도 받고 캡처로도 올리면 한 번만 센다 (2026-12-08 대표: "운동한 시각이 같아서
+// 동시에 한 운동인지로"). 캡처에서 AI 가 읽은 시작 시각(startTime, 회원 기준 한국 시각)부터 그 시간만큼이
+// 워치가 잰 시간과 겹치면 같은 달리기다. 기기마다 시작을 누른 때가 조금 달라 앞뒤 2분은 겹친 것으로 본다.
+// 시작 시각을 읽지 못한 캡처는 같은지 알 수 없어 따로 센다 — 실제로 달린 것을 빼지 않는 쪽으로.
+const SAME_RUN_SLACK_MS = 2 * 60000;
+
+function captureWindowMs(dateStr, startTime, durationMinutes) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))) return null;
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(startTime || ''))) return null;
+    const start = Date.parse(`${dateStr}T${startTime}:00+09:00`);
+    if (!Number.isFinite(start)) return null;
+    return { start, end: start + durationMinutes * 60000 };
+}
+
+function overlapsWatchRun(window, run) {
+    if (!window || !(run.startMs > 0) || !(run.endMs > run.startMs)) return false;
+    return window.start <= run.endMs + SAME_RUN_SLACK_MS && run.startMs <= window.end + SAME_RUN_SLACK_MS;
 }
 
 /**
  * 하루 기록에서 달린 거리·시간을 더한다(러닝 마일리지, 2026-11-21 대표).
  * 모임 인증 기준(1km·12분/km)과 상관없이, AI 가 러닝 앱 캡처에서 읽은 달리기와 워치 달리기를 모두 센다.
  * 거리·시간을 못 읽었거나 사람이 달릴 수 없는 속도(2.5분/km 보다 빠름)는 빼고 센다.
- * 워치 달리기와 거리가 같은 캡처는 같은 달리기로 보고 워치 쪽만 센다.
+ * 워치가 잰 시간과 겹치는 캡처는 같은 달리기로 보고 워치 쪽만 센다.
  */
 export function sumDailyRunning(dailyLog = {}) {
     const items = Array.isArray(dailyLog?.exercise?.cardioList) ? dailyLog.exercise.cardioList : [];
     const readable = ({ distanceKm, durationMinutes }) => distanceKm > 0 && durationMinutes > 0
         && durationMinutes / distanceKm >= MIN_READABLE_PACE;
     const watchRuns = watchRunsOf(dailyLog?.exercise).filter(readable);
-    const unmatched = watchRuns.map((run) => run.distanceKm);
+    const unmatched = [...watchRuns];
     let km = 0;
     let minutes = 0;
     let runs = 0;
@@ -298,7 +314,8 @@ export function sumDailyRunning(dailyLog = {}) {
             durationMinutes: Number(analysis.durationMinutes ?? item.durationMinutes)
         };
         if (!readable(run)) continue;
-        const twin = unmatched.findIndex((watchKm) => isSameRunDistance(watchKm, run.distanceKm));
+        const window = captureWindowMs(dailyLog?.date, analysis.startTime, run.durationMinutes);
+        const twin = unmatched.findIndex((watchRun) => overlapsWatchRun(window, watchRun));
         if (twin >= 0) {
             unmatched.splice(twin, 1);
             continue;

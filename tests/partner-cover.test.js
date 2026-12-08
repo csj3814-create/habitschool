@@ -288,16 +288,56 @@ describe('러닝 마일리지 (2026-11-21 대표)', async () => {
         expect(sumDailyRunning(log)).toEqual({ km: 0, minutes: 0, runs: 0 });
     });
 
-    // 2026-12-08 대표: 워치 달리기도 센다. 같은 달리기를 캡처로도 올리면 한 번만.
-    const watch = (distanceKm, minutes, type = 'running') => ({ type, distanceKm, startEpochMillis: 0 + 1000, endEpochMillis: 1000 + minutes * 60000 });
+    // 2026-12-08 대표: 워치 달리기도 센다. 같은 달리기를 캡처로도 올리면 한 번만 — 거리가 아니라 시각으로 가린다.
+    // 12/6 제보: Nothing X 달리기 17:55:03~18:07:39(KST), 같은 달리기의 삼성헬스 캡처 2.06km·12.57분.
+    const kst = (hhmmss) => Date.parse(`2026-12-06T${hhmmss}+09:00`);
+    const watch = (distanceKm, from, to, type = 'running') => ({ type, distanceKm, startEpochMillis: kst(from), endEpochMillis: kst(to) });
+    const capture = (exerciseType, distanceKm, durationMinutes, startTime) => ({
+        imageUrl: 'x', aiAnalysis: { exerciseType, distanceKm, durationMinutes, ...(startTime !== undefined ? { startTime } : {}) }
+    });
     it('워치 달리기도 센다 (12/6 제보)', () => {
-        const log = { exercise: { healthSessions: [watch(2, 13), watch(1, 11, 'walking')] } };
+        const log = { date: '2026-12-06', exercise: { healthSessions: [watch(2, '17:55:03', '18:08:03'), watch(1, '15:24:00', '15:35:00', 'walking')] } };
         expect(sumDailyRunning(log)).toEqual({ km: 2, minutes: 13, runs: 1 });
     });
 
-    it('워치와 같은 달리기를 캡처로도 올리면 한 번만 센다', () => {
-        const log = { exercise: { healthSessions: [watch(2, 13)], cardioList: [run('달리기', 2.06, 12.57), run('러닝', 5, 30)] } };
-        expect(sumDailyRunning(log)).toEqual({ km: 7, minutes: 43, runs: 2 });
+    it('워치와 같은 시각에 뛴 캡처는 한 번만 센다', () => {
+        const log = { date: '2026-12-06', exercise: {
+            healthSessions: [watch(2, '17:55:00', '18:08:00')],
+            cardioList: [capture('달리기', 2.06, 12.57, '17:55')]
+        } };
+        expect(sumDailyRunning(log)).toEqual({ km: 2, minutes: 13, runs: 1 });
+    });
+
+    it('기기마다 시작을 누른 때가 1~2분 달라도 같은 달리기', () => {
+        const log = { date: '2026-12-06', exercise: {
+            healthSessions: [watch(2, '17:55:00', '18:08:00')],
+            cardioList: [capture('달리기', 2, 13, '17:53')]
+        } };
+        expect(sumDailyRunning(log).runs).toBe(1);
+    });
+
+    it('거리가 같아도 다른 시각에 뛰었으면 따로 센다', () => {
+        const log = { date: '2026-12-06', exercise: {
+            healthSessions: [watch(2, '17:55:00', '18:08:00')],
+            cardioList: [capture('달리기', 2, 13, '07:10')]
+        } };
+        expect(sumDailyRunning(log)).toEqual({ km: 4, minutes: 26, runs: 2 });
+    });
+
+    it('시작 시각을 읽지 못한 캡처는 같은지 알 수 없어 따로 센다', () => {
+        const log = { date: '2026-12-06', exercise: {
+            healthSessions: [watch(2, '17:55:00', '18:08:00')],
+            cardioList: [capture('달리기', 2.06, 12.57, null)]
+        } };
+        expect(sumDailyRunning(log).runs).toBe(2);
+    });
+
+    it('워치 하나에 캡처 하나만 짝짓는다', () => {
+        const log = { date: '2026-12-06', exercise: {
+            healthSessions: [watch(2, '17:55:00', '18:08:00')],
+            cardioList: [capture('달리기', 2, 13, '17:55'), capture('러닝', 2, 13, '17:56')]
+        } };
+        expect(sumDailyRunning(log).runs).toBe(2);
     });
 
     it('이번 주 거리·시간·달린 날', () => {

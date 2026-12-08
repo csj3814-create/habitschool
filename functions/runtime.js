@@ -3422,6 +3422,9 @@ const EXERCISE_ANALYSIS_PROMPT = `당신은 운동 생리학에 밝은 피트니
 3. **시간·거리**: 사진에서 읽은 값. 없으면 null. **어림짐작으로 채우지 마세요** —
    시간을 모르면 null 이 정답입니다. 달성률 계산은 앱이 하므로 지어낸 숫자가
    그대로 점수가 됩니다.
+4. **시작 시각**(startTime): 기록 화면에 운동 시작 시각이 찍혀 있으면 24시간 "HH:MM" 으로.
+   "오후 5:55" 는 "17:55", "17:55 - 18:08" 이면 앞의 "17:55". 끝 시각만 있거나 안 보이면 null.
+   워치 기록과 같은 운동인지 시각으로 맞춰 보는 데 씁니다. 지어내지 마세요.
 
 ## 문장 쓰기
 - timeAnalysis: 읽어낸 것을 한 줄로. 숫자가 있으면 반드시 넣습니다. 예) "30분 · 4.2km · 320kcal", "시간 표시 없음 — 장면으로 판단".
@@ -3436,6 +3439,7 @@ const EXERCISE_ANALYSIS_PROMPT = `당신은 운동 생리학에 밝은 피트니
   "durationMinutes": 30,
   "distanceKm": 4.2,
   "estimatedCalories": 320,
+  "startTime": "17:55",
   "timeAnalysis": "30분 · 4.2km · 320kcal",
   "feedback": "격려 한두 문장",
   "formTip": "실천 가능한 조언 한 문장"
@@ -3466,6 +3470,7 @@ Rules:
 - intensity must be exactly one of the Korean words "저강도", "중강도", "고강도", "초고강도" (light / moderate / hard / very hard), or null when isExercise is false. The app maps these to labels itself.
 - Walking, jogging and running are judged by speed. Walking: under 4.8 km/h 저강도, 4.8–7.2 km/h 중강도, 7.2 km/h and up 고강도. Jogging/running: under 6.4 km/h 중강도, 6.4 km/h and up 고강도; 초고강도 only for sprints or intervals. Incline walking, hiking, stairs and trails are harder than their speed suggests — do not use the speed rule for them, and say so in exerciseType (e.g. "incline walking").
 - durationMinutes: only what you actually read. **Never guess** — null is the right answer when no time is shown. The app does the goal arithmetic, so an invented number becomes an invented score.
+- startTime: the workout's start time as printed on a readout, 24-hour "HH:MM" ("5:55 PM" → "17:55"; "17:55 - 18:08" → "17:55"). Null when only an end time or no time is shown. Never invent it — it is used to match the photo to a watch recording of the same workout.
 - timeAnalysis: one line stating what you read; include the numbers when you have them.
 - Write feedback and formTip in natural English.
 
@@ -3477,6 +3482,7 @@ Return only valid JSON:
   "durationMinutes": 30,
   "distanceKm": 4.2,
   "estimatedCalories": 320,
+  "startTime": "17:55",
   "timeAnalysis": "30 min · 4.2 km · 320 kcal",
   "feedback": "one or two encouraging sentences",
   "formTip": "one actionable tip"
@@ -3723,6 +3729,17 @@ function paceIntensityBySpeed(exerciseType, durationMinutes, distanceKm) {
     return null;
 }
 
+// 기록 화면에서 읽은 운동 시작 시각을 "HH:MM"(24시간)으로. 못 읽었으면 null.
+// 러닝 마일리지가 캡처와 워치 기록이 같은 달리기인지 시각으로 맞춰 본다 (2026-12-08 대표).
+function readClockTime(value) {
+    const match = /^(\d{1,2}):(\d{2})$/.exec(String(value ?? "").trim());
+    if (!match) return null;
+    const hour = Number(match[1]);
+    const minute = Number(match[2]);
+    if (hour > 23 || minute > 59) return null;
+    return `${String(hour).padStart(2, "0")}:${match[2]}`;
+}
+
 function normalizeExerciseAnalysis(raw) {
     const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
     const number = (value, max) => {
@@ -3784,6 +3801,7 @@ function normalizeExerciseAnalysis(raw) {
         distanceKm,
         estimatedCalories: number(source.estimatedCalories, 20000),
         weightedMinutes,
+        startTime: readClockTime(source.startTime),
         timeAnalysis: text(source.timeAnalysis, 200) || "",
         feedback: text(source.feedback, 500) || "",
         formTip: text(source.formTip, 300)
