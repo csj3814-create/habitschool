@@ -163,7 +163,7 @@ import { isMeaningfulChange } from './metric-change.js?v=634';
 import { openRecordViewer, storageFileKind, pickFilesForDate, bloodTestSourceUrls } from './record-viewer.js?v=634';
 import { decideWeeklyMissionGate, describeWeeklyMissionGate } from './mission-gate.js?v=634';
 import { decideFeatureAccess, hasHealthProfileData, hasMeasuredScoreData, lockedFeatureList, resolveFeatureUnlockConfig } from './feature-unlock.js?v=634';
-import { parseHealthConnectBodyPayload, describeHealthConnectBody, supportsHealthConnectBody, isOlderThanSavedBody } from './health-connect-body.js?v=634';
+import { parseHealthConnectBodyPayload, describeHealthConnectBody, supportsHealthConnectBody, isOlderThanSavedBody, compareHealthConnectHeight, describeHealthConnectHeight, healthConnectHeightButtonLabel } from './health-connect-body.js?v=634';
 import { buildPlayStoreIntentUrl, maybePromptPlayReview } from './play-review.js?v=634';
 import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=634';
 import { createSharedImportTimeline } from './shared-import-timing.js?v=634';
@@ -18458,6 +18458,9 @@ window.saveHealthProfile = async function () {
         if (profileWeightEl && bodyWeight !== null) profileWeightEl.dataset.savedWeight = String(bodyWeight);
         _pendingBodyCompositionExtras = null;
         _pendingHealthConnectBodyImport = null;
+        _healthConnectHeightOffer = null;
+        // 키 바꾸기 단추도 거둔다 — 저장한 뒤에 누르면 아무 일도 일어나지 않는다.
+        document.querySelector('#hc-height-note button')?.remove();
         clearHealthProfileDraft();
         // 저장했으니 따라붙던 저장 버튼은 제자리로, 고친 카드는 다시 한 줄로.
         window.setHealthProfileDirty?.(false);
@@ -18988,6 +18991,8 @@ let _pendingBodyCompositionExtras = null;
 let _pendingHealthConnectBodyImport = null;
 // 저장된 기록보다 예전이라 채우지 않은 값. 회원이 "그래도 채우기" 를 누르면 쓴다.
 let _olderHealthConnectBodyImport = null;
+// 넣어 둔 키와 다른 Health Connect 키(cm). 회원이 "Health Connect 키로 바꾸기" 를 누르면 쓴다.
+let _healthConnectHeightOffer = null;
 const HEALTH_CONNECT_BODY_SAVED_DATE_TIMEOUT_MS = 5000;
 
 function setBodyCompositionStatus(html) {
@@ -19143,11 +19148,16 @@ window.applyPendingBodyCompositionImport = function () {
     put('prof-fat', payload.fat, t('profile.hc.fatMass'));
     put('prof-bmr', payload.bmr, t('profile.hc.bmr'));
     put('weight', payload.weight, t('profile.hc.todayWeight'));
-    // 키는 비어 있을 때만. 회원이 넣어 둔 키를 체중계 앱 설정값이 덮으면 안 된다.
+    // 키는 비어 있을 때만 채운다. 회원이 넣어 둔 키를 체중계 앱 설정값이 덮으면 안 된다.
+    // 차 있으면 Health Connect 키와 견줘 말해 주고, 다르면 바꿀지 회원이 고른다(2026-12-08 —
+    // 전에는 읽고도 보이지 않아, 키를 넣어 둔 회원에게는 키 읽기 권한이 하는 일이 없었다).
+    // 키는 채운 목록에 넣지 않는다 — 아래 키 문장이 읽은 값과 BMI 에 쓴다는 것까지 따로 말한다.
     const heightEl = document.getElementById('prof-height');
-    if (payload.height !== null && payload.height !== undefined && heightEl && !String(heightEl.value || '').trim()) {
-        put('prof-height', payload.height, t('profile.hc.height'));
-    }
+    const heightCheck = heightEl ? compareHealthConnectHeight(payload.height, heightEl.value) : { action: 'none' };
+    if (heightCheck.action === 'fill') heightEl.value = String(heightCheck.hc);
+    _healthConnectHeightOffer = heightCheck.action === 'differs' ? heightCheck.hc : null;
+    const heightNote = describeHealthConnectHeight(heightCheck);
+    const heightButton = healthConnectHeightButtonLabel(heightCheck);
 
     // 사진·Health Connect 가 칸을 채웠다. 저장 버튼이 화면 아래에 따라붙게 한다.
     window.setHealthProfileDirty?.(true);
@@ -19168,8 +19178,32 @@ window.applyPendingBodyCompositionImport = function () {
     const derived = payload.fatDerived ? t('profile.hc.fatDerived') : '';
     setBodyCompositionStatus(`<div style="padding:10px 12px; background:#E0F2F1; border-radius:8px; font-size:13px; color:#004D40; line-height:1.6;">`
         + `🔗 ${escapeHtml(filled.join(', ') || t('profile.hc.values'))}${escapeHtml(derived)}. `
-        + `${escapeHtml(describeHealthConnectBody(payload))}</div>`);
+        + `${escapeHtml(describeHealthConnectBody(payload))}`
+        + (heightNote ? `<span id="hc-height-note" role="status" aria-live="polite" style="display:block; margin-top:6px;">${escapeHtml(heightNote)}`
+            + (heightButton ? `<button type="button" onclick="window.useHealthConnectHeight()" style="display:block; margin-top:8px; padding:6px 12px; border:1px solid #80CBC4; border-radius:8px; background:#fff; color:#004D40; font-size:12px; cursor:pointer;">${escapeHtml(heightButton)}</button>` : '')
+            + `</span>` : '')
+        + `</div>`);
+    // 키를 채웠으면 접힌 기본 정보 한 줄도 새 키로 (health-card-folds.js).
+    window.refreshHealthCardLines?.();
     return true;
+};
+
+// 넣어 둔 키와 다른 Health Connect 키로 바꾼다. 칸만 바꾸고 저장은 회원이 한다.
+// 체성분 칸은 다시 채우지 않는다 — 그 사이 회원이 손으로 고친 값을 덮으면 안 된다.
+window.useHealthConnectHeight = function () {
+    const cm = _healthConnectHeightOffer;
+    const heightEl = document.getElementById('prof-height');
+    if (cm === null || !heightEl) {
+        // 저장 뒤처럼 물을 것이 없어졌으면 눌러도 아무 일 없는 단추를 남기지 않는다.
+        document.querySelector('#hc-height-note button')?.remove();
+        return;
+    }
+    heightEl.value = String(cm);
+    _healthConnectHeightOffer = null;
+    window.setHealthProfileDirty?.(true);
+    window.refreshHealthCardLines?.();
+    const note = document.getElementById('hc-height-note');
+    if (note) note.textContent = t('hcBody.heightUsed', { cm: String(cm) });
 };
 
 // 체성분 결과 사진 업로드 및 판독 (atflee iGrip X / Fitdays 화면)
@@ -19343,6 +19377,7 @@ async function analyzeBodyCompositionFile(file, { origin = 'profile' } = {}) {
             return 0;
         }
         _pendingHealthConnectBodyImport = null;
+        _healthConnectHeightOffer = null;
         // 사진·Health Connect 가 칸을 채웠다. 저장 버튼이 화면 아래에 따라붙게 한다.
         window.setHealthProfileDirty?.(true);
         _pendingBodyCompositionExtras = {

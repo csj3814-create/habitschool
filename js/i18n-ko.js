@@ -236,7 +236,6 @@ export const KO_MESSAGES = {
     'profile.hc.fatMass': '체지방량',
     'profile.hc.bmr': '기초대사량',
     'profile.hc.todayWeight': '오늘 체중',
-    'profile.hc.height': '키',
     'profile.hc.boneMass': '골량',
     'profile.hc.bodyWater': '체수분',
     'profile.hc.fatDerived': ' (체지방량은 체중 × 체지방률로 계산)',
@@ -305,6 +304,11 @@ export const KO_MESSAGES = {
     'hcBody.failed': 'Health Connect 에서 체성분을 가져오지 못했어요. 잠시 후 다시 시도해 주세요.',
     'hcBody.older': 'Health Connect 의 최근 체성분({measured} 측정)이 저장된 기록({saved})보다 예전 것이라 채우지 않았어요. 체중계로 새로 재서 Health Connect 에 넘어온 뒤 다시 눌러 주세요.',
     'hcBody.fillAnyway': '그래도 이 값으로 채우기',
+    'hcBody.heightFilled': 'Health Connect 에서 키 {cm}cm 를 읽어 기본 정보에 채웠어요. 저장하면 건강습관 점수의 BMI 에 써요.',
+    'hcBody.heightSame': 'Health Connect 에서 키 {cm}cm 를 읽었어요. 넣어 둔 키와 같아 건강습관 점수의 BMI 에 그대로 써요.',
+    'hcBody.heightKept': 'Health Connect 의 키는 {hc}cm 예요. 넣어 둔 {saved}cm 를 그대로 뒀어요. 바꾸면 BMI 도 새 키로 계산해요.',
+    'hcBody.useHeight': 'Health Connect 키 {cm}cm 로 바꾸기',
+    'hcBody.heightUsed': '키를 Health Connect 의 {cm}cm 로 바꿨어요. 저장하면 BMI 에 이 키를 써요.',
     // 건강정보(민감정보) 동의 안내(js/auth.js, 해외 3단계 E2 2부) — 코드에 있던 한국어를 글자 그대로 옮겼다.
     // HTML 의 동의 단추와 같은 키를 코드도 쓴다(카드별 잠금 안내).
     'profile.sensitive.agree': '동의하고 사용하기',

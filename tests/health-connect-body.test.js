@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
     HEALTH_CONNECT_BODY_MIN_NATIVE_VERSION,
+    compareHealthConnectHeight,
     describeHealthConnectBody,
+    describeHealthConnectHeight,
+    healthConnectHeightButtonLabel,
     healthConnectOriginLabel,
     isOlderThanSavedBody,
     parseHealthConnectBodyPayload,
@@ -213,6 +216,114 @@ describe('저장에 출처와 측정일이 남는다', () => {
             expect(fill, id).toBeGreaterThan(-1);
             expect(fill, id).toBeLessThan(apply);
         }
+    });
+});
+
+describe('Health Connect 키 (2026-12-08 — 키를 넣어 둔 회원에게도 읽은 키가 보인다)', () => {
+    afterEach(() => {
+        delete globalThis.window;
+    });
+
+    it('Health Connect 키가 없으면 아무 말도 하지 않는다', () => {
+        for (const hc of [null, undefined, '', 'abc', 0]) {
+            expect(compareHealthConnectHeight(hc, '184').action).toBe('none');
+        }
+        expect(describeHealthConnectHeight(compareHealthConnectHeight(null, ''))).toBe('');
+        expect(healthConnectHeightButtonLabel(compareHealthConnectHeight(null, '184'))).toBe('');
+    });
+
+    it('키 칸이 비어 있으면 채우고, 읽은 키와 BMI 에 쓴다는 것을 말한다', () => {
+        expect(compareHealthConnectHeight(184, '')).toEqual({ action: 'fill', hc: 184 });
+        expect(compareHealthConnectHeight(184, '   ')).toEqual({ action: 'fill', hc: 184 });
+        expect(compareHealthConnectHeight(184, null)).toEqual({ action: 'fill', hc: 184 });
+        expect(describeHealthConnectHeight(compareHealthConnectHeight(184, '')))
+            .toBe('Health Connect 에서 키 184cm 를 읽어 기본 정보에 채웠어요. 저장하면 건강습관 점수의 BMI 에 써요.');
+        expect(healthConnectHeightButtonLabel(compareHealthConnectHeight(184, ''))).toBe('');
+    });
+
+    it('같으면 같다고 말하고 단추는 없다 (0.5cm 안쪽은 같은 키)', () => {
+        for (const current of ['184', '184.0', '183.6', ' 184.4 ']) {
+            const check = compareHealthConnectHeight(184, current);
+            expect(check.action, current).toBe('same');
+            expect(healthConnectHeightButtonLabel(check)).toBe('');
+        }
+        expect(describeHealthConnectHeight(compareHealthConnectHeight(184, '184')))
+            .toBe('Health Connect 에서 키 184cm 를 읽었어요. 넣어 둔 키와 같아 건강습관 점수의 BMI 에 그대로 써요.');
+    });
+
+    it('0.5cm 부터는 다른 키다', () => {
+        expect(compareHealthConnectHeight(184, '183.5').action).toBe('differs');
+        expect(compareHealthConnectHeight(184, '184.5').action).toBe('differs');
+    });
+
+    it('다르면 넣어 둔 키는 그대로 두고, 바꿀지는 단추로 묻는다', () => {
+        const check = compareHealthConnectHeight(182.5, '184');
+        expect(check).toEqual({ action: 'differs', hc: 182.5, current: '184' });
+        expect(describeHealthConnectHeight(check))
+            .toBe('Health Connect 의 키는 182.5cm 예요. 넣어 둔 184cm 를 그대로 뒀어요. 바꾸면 BMI 도 새 키로 계산해요.');
+        expect(healthConnectHeightButtonLabel(check)).toBe('Health Connect 키 182.5cm 로 바꾸기');
+        // 키 칸은 type=number 라 숫자가 아닌 값은 들어오지 않는다. 혹시 들어와도 덮지 않고 묻는다.
+        expect(compareHealthConnectHeight(184, '백팔십').action).toBe('differs');
+    });
+
+    it('영어 화면(/en)에서는 영어로 말한다', () => {
+        globalThis.window = { location: { pathname: '/en', origin: 'https://habitschool.web.app' } };
+        expect(describeHealthConnectHeight(compareHealthConnectHeight(182.5, '184')))
+            .toBe('Health Connect height: 182.5 cm. We kept the height you entered (184 cm). If you switch, your BMI will use the new height.');
+        expect(healthConnectHeightButtonLabel(compareHealthConnectHeight(182.5, '184'))).toBe('Use Health Connect height (182.5 cm)');
+        expect(describeHealthConnectHeight(compareHealthConnectHeight(184, '184')))
+            .toBe('Read your height from Health Connect: 184 cm. It matches the height you entered and is used for the BMI in your Healthy habits score.');
+        expect(describeHealthConnectHeight(compareHealthConnectHeight(184, '')))
+            .toBe('Read your height from Health Connect (184 cm) and filled it in Basic info. Tap save to use it for the BMI in your Healthy habits score.');
+    });
+
+    it('한국어·영어 문구가 둘 다 있고 자리표시가 같다', () => {
+        const keys = {
+            'hcBody.heightFilled': ['{cm}'],
+            'hcBody.heightSame': ['{cm}'],
+            'hcBody.heightKept': ['{saved}', '{hc}'],
+            'hcBody.useHeight': ['{cm}'],
+            'hcBody.heightUsed': ['{cm}']
+        };
+        for (const file of ['js/i18n-ko.js', 'js/i18n-en.js']) {
+            const source = readRawRepoFile(file);
+            for (const [key, slots] of Object.entries(keys)) {
+                const line = source.split('\n').find((l) => l.includes(`'${key}'`));
+                expect(line, `${file} ${key}`).toBeTruthy();
+                for (const slot of slots) expect(line, `${file} ${key}`).toContain(slot);
+            }
+        }
+    });
+
+    it('앱은 차 있는 키 칸을 덮지 않고, 바꾸기 단추는 체성분 칸을 다시 채우지 않는다', () => {
+        const source = readRawRepoFile('js/app-core.js');
+        const apply = source.slice(source.indexOf('window.applyPendingBodyCompositionImport = function'));
+        const applyBody = apply.slice(0, apply.indexOf('\n};\n'));
+        expect(applyBody).toContain("compareHealthConnectHeight(payload.height, heightEl.value)");
+        expect(applyBody).toContain("if (heightCheck.action === 'fill') heightEl.value = String(heightCheck.hc);");
+        expect(applyBody).not.toMatch(/put\('prof-height'/);
+        expect(applyBody).toContain('window.refreshHealthCardLines?.()');
+        // 키 문장은 이스케이프해서 넣고, 바뀐 말은 화면 읽기 프로그램이 읽어 준다.
+        expect(applyBody).toContain('id="hc-height-note" role="status" aria-live="polite"');
+        expect(applyBody).toContain('${escapeHtml(heightNote)}');
+        expect(applyBody).toContain('<button type="button" onclick="window.useHealthConnectHeight()"');
+        expect(applyBody).toContain('${escapeHtml(heightButton)}');
+        const use = source.slice(source.indexOf('window.useHealthConnectHeight = function'));
+        const useBody = use.slice(0, use.indexOf('\n};\n'));
+        expect(useBody).toContain('heightEl.value = String(cm)');
+        expect(useBody).toContain('window.setHealthProfileDirty?.(true)');
+        expect(useBody).not.toContain('applyPendingBodyCompositionImport');
+    });
+
+    it('저장하면 묻던 것을 거두고, 눌러도 아무 일 없는 단추를 남기지 않는다', () => {
+        const source = readRawRepoFile('js/app-core.js');
+        const save = source.slice(source.indexOf('window.saveHealthProfile = async function () {'));
+        const saveBody = save.slice(0, save.indexOf('\n};\n'));
+        expect(saveBody).toContain('_healthConnectHeightOffer = null;');
+        expect(saveBody).toContain("document.querySelector('#hc-height-note button')?.remove();");
+        const use = source.slice(source.indexOf('window.useHealthConnectHeight = function'));
+        const useBody = use.slice(0, use.indexOf('\n};\n'));
+        expect(useBody).toContain("document.querySelector('#hc-height-note button')?.remove();");
     });
 });
 

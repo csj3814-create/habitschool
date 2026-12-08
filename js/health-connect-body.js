@@ -13,6 +13,8 @@ import { t } from './i18n.js?v=634';
  * Health Connect 에서 받는 것: 체중 · 체지방률 · 기초대사량 · 제지방량 · 골량 · 체수분 · 키.
  * 골량·체수분은 Fitdays CSV 와 같은 `boneMass`·`bodyWater`(kg) 자리로 저장한다.
  * 키는 프로필 키 칸이 비어 있을 때만 채운다 — 측정이 아니라 한 번 넣어 두는 값이다.
+ * 칸이 차 있으면 Health Connect 키와 견줘 말해 주고, 다르면 바꿀지 회원이 고른다
+ * (compareHealthConnectHeight).
  *
  * Health Connect 에는 골격근량과 내장지방이 없다. 그 두 칸은 손대지 않는다 — 전에
  * 인바디로 넣은 값이 있으면 그대로 남는다. 제지방량은 뼈·장기·체수분을 포함한
@@ -141,6 +143,57 @@ export function isOlderThanSavedBody(measuredDate, latestSavedDate) {
     const measured = String(measuredDate || '');
     const saved = String(latestSavedDate || '');
     return day.test(measured) && day.test(saved) && measured < saved;
+}
+
+// 키는 0.5cm 안쪽이면 같은 키로 본다. 체중계 앱이 반올림한 값과 회원이 넣은 값이 조금 다를 수 있다.
+const SAME_HEIGHT_CM = 0.5;
+
+function formatCm(value) {
+    return String(Math.round(Number(value) * 10) / 10);
+}
+
+/**
+ * Health Connect 키를 프로필 키 칸과 견준다 (2026-12-08).
+ *
+ * 키 칸이 차 있으면 전에는 Health Connect 키를 읽고도 아무 데도 쓰지 않았다. 키를 한 번
+ * 넣은 회원에게는 키 읽기 권한이 하는 일이 보이지 않았고, 플레이 심사 영상에도 담을 수
+ * 없었다. 이제는 칸이 차 있어도 Health Connect 키를 말해 준다. 회원이 넣어 둔 키는
+ * 그대로 두고, 다르면 바꿀지는 회원이 고른다.
+ *
+ * action: 'none' (Health Connect 키 없음) · 'fill' (칸이 비어 채움) ·
+ *         'same' (같음) · 'differs' (다름 — 바꾸기 단추를 보인다)
+ */
+export function compareHealthConnectHeight(hcHeight, currentValue) {
+    if (hcHeight === null || hcHeight === undefined || hcHeight === '') return { action: 'none' };
+    const hc = Number(hcHeight);
+    if (!Number.isFinite(hc) || hc <= 0) return { action: 'none' };
+    const raw = String(currentValue ?? '').trim();
+    if (!raw) return { action: 'fill', hc };
+    const current = Number(raw);
+    if (Number.isFinite(current) && Math.abs(current - hc) < SAME_HEIGHT_CM) {
+        return { action: 'same', hc, current };
+    }
+    return { action: 'differs', hc, current: raw };
+}
+
+/**
+ * 키를 견준 결과를 한 문장으로. Health Connect 키가 없으면 ''.
+ * 어느 경우든 키를 읽었고 BMI 에 쓴다는 것까지 말한다 — 키 읽기 권한이 무엇에 쓰이는지
+ * 회원(과 플레이 심사)이 화면에서 바로 알 수 있게.
+ */
+export function describeHealthConnectHeight(comparison) {
+    if (!comparison) return '';
+    if (comparison.action === 'fill') return t('hcBody.heightFilled', { cm: formatCm(comparison.hc) });
+    if (comparison.action === 'same') return t('hcBody.heightSame', { cm: formatCm(comparison.hc) });
+    if (comparison.action === 'differs') {
+        return t('hcBody.heightKept', { saved: comparison.current, hc: formatCm(comparison.hc) });
+    }
+    return '';
+}
+
+/** 다를 때 보이는 단추 글자. */
+export function healthConnectHeightButtonLabel(comparison) {
+    return comparison?.action === 'differs' ? t('hcBody.useHeight', { cm: formatCm(comparison.hc) }) : '';
 }
 
 /** 가져오기 결과를 한 줄로. 못 가져온 이유도 사람 말로 한다. */
