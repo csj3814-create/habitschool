@@ -137,12 +137,12 @@ Values only fill the fields; they are saved to the member's account only when th
 ```
 Habit School reads the latest height from Health Connect and uses it for the BMI in the health habit score. If 'Height' in the 'Basic info' card on the 'My records' tab is empty, it fills it in; if a height is already entered, it keeps it and shows the Health Connect height, and if the two differ, it offers a button to switch to it.
 
-Where to see it: 'My records' tab → tap the score strip at the top ('Healthy habits …') → (first time) 'Health features need your consent …' → 'Agree and use' → 'My body composition' card → 'Health Connect' button → allow. The last sentence of the green result box states the height read from Health Connect (in the demo video at <M:SS>; in Korean it begins 'Health Connect 에서 키 …' or 'Health Connect 의 키는 …', meaning 'Height from Health Connect: … cm').
+Where to see it: 'My records' tab → tap the score strip at the top ('Healthy habits …') → (first time) 'Health features need your consent …' → 'Agree and use' → 'My body composition' card → 'Health Connect' button → allow. The last paragraph of the green result box states the height read from Health Connect (demo video linked in the App access instructions, 1:20 to 1:30, Korean screen 'Health Connect 에서 키 …'; on an English device it starts 'Height read from Health Connect' or 'Health Connect height').
 
 Values only fill the fields; they are saved to the member's account only when the member taps Save. Read only while the app is open; never written or deleted. Not used for advertising, sold, or shared with third parties.
 
 Health Connect 최신 키를 읽어 건강습관 점수의 BMI 계산에 씁니다. 「기본 정보」 카드의 「키」 칸이 비어 있으면 채우고, 이미 넣은 키가 있으면 그대로 두고 Health Connect 키를 보여 주며, 다르면 그 키로 바꾸는 단추를 둡니다.
-보는 곳: 「내 기록」 탭 → 맨 위 점수 띠(「건강습관 …」) → (처음이면) 「건강정보 기능은 동의가 필요해요 …」 → 「동의하고 사용하기」 → 「나의 체성분」 카드 → 「헬스커넥트」 버튼 → 허용. 초록 결과 상자의 마지막 문장이 Health Connect 에서 읽은 키를 알려 줍니다(시연 영상 <M:SS>).
+보는 곳: 「내 기록」 탭 → 맨 위 점수 띠(「건강습관 …」) → (처음이면) 「건강정보 기능은 동의가 필요해요 …」 → 「동의하고 사용하기」 → 「나의 체성분」 카드 → 「헬스커넥트」 버튼 → 허용. 초록 결과 상자의 마지막 단락이 Health Connect 에서 읽은 키를 알려 줍니다(로그인 세부정보(App access) 안내에 넣은 시연 영상 1:20~1:30).
 칸만 채우고, 회원이 저장을 누를 때만 계정에 저장합니다. 앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
 ```
 
@@ -171,13 +171,13 @@ Read only while the app is open; never written or deleted. Not used for advertis
 
 **운동 (READ_EXERCISE)**
 ```
-Habit School shows each workout recorded today as a workout card (type, duration, start time) at the bottom of the 'Today's steps' card on the 'Exercise' tab, and counts active minutes for the physical-activity part of the health habit score.
+Habit School shows each workout recorded today as a workout card (type, duration, start time) at the bottom of the 'Today's steps' card on the 'Exercise' tab, and counts active minutes for the physical-activity part of the health habit score. For members of a running group, a run read from Health Connect (e.g. recorded with a watch; distance and time) can also count as that day's group check-in (1 km or more, at 12 min/km or faster) and is added to the member's weekly running mileage.
 
 Where to see it: 'Exercise' tab → 'Today's steps' card → 'Import from Health Connect' (after the first import it reads 'Refresh from Health Connect') → allow.
 
 Read only while the app is open; never written or deleted. Not used for advertising, sold, or shared with third parties.
 
-오늘 한 운동을 「운동」 탭 「오늘의 걸음수」 카드 맨 아래 운동 카드(종류·운동 시간·시작 시각)로 보여 주고, 건강습관 점수의 신체활동 시간을 계산합니다.
+오늘 한 운동을 「운동」 탭 「오늘의 걸음수」 카드 맨 아래 운동 카드(종류·운동 시간·시작 시각)로 보여 주고, 건강습관 점수의 신체활동 시간을 계산합니다. 달리기 모임 회원은 Health Connect 에서 읽은 달리기(예: 워치 기록, 거리·시간)가 그날 모임 인증(1km 이상, 1km에 12분 안)에도 쓰이고 이번 주 러닝 마일리지에도 더해집니다.
 보는 곳: 「운동」 탭 → 「오늘의 걸음수」 카드 → 「Health Connect에서 가져오기」(한 번 가져온 뒤에는 「Health Connect 다시 가져오기」) → 허용.
 앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
 ```
@@ -197,14 +197,14 @@ Read only while the app is open; never written or deleted. Not used for advertis
 
 **거리 (READ_DISTANCE)**
 ```
-Habit School shows the distance of each workout as the large 'N.N km' figure on its workout card on the 'Exercise' tab, and calculates 'Pace' from distance and time for walking, running, treadmill and hiking. Also used for the distance on the member's share card.
+Habit School shows the distance of each workout as the large km figure (e.g. '1 km') on its workout card on the 'Exercise' tab, and calculates 'Pace' from distance and time for walking, running, treadmill and hiking. Also used for the distance on the member's share card, and, for members of a running group, for that day's group check-in and the weekly running mileage.
 
-Where to see it: 'Exercise' tab → 'Today's steps' card → 'Import from Health Connect' (after the first import it reads 'Refresh from Health Connect') → allow → the workout card below. It appears when the app that recorded the workout (e.g. Samsung Health with a watch) saved distance to Health Connect.
+Where to see it: 'Exercise' tab → 'Today's steps' card → 'Import from Health Connect' (after the first import it reads 'Refresh from Health Connect') → allow → the workout card below. It appears when the app that recorded the workout (e.g. Nothing X or Samsung Health with a watch) saved distance to Health Connect.
 
 Read only while the app is open; never written or deleted. Not used for advertising, sold, or shared with third parties.
 
-「운동」 탭 운동 카드의 큰 「N.N km」 숫자로 이동 거리를 보여 주고, 걷기·달리기·러닝머신·등산은 거리와 시간으로 「페이스」를 계산합니다. 공유 카드의 거리에도 씁니다.
-보는 곳: 「운동」 탭 → 「오늘의 걸음수」 카드 → 「Health Connect에서 가져오기」(한 번 가져온 뒤에는 「Health Connect 다시 가져오기」) → 허용 → 아래 운동 카드. 운동을 기록한 앱(예: 워치와 삼성 헬스)이 거리를 Health Connect에 넣었을 때 보입니다.
+「운동」 탭 운동 카드의 큰 km 숫자(예: 「1 km」)로 이동 거리를 보여 주고, 걷기·달리기·러닝머신·등산은 거리와 시간으로 「페이스」를 계산합니다. 공유 카드의 거리에도 쓰고, 달리기 모임 회원은 그날 모임 인증과 이번 주 러닝 마일리지에도 씁니다.
+보는 곳: 「운동」 탭 → 「오늘의 걸음수」 카드 → 「Health Connect에서 가져오기」(한 번 가져온 뒤에는 「Health Connect 다시 가져오기」) → 허용 → 아래 운동 카드. 운동을 기록한 앱(예: 워치와 Nothing X·삼성 헬스)이 거리를 Health Connect에 넣었을 때 보입니다.
 앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
 ```
 
@@ -239,39 +239,46 @@ Read only while the app is open; never written or deleted. Not used for advertis
 
 **수면 (READ_SLEEP)**
 ```
-Habit School shows last night's sleep duration, bedtime, wake time and the sleep-stage graph (Awake / REM / Light / Deep) in the 'Sleep analysis' card on the 'Mind' tab, and fills the 'Last night's sleep' field and the sleep part of the health habit score. Naps are excluded and a value the member typed is never overwritten.
+Habit School shows last night's sleep duration, bedtime and wake time, plus the sleep-stage graph (Awake / REM / Light / Deep) when the sleep app saved stages to Health Connect, in the 'Sleep analysis' card on the 'Mind' tab, and fills the 'Last night's sleep' field and the sleep part of the health habit score. Naps are excluded and a value the member typed is never overwritten.
 
-Where to see it: 'Mind' tab → 'Sleep analysis' card → 'Import sleep from Health Connect' → allow.
+Where to see it: Sleep is one of the six permissions in the Health Connect dialog of the 'Exercise' tab. Then 'Mind' tab → 'Sleep analysis' card. 'Import sleep from Health Connect' reads it again (and opens the same dialog if Health Connect is not connected yet).
 
 Read only while the app is open; never written or deleted. Not used for advertising, sold, or shared with third parties.
 
-「마음」 탭 「수면 분석」 카드에 어젯밤 수면 시간·잠든 시각·깬 시각과 수면 단계 그래프(깸·렘·얕은 잠·깊은 잠)를 보여 주고, 「어젯밤 수면 시간」 칸과 건강습관 점수의 수면 항목에 씁니다. 낮잠은 빼고, 회원이 직접 적은 값은 덮지 않습니다.
-보는 곳: 「마음」 탭 → 「수면 분석」 카드 → 「Health Connect에서 수면 가져오기」 → 허용.
+「마음」 탭 「수면 분석」 카드에 어젯밤 수면 시간·잠든 시각·깬 시각을, 수면 앱이 Health Connect 에 단계를 남겼으면 수면 단계 그래프(깸·렘·얕은 잠·깊은 잠)도 보여 주고, 「어젯밤 수면 시간」 칸과 건강습관 점수의 수면 항목에 씁니다. 낮잠은 빼고, 회원이 직접 적은 값은 덮지 않습니다.
+보는 곳: 수면은 「운동」 탭 Health Connect 권한 창의 6개 중 하나입니다. 허용한 뒤 「마음」 탭 → 「수면 분석」 카드. 「Health Connect에서 수면 가져오기」는 다시 읽어 옵니다(Health Connect를 아직 연결하지 않았으면 같은 권한 창이 뜹니다).
 앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
 ```
 
-## 심사자 안내 (앱 액세스 칸)
+## 심사자 안내 (로그인 세부정보 = App access)
+
+아래 긴 판은 참고용 원문이다 — 붙이지 않는다(약 1,900자라 500자 칸에 들어가지 않는다). 붙이는 것은 그 아래 짧은 판이다.
 
 ```
 To see every Health Connect data type in use:
 1. 'Exercise' tab → 'Today's steps' card → 'Import from Health Connect' (after the first import it reads 'Refresh from Health Connect') → allow. Steps appear as the large number; each workout recorded today appears as a workout card showing distance (km), pace (calculated from distance and time), calories (kcal), average heart rate and the heart-rate graph. Calories, distance and heart rate appear only when the app that recorded the workout (e.g. a watch's companion app) wrote them to Health Connect. Heart rate is read only for walking, running, hiking and cycling workouts, so please check with a walk or run of a few minutes recorded with a watch.
-2. 'Mind' tab → 'Sleep analysis' card → 'Import sleep from Health Connect' shows last night's sleep and its stages.
-3. 'My records' tab → tap the score strip at the top ('Healthy habits …') → tap 'Health features need your consent …' → 'Agree and use' → 'My body composition' card → 'Health Connect' button → allow. Weight, body fat and basal metabolic rate fill the card; the last sentence of the green result box states the height read from Health Connect (it fills 'Height' in 'Basic info' if empty; otherwise it states the Health Connect height and, if different, offers a button to switch). This needs a height record and a weight (or body fat or BMR) record in Health Connect. If a notice says the data is older than the saved record, tap 'Fill in these values anyway'.
+2. 'Mind' tab → 'Sleep analysis' card shows last night's sleep from Health Connect (Sleep is allowed in the dialog of step 1); the sleep-stage graph appears when the sleep app saved stages. 'Import sleep from Health Connect' reads it again.
+3. 'My records' tab → tap the score strip at the top ('Healthy habits …') → (first time only) tap 'Health features need your consent …' → 'Agree and use' → 'My body composition' card → 'Health Connect' button → allow. Weight, body fat and basal metabolic rate fill the card; the last paragraph of the green result box states the height read from Health Connect (it fills 'Height' in 'Basic info' if empty; otherwise it states the Health Connect height and, if different, offers a button to switch). This needs a height record and a weight (or body fat or BMR) record in Health Connect. If a notice says the data is older than the saved record, tap 'Fill in these values anyway'.
 "Today" follows the member's time zone, which starts as Korea (KST). On a device in another time zone, tap the KST badge next to the date to switch, or sleep and workouts from your morning may count as the previous day.
 A demo video is attached: <영상 링크>
 ```
 
-넣는 곳: 정책 및 프로그램 → 앱 콘텐츠 → 「앱 액세스」 → 관리 → 기존 로그인 안내는 그대로 두고 그 안내의 「기타 정보」 칸에 붙인다.
-칸 글자 수가 모자라면 아래 짧은 판을 쓴다(실제 youtu.be 링크를 넣어 약 455자, 500자 안). 영상 링크는 youtu.be 짧은 주소로 넣는다.
+넣는 곳: 정책 및 프로그램 → 앱 콘텐츠 → 「로그인 세부정보」(영문 콘솔 App access) → 관리.
+기존 로그인 안내는 그대로 둔다 — 그 「기타 정보」 칸은 500자 제한이고 로그인 도움말로 이미 약 450자가 차 있어 더 넣을 수 없다
+(tasks/2026-08-26_play_store_listing_and_reviewer_access.md 「기타 정보 입력란은 500자 제한」). 같은 화면에서 안내를 하나 더 추가해
+(영문 콘솔 「Add instructions」, 이름 예: Health Connect demo — 계정 칸을 꼭 채워야 하면 기존 안내와 같은 심사 계정)
+그 「기타 정보」 칸에 아래 짧은 판을 붙인다(youtu.be 링크를 넣어 약 443자, 500자 안). 위 긴 판은 참고용이라 붙이지 않는다.
+영상 링크는 youtu.be 짧은 주소로 넣고, 링크 끝에 붙는 꼬리는 지운다 — YouTube 공유 링크의 「?si=…」,
+Google Drive 링크의 「/view」 뒤 「?usp=…」(Drive …/view 로 끝내면 약 485자).
 
 ```
-1) Exercise tab > Today's steps > Import from Health Connect: steps; workout cards with km, pace (from distance), kcal, avg HR and heart-rate graph (walk or run recorded with a watch).
-2) Mind tab > Sleep analysis > Import sleep from Health Connect: sleep and stages.
-3) My records tab > score strip > Agree and use > My body composition > Health Connect: weight, body fat, BMR; height in the result box's last line.
+1) Exercise tab > Today's steps > Import (or Refresh) from Health Connect: steps; workout cards: km, pace, kcal, avg HR and HR graph (watch-recorded walk or run).
+2) Mind tab > Sleep analysis: sleep (stages if saved).
+3) My records tab > score strip > (first time) tap the consent note > Agree and use > My body composition > Health Connect: weight, body fat, BMR; height in the result box's last paragraph.
 Video: https://youtu.be/<영상 ID>
 ```
 
-관리형 게시가 꺼져 있어(2026-12-04 확인) 저장한 변경은 빠른 검사 뒤 곧바로 검토로 넘어간다. 앱 액세스는 영상 링크가 생긴 뒤, 프로덕션 1.0.19 와 같은 때 저장한다.
+관리형 게시가 꺼져 있어(2026-12-04 확인) 저장한 변경은 빠른 검사 뒤 곧바로 검토로 넘어간다. 로그인 세부정보(App access)의 새 안내는 영상 링크가 생긴 뒤, 프로덕션 1.0.19 와 같은 때 저장한다.
 
 ## 시연 영상 — 촬영 순서 (대표)
 
@@ -315,7 +322,7 @@ Video: https://youtu.be/<영상 ID>
    적기) 키가 저장되지 않은 계정으로 찍거나, READ_HEIGHT 를 빼야 한다.
    **2026-12-08 대표: 웹을 고친다.** 초록 결과 상자 끝에 늘 키 문장을 단다(js/health-connect-body.js compareHealthConnectHeight) —
    비었으면 「Health Connect 에서 키 Xcm 를 읽어 기본 정보에 채웠어요. 저장하면 건강습관 점수의 BMI 에 써요.」,
-   같으면 「Health Connect 에서 키 184cm 를 읽었어요. 넣어 둔 키와 같아 건강습관 점수의 BMI 에 그대로 써요.」,
+   같으면 「Health Connect 에서 키 184cm 를 읽었어요. 넣어 둔 키와 같아 그 키 그대로 건강습관 점수의 BMI 에 써요.」,
    다르면 「Health Connect 의 키는 Xcm 예요. 넣어 둔 184cm 를 그대로 뒀어요. 바꾸면 BMI 도 새 키로 계산해요.」와
    「Health Connect 키 Xcm 로 바꾸기」 단추(누르면 「키를 Health Connect 의 Xcm 로 바꿨어요. 저장하면 BMI 에 이 키를 써요.」).
    **찍기 전에 Health Connect 에 키·체중 기록이 있는지 본다**: Health Connect → 데이터 및 액세스 → 신체 측정 → 키, 체중.
@@ -324,10 +331,31 @@ Video: https://youtu.be/<영상 ID>
    운영에 올린 뒤 체성분 부분만 다시 찍는다: 「🔗 헬스커넥트」 → (예전 기록 안내가 뜨면 「그래도 이 값으로 채우기」)
    → 초록 상자 끝의 키 문장에서 2~3초 멈춤 → 다르면 바꾸기 단추를 눌러 바뀐 문장까지(저장은 안 해도 된다).
    키 문장이 안 나오면 Health Connect 에 읽을 수 있는 키 기록이 없는 것이다(체중 기록이 없으면 「최근 180일 체성분 기록이 없어요」가 뜬다).
-   넣어 둔 키와 0.5cm 안쪽으로 같으면 단추 없이 「…넣어 둔 키와 같아…」 문장만 나온다 — 그것도 키를 읽은 장면이다. 찍은 뒤 선언 키 칸의 <M:SS> 에 그 장면 시각을 넣는다.
+   넣어 둔 키와 0.5cm 안쪽으로 같으면 단추 없이 「…넣어 둔 키와 같아…」 문장만 나온다 — 그것도 키를 읽은 장면이다. 다시 찍으면 선언 키 칸의 시연 영상 시각을 그 장면 시각으로 바꾼다.
    Health Connect 체성분이 저장된 기록보다 예전 것이면 「…채우지 않았어요」 안내만 뜬다. 그때는 「그래도 이 값으로 채우기」를 눌러
    칸이 채워지는 것을 보여 준다(저장은 하지 않아도 된다).
+   **2026-12-09 v12 편집본**(marketing/video/play_review/healthconnect_demo_1.0.19_v12.mp4, 97초): 4차(21:59, v634)와
+   6차(mobizen_20261208_235620, 23:56, v635)를 이었다 — 주황 안내에서 「그래도 이 값으로 채우기」를 누르는 순간 6차의 초록 상자
+   (75.2kg·14.7%·1756kcal + 키 문장 「…키 184cm 를 읽었어요. 넣어 둔 키와 같아…」, 1:20~1:30)로 넘어간다. 이음매에서 「나의 체성분」의
+   마지막 측정 날짜(2026-12-07→12-08)와 웹 버전 표시(v634→v635)가 바뀐다. 동기화 실패 창과 그 앞의 973보 네이티브 화면,
+   운동 영상(얼굴)으로 내려간 장면, 혈액검사의 키 182.7 장면, 두 번째 권한 창 뒤의 앱 여는 화면(로고)은 뺐다. 허용 전 운동 탭의
+   973보(앞선 동기화 값, 자막 1이 설명)와 빈 운동 인증샷 칸(지도 없음), 멈춘 주황 안내 위의 걸음 알림(3,335보)은 남아 있다.
+   수면 분석 카드 위쪽의 대표 본인이 올린 수면 캡처는 6초 멈춰 두고 자막 4가 Health Connect 데이터가 아니라고 말한 뒤,
+   아래로 내려가 Health Connect 수면 상자를 보여 준다(자막 5: 상자의 「Samsung Health」는 Health Connect 가 알려 준 기록 앱, 위 캡처와 같은 밤).
+   「기본 정보」의 키 184cm 가 보이는 화면에서 3초 멈춘다(자막 6→7). 자막은 1~11 차례 번호, 화면 속 이름 대부분에 한글 병기.
+   두 권한 창은 「모두 허용」을 켠 화면에서 멈춘 뒤, 「허용」이 눌린 순간(원본에서는 2프레임, 0.05초)을 0.6초 멈춰 보여 준다.
+   녹화 단추(Mobizen, 50% 반투명)는 녹화마다 단추 무늬와 투명도를 화소별로
+   구해 걷어내고 그 밑의 원래 화면을 되살렸다 — 단추 안에서 바뀌는 시계 숫자(그림자 포함) 자리와 단추 테두리·로고 가장자리의 가는
+   자국은 양쪽 값이 맞고 선이 뻗은 방향을 따라 주변 화면으로 이어 메우고(카드 테두리가 끊기지 않게), 걷어낼 때 두 배가 되는 압축 잡음은 단추 자리에서만
+   색 위주로 골랐다. 화면이 바뀌는 0.1~0.5초, 흰 권한 창, 단추 자리를 지나는 옅은 카드 테두리 몇 군데(잠깐 더 옅어진다)에는
+   확대하면 보이는 자국이 남는다(보통 크기로는 안 보인다). 「그래도 이 값으로 채우기」는 원본에 눌린 모습이 없어 누르는 순간이 보이지 않는다.
+   상태바·워터마크·엣지 패널 손잡이를 지우고,
+   자막은 초당 3단어 안쪽으로 읽히게 정지 화면을 늘려 달았다. 독립 검토(사생활·권한 표시·자막, v7~v11 재검토) 반영본.
+   수면은 단계가 없는 밤이라 단계 그래프가 영상에 없다 — 선언 문구를 「단계를 남겼으면」으로 맞췄다.
 5. 영상은 YouTube 「일부 공개」 나 Google Drive 「링크가 있는 모든 사용자」 로 올려 링크를 심사자 안내에 넣는다.
+   세로 3분 이하라 YouTube 는 쇼츠로 분류한다(2024-10-15 이후 업로드 기준). 쇼츠 화면에는 재생 시각이 없어 심사자가 키 칸의 시각을 찾기 어렵다 —
+   링크는 /shorts/ 주소가 아니라 youtu.be/<영상 ID> 로 넣고, 로그아웃한 데스크톱 브라우저에서 그 링크가 시각 막대가 있는
+   일반 재생 화면으로 열리는지 본다. 쇼츠 화면으로만 열리면 Google Drive 링크를 쓴다.
 
 ## Play Console 순서 (대표)
 
