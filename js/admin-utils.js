@@ -1560,3 +1560,25 @@ export function buildAdminDailySeriesView(rows = [], days = 7) {
         points: buckets.map((bucket) => bucket.reduce((total, row) => total + (Number(row.points) || 0), 0)),
     };
 }
+
+/**
+ * 휴대폰에서 표를 카드로 그릴 때(.m-stack) 칸마다 머리글 이름을 data-label 로 단다
+ * (2026-12-09 대표: 관제탑 모바일). 화면은 CSS 가 `td::before { content: attr(data-label) }` 로 그린다.
+ * 렌더러는 손대지 않고, tbody 가 바뀔 때마다 이것만 다시 부른다.
+ * 여러 칸을 합친 줄(불러오는 중·없음 안내)은 이름표를 달지 않는다. 정렬 표시(↕)는 뺀다.
+ */
+export function labelStackedTable(table) {
+    const head = table?.tHead?.rows?.[0];
+    if (!head) return;
+    const labels = Array.from(head.cells, (th) => String(th.textContent || '').replace(/↕/g, '').trim());
+    Array.from(table.tBodies || []).forEach((body) => {
+        Array.from(body.rows || []).forEach((row) => {
+            let column = 0;
+            Array.from(row.cells || []).forEach((cell) => {
+                const span = Number(cell.colSpan) || 1;
+                if (span === 1 && labels[column]) cell.dataset.label = labels[column];
+                column += span;
+            });
+        });
+    });
+}

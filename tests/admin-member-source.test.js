@@ -107,7 +107,7 @@ describe('프로필 다시 그리기', () => {
 // 스크롤을 걷어냈더니 '포인트 수동 조정' 아래가 아예 닿지 않았다.
 describe('모달 좌측 열', () => {
     it('스크롤을 유지한다', () => {
-        expect(ADMIN).toContain('<div style="overflow-y:auto;padding-right:4px;">');
+        expect(ADMIN).toContain('<div class="modal-col-left" style="overflow-y:auto;padding-right:4px;">');
     });
 });
 

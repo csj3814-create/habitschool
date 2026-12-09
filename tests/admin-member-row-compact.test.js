@@ -88,7 +88,7 @@ describe('one member, one row', () => {
 // 여백 3px(칸 13개 = 78px), 헤더 글자, 이름·이메일 최대 너비. 최소 1125px 이 됐다.
 describe('the member table fits without a horizontal scrollbar', () => {
     it('gives this table its own tighter padding', () => {
-        expect(ADMIN).toContain('<table id="member-table">');
+        expect(ADMIN).toContain('<table id="member-table" class="m-stack">');
         expect(ADMIN).toContain('#member-table th, #member-table td { padding: 7px 6px; }');
     });
 
