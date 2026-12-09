@@ -21,11 +21,13 @@ describe('관제탑 휴대폰 화면', () => {
         expect(MOBILE).toContain('.btn-hdr { flex: 1 1 auto; padding: 8px 10px; font-size: 12px; white-space: nowrap; }');
     });
 
-    it('탭은 한 줄로 옆으로 밀고, 화면 위에 붙어 따라온다', () => {
+    // 2026-12-09 대표: "메뉴 라인도 두 줄로" — 한 줄로 옆으로 밀면 뒤쪽 탭이 안 보였다.
+    it('탭은 한 줄에 넷씩 두 줄, 화면 위에 붙어 따라온다', () => {
         expect(MOBILE).toContain('.tab-nav { position: sticky; top: 0;');
-        expect(MOBILE).toContain('flex-wrap: nowrap; overflow-x: auto;');
-        // 고른 탭이 화면 밖이면 보이는 곳까지 민다.
-        expect(ADMIN).toContain("activeTabButton.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });");
+        expect(MOBILE).toContain('display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));');
+        expect(MOBILE).not.toContain('overflow-x: auto; gap: 6px;');
+        expect(ADMIN).not.toContain('activeTabButton.scrollIntoView');
+        expect((ADMIN.match(/<button class="tab-btn[^"]*" data-tab=/g) || []).length).toBe(8);
     });
 
     it('회원 리스트와 신고 목록은 카드로 그린다', () => {
@@ -38,9 +40,27 @@ describe('관제탑 휴대폰 화면', () => {
         expect(MOBILE).toContain('#member-tbody td.member-detail-cell { position: absolute;');
     });
 
-    it('표를 새로 그릴 때마다 칸 이름표를 다시 단다', () => {
-        expect(ADMIN).toContain("document.querySelectorAll('table.m-stack').forEach((table) => {");
-        expect(ADMIN).toContain('observer.observe(body, { childList: true })');
+    it('표를 새로 그리거나 나중에 넣어도(협력 병원) 칸 이름표를 다시 단다', () => {
+        expect(ADMIN).toContain("node.querySelectorAll('table.m-stack').forEach(labelStackedTable);");
+        expect(ADMIN).toContain('.observe(document.body, { childList: true, subtree: true });');
+    });
+
+    // 2026-12-09 대표: "협력병원 보기 좋게", "쿠폰 관제도 보기 좋게"
+    it('협력 병원은 병원 이름이 제목인 카드, QR 주소는 상자 안에서 줄을 바꾼다', () => {
+        expect(ADMIN).toContain('<table class="clinic-list-table m-stack"');
+        expect(ADMIN).toContain('<td class="m-title" style="padding:8px 4px;"><span style="display:inline-block;width:10px;height:10px;');
+        expect(ADMIN).toContain('<td class="clinic-link-cell" style="padding:8px 4px;">');
+        expect(MOBILE).toContain('.m-stack td.m-title::before { content: none; }');
+        expect(MOBILE).toContain('.clinic-list-table td.clinic-link-cell a { word-break: break-all; }');
+    });
+
+    it('쿠폰 발급 관제는 상품이 제목인 카드 — 넓은 화면의 최소 너비를 푼다', () => {
+        expect(ADMIN).toContain('<table class="reward-admin-table m-stack" style="font-size:12px;">');
+        expect(ADMIN).toContain('<td class="rm-product m-title">');
+        expect(MOBILE).toContain('.reward-admin-table.m-stack { min-width: 0; }');
+        expect(MOBILE).toContain('.reward-admin-table.m-stack td.rm-product { order: -1;');
+        // 넓은 화면은 그대로 880px
+        expect(ADMIN).toContain('.reward-admin-table { min-width: 880px; }');
     });
 
     it('나머지 표는 옆으로 밀되 첫 칸을 고정한다', () => {

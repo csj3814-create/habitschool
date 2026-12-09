@@ -414,8 +414,9 @@
         /* ── 휴대폰 (2026-12-09 대표: "관제탑을 모바일에서도 사용하기 편하게") ──────────────
            넓은 화면은 그대로 두고 폭 600px 이하에서만 다르게 그린다. 계획: tasks/2026-12-09_관제탑_모바일_계획.md
            - 머리 단추가 세로로 한 글자씩 접혔다 → 제목 아래 한 줄.
-           - 탭 8개가 네 줄을 차지했다 → 한 줄로 옆으로 밀고, 화면 위에 붙어 따라온다.
-           - 회원 리스트·신고 목록은 카드(.m-stack), 나머지 표는 상자 안에서 밀되 첫 칸을 고정한다. */
+           - 탭 8개가 네 줄을 차지했다 → 한 줄에 넷씩 두 줄, 화면 위에 붙어 따라온다
+             (처음엔 한 줄로 옆으로 밀게 했다가 2026-12-09 대표: "메뉴 라인도 두 줄로" — 다 보여야 고른다).
+           - 회원 리스트·신고 목록·협력 병원·쿠폰 발급 관제는 카드(.m-stack), 나머지 표는 상자 안에서 밀되 첫 칸을 고정한다. */
         @media (max-width: 600px) {
             body { padding: 10px; }
             .header { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 14px; margin-bottom: 10px; }
@@ -424,11 +425,9 @@
             #admin-info { flex: 1 1 100%; }
             .btn-hdr { flex: 1 1 auto; padding: 8px 10px; font-size: 12px; white-space: nowrap; }
 
-            .tab-nav { position: sticky; top: 0; z-index: 50; flex-wrap: nowrap; overflow-x: auto; gap: 6px;
-                margin: 0 -10px 12px; padding: 8px 10px; border-radius: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-                scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-            .tab-nav::-webkit-scrollbar { display: none; }
-            .tab-btn { flex: 0 0 auto; padding: 8px 12px; }
+            .tab-nav { position: sticky; top: 0; z-index: 50; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px;
+                margin: 0 -10px 12px; padding: 8px 10px; border-radius: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+            .tab-btn { padding: 7px 0; font-size: 12px; letter-spacing: -0.3px; overflow: hidden; text-overflow: ellipsis; }
 
             .box { padding: 14px; margin-bottom: 12px; }
             .box h3 { font-size: 14px; margin-bottom: 10px; }
@@ -467,6 +466,21 @@
             .m-stack td[colspan] { display: block; text-align: center; border-bottom: 0; }
             .m-stack td[colspan]::before { content: none; }
             .m-stack tr:hover td { background: transparent; }
+            /* 카드 맨 위 제목 칸(병원 이름 등): 이름표 없이 왼쪽에 크게 */
+            .m-stack td.m-title { text-align: left; font-size: 14px; }
+            .m-stack td.m-title::before { content: none; }
+
+            /* 협력 병원: 주소가 글자마다 접히던 칸. QR 주소는 길어도 상자 안에서 줄을 바꾼다. */
+            .clinic-list-table td.clinic-link-cell a { word-break: break-all; }
+
+            /* 쿠폰 발급 관제: 넓은 화면의 최소 너비(880px)를 풀고 한 건을 카드 한 장으로 */
+            .reward-admin-table.m-stack { min-width: 0; }
+            /* 상품을 카드 제목으로 맨 위에 */
+            .reward-admin-table.m-stack tbody tr { display: flex; flex-direction: column; }
+            .reward-admin-table.m-stack td.rm-product { order: -1; text-align: left; font-size: 13px; }
+            .reward-admin-table.m-stack td { text-align: right; vertical-align: top; }
+            .reward-admin-table.m-stack .rm-product { min-width: 0; }
+            .reward-admin-table.m-stack .reward-admin-actions { justify-content: flex-end; }
 
             /* 회원 카드: 이름 한 줄 + 오른쪽 위 「상세」, 아래는 두 칸으로 수치 */
             #member-table tbody tr { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
@@ -916,7 +930,7 @@
                 <button class="chip" data-rm-filter="failed_manual_review" onclick="setRewardMarketFilter('failed_manual_review')">수동 확인</button>
                 <button class="chip" data-rm-filter="issued" onclick="setRewardMarketFilter('issued')">발급 완료</button>
             </div>
-            <table class="reward-admin-table" style="font-size:12px;">
+            <table class="reward-admin-table m-stack" style="font-size:12px;">
                 <thead>
                     <tr>
                         <th>시각</th>
@@ -1222,12 +1236,17 @@
      * @param {string} message 보여줄 글. 줄바꿈은 그대로 유지된다.
      * @param {'info'|'success'|'warn'|'error'} type 왼쪽 띠 색
      */
-    // 휴대폰 카드 표(.m-stack): 렌더러가 tbody 를 새로 그릴 때마다 칸 이름표를 다시 단다.
-    document.querySelectorAll('table.m-stack').forEach((table) => {
-        labelStackedTable(table);
-        const observer = new MutationObserver(() => labelStackedTable(table));
-        Array.from(table.tBodies).forEach((body) => observer.observe(body, { childList: true }));
-    });
+    // 휴대폰 카드 표(.m-stack): 렌더러가 줄을 새로 그리거나 표를 통째로 새로 넣을 때(협력 병원)마다
+    // 칸 이름표를 다시 단다. 이름표는 속성이라 이 감시를 다시 부르지 않는다.
+    const relabelStackedTables = (node) => {
+        if (!(node instanceof Element)) return;
+        const own = node.closest('table.m-stack');
+        if (own) labelStackedTable(own);
+        node.querySelectorAll('table.m-stack').forEach(labelStackedTable);
+    };
+    relabelStackedTables(document.body);
+    new MutationObserver((records) => records.forEach((record) => relabelStackedTables(record.target)))
+        .observe(document.body, { childList: true, subtree: true });
 
     window.adminToast = function (message, type = 'info') {
         const text = String(message ?? '');
@@ -2272,7 +2291,7 @@
             const counts = await Promise.all(clinics.map((c) => getCountFromServer(query(collection(db, 'users'), where('clinicId', '==', c.id)))
                 .then((r) => r.data().count)
                 .catch((error) => { console.warn('[clinic] 연결 회원 수 실패:', c.id, error?.code || error?.message); return null; })));
-            body.innerHTML = `<table class="clinic-list-table" style="width:100%;border-collapse:collapse;font-size:13px;">
+            body.innerHTML = `<table class="clinic-list-table m-stack" style="width:100%;border-collapse:collapse;font-size:13px;">
                 <thead><tr style="text-align:left;border-bottom:1px solid #ddd;">
                     <th style="padding:6px 4px;">병원</th><th style="padding:6px 4px;">원장</th><th style="padding:6px 4px;">연결 회원</th><th style="padding:6px 4px;">QR 링크</th><th style="padding:6px 4px;"></th>
                 </tr></thead>
@@ -2280,10 +2299,10 @@
                     const url = clinicQrUrl(c.id);
                     const color = /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(String(c.brandColor || '')) ? c.brandColor : '#999';
                     return `<tr style="border-bottom:1px solid #eee;">
-                        <td style="padding:8px 4px;"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${color};margin-right:6px;vertical-align:middle;"></span><b>${escapeHtml(c.name || c.id)}</b>${c.active === false ? ' <span style="color:#C62828;">(꺼짐)</span>' : ''}<div style="color:#888;font-size:11px;">${escapeHtml(c.address || '')}</div></td>
+                        <td class="m-title" style="padding:8px 4px;"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${color};margin-right:6px;vertical-align:middle;"></span><b>${escapeHtml(c.name || c.id)}</b>${c.active === false ? ' <span style="color:#C62828;">(꺼짐)</span>' : ''}<div style="color:#888;font-size:11px;">${escapeHtml(c.address || '')}</div></td>
                         <td style="padding:8px 4px;">${escapeHtml(c.directorName || '—')}</td>
                         <td style="padding:8px 4px;">${counts[i] == null ? '—' : `${counts[i]}명`}</td>
-                        <td style="padding:8px 4px;"><a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(url)}</a></td>
+                        <td class="clinic-link-cell" style="padding:8px 4px;"><a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(url)}</a></td>
                         <td style="padding:8px 4px;white-space:nowrap;"><button class="btn" data-clinic-url="${escapeHtml(url)}" onclick="copyClinicLink(this)">복사</button></td>
                     </tr>`;
                 }).join('')}</tbody>
@@ -2497,10 +2516,7 @@
         document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         document.getElementById('tab-' + name).style.display = 'block';
-        const activeTabButton = document.querySelector(`.tab-btn[data-tab="${name}"]`);
-        activeTabButton.classList.add('active');
-        // 휴대폰에서는 탭 줄이 옆으로 밀린다. 고른 탭이 화면 밖에 있으면 보이는 곳까지 민다.
-        activeTabButton.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+        document.querySelector(`.tab-btn[data-tab="${name}"]`).classList.add('active');
         if (name === 'system') {
             tabLoaded[name] = true;
             loadTab(name);
@@ -4748,7 +4764,7 @@
                     <div class="rm-nowrap" style="font-weight:700;">${escapeHtml(row.userName)}</div>
                     <div class="reward-admin-code" title="${escapeHtml(row.userId || '')}">${escapeHtml(String(row.userId || '-').slice(0, 6))}…</div>
                 </td>
-                <td class="rm-product">
+                <td class="rm-product m-title">
                     <div style="font-weight:700;">${escapeHtml(row.brandName)}</div>
                     <div>${escapeHtml(row.displayName)}</div>
                     <div class="reward-admin-muted">${escapeHtml(policyLabel)}</div>
