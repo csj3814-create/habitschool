@@ -260,7 +260,7 @@ To see every Health Connect data type in use:
 2. 'Mind' tab → 'Sleep analysis' card shows last night's sleep from Health Connect (Sleep is allowed in the dialog of step 1); the sleep-stage graph appears when the sleep app saved stages. 'Import sleep from Health Connect' reads it again.
 3. 'My records' tab → tap the score strip at the top ('Healthy habits …') → (first time only) tap 'Health features need your consent …' → 'Agree and use' → 'My body composition' card → 'Health Connect' button → allow. Weight, body fat and basal metabolic rate fill the card; the last paragraph of the green result box states the height read from Health Connect (it fills 'Height' in 'Basic info' if empty; otherwise it states the Health Connect height and, if different, offers a button to switch). This needs a height record and a weight (or body fat or BMR) record in Health Connect. If a notice says the data is older than the saved record, tap 'Fill in these values anyway'.
 "Today" follows the member's time zone, which starts as Korea (KST). On a device in another time zone, tap the KST badge next to the date to switch, or sleep and workouts from your morning may count as the previous day.
-A demo video is attached: <영상 링크>
+A demo video is attached: https://youtu.be/QTPXzYrnFIc
 ```
 
 넣는 곳: 정책 및 프로그램 → 앱 콘텐츠 → 「로그인 세부정보」(영문 콘솔 App access) → 관리.
@@ -275,7 +275,7 @@ Google Drive 링크의 「/view」 뒤 「?usp=…」(Drive …/view 로 끝내�
 1) Exercise tab > Today's steps > Import (or Refresh) from Health Connect: steps; workout cards: km, pace, kcal, avg HR and HR graph (watch-recorded walk or run).
 2) Mind tab > Sleep analysis: sleep (stages if saved).
 3) My records tab > score strip > (first time) tap the consent note > Agree and use > My body composition > Health Connect: weight, body fat, BMR; height in the result box's last paragraph.
-Video: https://youtu.be/<영상 ID>
+Video: https://youtu.be/QTPXzYrnFIc
 ```
 
 관리형 게시가 꺼져 있어(2026-12-04 확인) 저장한 변경은 빠른 검사 뒤 곧바로 검토로 넘어간다. 로그인 세부정보(App access)의 새 안내는 영상 링크가 생긴 뒤, 프로덕션 1.0.19 와 같은 때 저장한다.
@@ -360,6 +360,8 @@ Video: https://youtu.be/<영상 ID>
    데스크톱 크롬에서 /shorts/ 로 바뀌었고 페이지의 canonical 도 /shorts/ 였다 — 쓰지 않는다. 그래서 같은 영상의 좌우를 어둡게 채운
    16:9 판(marketing/video/play_review/healthconnect_demo_1.0.19_v12_16x9.mp4, 2784x1566, 화면·자막은 그대로)을 올린다.
    가로 영상은 쇼츠가 아니라 시각이 보이는 일반 재생 화면으로 열린다.
+   **올린 링크: https://youtu.be/QTPXzYrnFIc** (16:9 판, 일부 공개, 97초, 2026-12-09) — 로그아웃 상태에서도 /watch 일반 재생 화면
+   (canonical 도 /watch), 데스크톱 크롬에서 재생 시각 1:36 표시, 1:25 에 초록 상자의 키 문장이 보이는 것을 확인했다.
 
 ## Play Console 순서 (대표)
 
