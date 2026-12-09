@@ -418,9 +418,36 @@ export function isHabitGroupRoundOver(progressSummary = {}) {
     return !!(progressSummary.windowExpired || progressSummary.rewardStatus === 'paid');
 }
 
-/** 4주가 아직 진행 중인가 — 그동안은 나가기·마무리를 못 한다(서버 isHabitGroupWindowOpen 과 같은 규칙, 2026-11-22). */
+/** 4주가 아직 진행 중인가 — 그동안은 마무리를 못 한다(서버 isHabitGroupWindowOpen 과 같은 규칙, 2026-11-22). 나가기는 getHabitGroupLeaveLock·getHabitGroupLeaveForfeitPoints. */
 export function isHabitGroupWindowOpen(progressSummary = {}) {
     return !!progressSummary.windowEndDate && !progressSummary.windowExpired;
+}
+
+/**
+ * 모임을 나갈 수 없는 까닭. '' 이면 나갈 수 있다(서버 getHabitGroupLeaveLock 과 같은 규칙, 판정은 서버가 한다).
+ * 2026-12-09 대표: 보상 전이면 어느 모임이든 참가비를 포기하고 나간다. 4주가 끝날 때까지 잠그는 경우 둘:
+ *  - 'rewarded': 14번을 채워 보상을 받은 4주(나가도 다른 모임에 못 들어간다)
+ *  - 'partnerCover': 런비커스 특별 초대(참가비 면제) 첫 4주(11-24 규칙: 모임을 마쳐야 기본 앱으로)
+ * membership.entryFeeStatus 는 회원의 모임 문서 값이다 — 특별 초대로 면제된 바퀴는 'partner_cover_waived'.
+ */
+export function getHabitGroupLeaveLock(progressSummary = {}, membership = {}) {
+    if (!isHabitGroupWindowOpen(progressSummary)) return '';
+    if (progressSummary.rewardStatus === 'paid') return 'rewarded';
+    if (membership?.groupId === RUNBICKERS_GROUP_ID && membership?.entryFeeStatus === 'partner_cover_waived') return 'partnerCover';
+    return '';
+}
+
+/**
+ * 나가면 돌려받지 못하는 참가비(P). 0 보다 크면 나가기 전에 「참가비는 돌려드리지 않아요」를 묻는다(window.leaveHabitGroup).
+ * 2026-12-09 대표: 보상 전이면 참가비를 돌려받지 않는다는 확인 뒤 나간다.
+ * 4주가 끝난 것을 알 때만 묻지 않는다. 진행을 못 읽었으면(시간 초과 — windowEndDate 가 비고 windowExpired 도 false)
+ * 아직 4주 중일 수 있으니 규칙의 참가비로 묻는다 — 서버는 보상 전 회원을 그대로 내보낸다.
+ * 특별 초대로 면제된 바퀴('partner_cover_waived')는 낸 참가비가 없다(그 4주는 서버가 나가기를 막는다).
+ */
+export function getHabitGroupLeaveForfeitPoints(progressSummary = {}, membership = {}) {
+    if (progressSummary?.windowExpired) return 0;
+    if (membership?.entryFeeStatus === 'partner_cover_waived') return 0;
+    return Number(progressSummary?.entryFeePoints) || 0;
 }
 
 /** 'YYYY-MM-DD' → '12.18' */

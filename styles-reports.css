@@ -4332,11 +4332,8 @@ body.dark-mode .background-upload-status.is-error .background-upload-status__per
 .report-diet-cell.good-2 { background: #C5E1A5; color: #2E5E1F; }
 .report-diet-cell.good-3 { background: #9CCC65; color: #1B3D10; }
 .report-diet-cell.good-4 { background: #558B2F; color: #fff; }
-.report-diet-cell.bad-1 { background: #FFEBEE; color: #8E2020; }
-.report-diet-cell.bad-2 { background: #FFCDD2; color: #8E2020; }
-.report-diet-cell.bad-3, .report-diet-cell.bad-4 { background: #EF9A9A; color: #5E1010; }
+/* 2026-12-09 대표: 나트륨도 통과한 날(초록)로 센다 — 빨간 칸(bad-*)은 없앴다. */
 .report-diet-count { text-align: right; color: #666; font-size: 11px; }
-.report-diet-count.bad { color: #C62828; }
 .report-diet-trend {
     font-size: 12px;
     background: #EEF6EA;

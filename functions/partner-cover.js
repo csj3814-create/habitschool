@@ -61,6 +61,19 @@ function resolvePartnerCoverDecision(cover = null, choice = "", { eventFinished 
 }
 
 /**
+ * 특별 초대로 참가비를 면제받은 바퀴(런비커스 첫 4주)인가.
+ * 2026-12-09 대표: 보상 전이면 어느 모임이든 나갈 수 있지만, 이 4주는 끝날 때까지 나갈 수 없다 —
+ * 11-24 규칙(모임을 마쳐야 기본 앱으로)과 같은 까닭. 면제는 커버를 켤 때 회원의 모임 문서에 적힌다
+ * (joinHabitGroup 의 entryFeeStatus "partner_cover_waived"). 다음 바퀴부터는 참가비를 내므로 "paid" 로 바뀐다.
+ * 참가비를 내고 들어온 런비커스 회원(나중에 런비커스 앱으로 들어갔어도)은 여기 들지 않는다.
+ */
+function isPartnerCoverWaivedRound(member = null, groupId = "") {
+    const id = String(groupId || "").trim();
+    if (!id || !Object.values(PARTNER_COVERS).some((def) => def.groupId === id)) return false;
+    return String(member?.entryFeeStatus || "").trim() === "partner_cover_waived";
+}
+
+/**
  * 기본 앱으로 바꾼 회원(또는 링크 없이 모임에 든 회원)이 런비커스 앱으로 다시 들어가는가(2026-11-24 대표).
  * 그 제휴 모임에 지금 참여 중이어야 하고, 병원 건강수첩과는 한 번에 하나만이다.
  * 돌려주는 값: 'enter' | 'noop'(이미 켜짐) | 'not-member' | 'clinic' | 'invalid'
@@ -82,4 +95,5 @@ module.exports = {
     shouldMarkPartnerCoverCompleted,
     resolvePartnerCoverDecision,
     resolvePartnerCoverEntry,
+    isPartnerCoverWaivedRound,
 };

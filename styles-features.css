@@ -7680,6 +7680,16 @@ body.dark-mode #gallery-feed-end {
     letter-spacing: -.01em;
 }
 
+/* 나가기가 잠긴 까닭 — 단추 title 은 휴대폰에서 안 보여 글로 보인다(2026-12-09 대표). */
+.habit-group-leave-lock-note {
+    margin-top: 3px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #8A4B00;
+    word-break: keep-all;
+}
+body.dark-mode .habit-group-leave-lock-note { color: #FFCC80; }
+
 /* 끝난 바퀴. 기록하기 대신 결과와 "마무리하기" (2026-10-06). */
 .habit-group-row.is-finished {
     background: linear-gradient(135deg, #FFF8E8 0%, #FFFDF7 100%);
@@ -8933,14 +8943,45 @@ html.partner-cover .partner-cover-hero.partner-cover-only { display: flex !impor
     cursor: pointer;
 }
 
-/* 러닝 마일리지(2026-11-21 대표): 이번 주 거리를 크게, 시간은 덧붙여. 「이번 주 운동」 카드 자리에 그린다. */
+/* 러닝 마일리지(2026-11-21 대표): 이번 주 거리를 크게, 시간은 덧붙여. 「이번 주 운동」 상자의 둘째 쪽(2026-12-09). */
 .running-mileage-week { font-size: 12px; font-weight: 700; color: var(--gray-500); }
 .running-mileage-main { display: flex; align-items: baseline; gap: 4px; margin: 6px 0 2px; }
 .running-mileage-main strong { font-size: 40px; line-height: 1; font-weight: 900; color: #F86C37; letter-spacing: -1px; }
 .running-mileage-main span { font-size: 16px; font-weight: 800; color: #F86C37; }
 .running-mileage-sub { font-size: 14px; font-weight: 700; color: var(--gray-700, #444); margin-bottom: 10px; }
 .running-mileage-day-km { display: block; min-height: 14px; margin-top: 3px; font-size: 11px; font-weight: 700; color: #F86C37; }
-.weekly-activity-card.is-running-mileage .weekly-activity-day.is-done .weekly-activity-day-dot { background: #F86C37; }
+.running-mileage-day.is-done .weekly-activity-day-dot { background: #F86C37; }
+
+/* 한 상자 두 쪽(2026-12-09 대표): 「이번 주 운동 | 러닝 마일리지」. 두 제목이 늘 보여야 고른다("다 보여야 고른다").
+   공복 지표 추이의 칩처럼 누르면 넘어가고, 상자를 좌우로 밀어도 넘어간다. 360px 휴대폰에서도 두 제목이
+   한 줄에 다 들어가게 반씩 나누고 줄바꿈하지 않는다. */
+.weekly-activity-card { touch-action: pan-y pinch-zoom; }
+.weekly-activity-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.weekly-activity-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 7px 6px;
+    border: 1.5px solid var(--gray-200);
+    border-radius: 20px;
+    background: var(--white);
+    color: var(--gray-600);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.weekly-activity-tab.is-active {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(255, 140, 0, 0.25);
+}
+.weekly-activity-tab:active { transform: scale(0.97); }
+.weekly-activity-tab:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+.weekly-activity-page[hidden] { display: none; }
 
 /* 런비커스 안내 탭(2026-11-22 대표, 병원 소개 탭과 같은 짜임). 머리글 로고로 연다. */
 html.partner-cover #partner-cover-badge { cursor: pointer; }

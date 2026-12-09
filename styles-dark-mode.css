@@ -1399,6 +1399,14 @@ body.dark-mode .weekly-activity-stretch { border-top-color: #2B2830; }
 body.dark-mode .weekly-activity-stretch-label { color: #9CCC65; }
 body.dark-mode .weekly-activity-stretch-count { color: #7C7688; }
 body.dark-mode .weekly-activity-retry { background: #2B2830; border-color: #3A3641; color: #C0BCC6; }
+/* 「이번 주 운동 | 러닝 마일리지」 두 제목(2026-12-09 대표) — 다크 모드의 칩과 같은 색 */
+body.dark-mode .weekly-activity-tab { background: var(--gray-50); border-color: var(--gray-200); color: #A09AAA; }
+body.dark-mode .weekly-activity-tab.is-active {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: #1D1B20;
+    box-shadow: 0 2px 8px rgba(255, 183, 77, 0.2);
+}
 
 /* 안드로이드 앱 권유 */
 body.dark-mode .daily-log-sync-notice { background: #2E2716; border-color: #5A4A22; }
@@ -1644,10 +1652,8 @@ body.dark-mode .diet-level-bar span { background: #3A3540; }
 body.dark-mode .diet-chip { border-color: #3A3540; color: #C0BCC6; }
 body.dark-mode .report-diet-stat { background: #242128; color: #A09AAA; }
 body.dark-mode .report-diet-stat b { color: #E8E4EC; }
-body.dark-mode .report-diet-cell.good-0,
-body.dark-mode .report-diet-cell.bad-0 { background: #2A2730; color: #A09AAA; }
+body.dark-mode .report-diet-cell.good-0 { background: #2A2730; color: #A09AAA; }
 body.dark-mode .report-diet-count { color: #A09AAA; }
-body.dark-mode .report-diet-count.bad { color: #EF9A9A; }
 body.dark-mode .report-diet-trend { background: #1E2E1E; color: #A5D6A7; }
 body.dark-mode .diet-day-checks { color: #A5D6A7; }
 html.partner-cover body.dark-mode .tab-menu { background-color: #363636; border-bottom-color: #363636; }

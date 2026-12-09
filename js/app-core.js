@@ -70,6 +70,8 @@ import {
     getRecommendedHabitGroups,
     isHabitGroupRoundOver,
     isHabitGroupWindowOpen,
+    getHabitGroupLeaveLock,
+    getHabitGroupLeaveForfeitPoints,
     formatHabitGroupShortDate,
     summarizeHabitGroupProgress,
     summarizeHabitGroups,
@@ -22699,10 +22701,11 @@ const REPORT_PRINT_SHEET_ID = 'report-print-sheet';
 const REPORT_DAYS = 28;
 
 // 4주 결과지의 식단 칸 (식단 분석 2판, 2026-11-20). 체크마다 기간 중 통과한 날과
-// 주별 칸. 나트륨만 거꾸로 「짠 날」을 센다 — 늘면 나쁜 줄은 빨갛게 보여야 읽힌다.
-function reportDietCellClass(n, bad) {
+// 주별 칸(통과한 날이 많을수록 짙은 초록).
+// 2026-12-09 대표: 나트륨도 다른 4줄처럼 통과한 날을 센다(「나트륨 높음」 짠 날·빨간 칸 → 「나트륨 적당」).
+function reportDietCellClass(n) {
     const level = n <= 0 ? 0 : n <= 2 ? 1 : n <= 4 ? 2 : n <= 5 ? 3 : 4;
-    return `report-diet-cell ${bad ? 'bad' : 'good'}-${level}`;
+    return `report-diet-cell good-${level}`;
 }
 
 function renderReportDietChecks(summary, totalDays) {
@@ -22711,30 +22714,19 @@ function renderReportDietChecks(summary, totalDays) {
         summary.weekDays.map((_, i) => `<span>${t('report.diet.week', { n: i + 1 })}</span>`).join('')
     }</div><span></span></div>`;
     const rows = DIET_CHECK_KEYS.map((key) => {
-        const bad = key === 'sodium';
         const check = summary.checks[key];
-        const cells = check.weeks.map((pass, i) => {
-            const n = bad ? summary.weekDays[i] - pass : pass;
-            return `<span class="${reportDietCellClass(summary.weekDays[i] > 0 ? n : 0, bad)}">${summary.weekDays[i] > 0 ? n : ''}</span>`;
-        }).join('');
-        const count = bad
-            ? `<span class="report-diet-count bad">${t('report.diet.highDays', { n: summary.days - check.passDays })}</span>`
-            : `<span class="report-diet-count">${t('report.diet.passDays', { n: check.passDays, total: totalDays })}</span>`;
+        const cells = check.weeks.map((pass, i) => (
+            `<span class="${reportDietCellClass(summary.weekDays[i] > 0 ? pass : 0)}">${summary.weekDays[i] > 0 ? pass : ''}</span>`
+        )).join('');
+        const count = `<span class="report-diet-count">${t('report.diet.passDays', { n: check.passDays, total: totalDays })}</span>`;
         return `<div class="report-diet-row"><span>${t(`report.diet.check.${key}`)}</span><div class="report-diet-weeks">${cells}</div>${count}</div>`;
     }).join('');
 
+    // 가장 많이 늘어난 줄 하나. 나트륨도 같은 문장이다(2026-12-09 대표 — 「짠 날이 줄었어요」 전용 문장 없앰).
     const best = bestDietCheckImprovement(summary);
-    let trend = '';
-    if (best && best.key === 'sodium') {
-        trend = t('report.diet.trendSodium', {
-            fromWeek: best.fromWeek,
-            toWeek: best.toWeek,
-            from: summary.weekDays[best.fromWeek - 1] - best.from,
-            to: summary.weekDays[best.toWeek - 1] - best.to
-        });
-    } else if (best) {
-        trend = t('report.diet.trend', { label: t(`report.diet.name.${best.key}`), fromWeek: best.fromWeek, toWeek: best.toWeek, from: best.from, to: best.to });
-    }
+    const trend = best
+        ? t('report.diet.trend', { label: t(`report.diet.name.${best.key}`), fromWeek: best.fromWeek, toWeek: best.toWeek, from: best.from, to: best.to })
+        : '';
 
     return `<div class="report-diet" data-weeks="${weeks}">
         <div class="report-metric-summary">${t('report.diet.title')}</div>
@@ -31862,20 +31854,113 @@ async function loadWeeklyActivityLogs(user, weekStrs) {
 // 2026-09-17 제보: "이번주 운동기록이 사라짐. 새로고침 하면 다시 나타남."
 // 같은 시각 콘솔에 갤러리 조회 시간 초과와 "client is offline" 이 함께 찍혔다.
 // 기록이 사라진 것이 아니라 못 읽은 것인데, 화면은 0분이라고 단정했다.
+// 2026-12-09 대표: 두 쪽 모두 0 대신 「—」 와 「다시 시도」.
 function renderWeeklyActivityUnknown(container) {
-    container.innerHTML = `
-        <div class="weekly-activity-head">
-            <h3>🏃 ${weeklyActivityText('이번 주 운동', 'This week’s activity')}</h3>
-            <span class="weekly-activity-count"><strong>—</strong> / ${WEEKLY_ACTIVITY_TARGET_MINUTES}${weeklyActivityText('분', ' min')}</span>
-        </div>
+    // 처음 보이는 쪽도 결정을 따른다(2026-12-10 검토: 런비커스 앱이 오프라인으로 열리면 「이번 주 운동」 이 먼저 보이고,
+    // 4초 뒤 다시 읽히면 손대지 않았는데 「러닝 마일리지」 로 넘어갔다). 고른 쪽 → 이미 그린 상자의 쪽 → 런비커스 앱이면
+    // 러닝 마일리지. 달리기 모임은 멤버십을 읽어야 알 수 있어, 못 읽은 동안엔 이번 주 운동에서 시작한다.
+    const start = weeklyActivityChosenPage(auth.currentUser?.uid)
+        || (_weeklyActivityPagesHtml ? _weeklyActivityPage : (globalThis.isPartnerCoverMember?.() ? 'running' : 'activity'));
+    const retry = `
         <p class="weekly-activity-note">${weeklyActivityText('이번 주 기록을 불러오지 못했어요. 기록이 사라진 것은 아닙니다.', 'Couldn’t load this week’s logs. Your records are not lost.')}</p>
         <button type="button" class="weekly-activity-retry" onclick="refreshWeeklyActivityCard({ force: true })">${weeklyActivityText('다시 시도', 'Try again')}</button>`;
-    container.style.display = 'block';
+    drawWeeklyActivityBox(container, {
+        activity: `
+        <div class="weekly-activity-head">
+            <span class="weekly-activity-count"><strong>—</strong> / ${WEEKLY_ACTIVITY_TARGET_MINUTES}${weeklyActivityText('분', ' min')}</span>
+        </div>${retry}`,
+        running: `
+        <div class="weekly-activity-head">
+            <span class="running-mileage-week">${weeklyActivityText('이번 주', 'This week')}</span>
+        </div>
+        <div class="running-mileage-main"><strong>—</strong><span>km</span></div>${retry}`
+    }, start);
 }
 
-function renderWeeklyActivityCard(summary) {
+// ===== 한 상자 두 쪽 (2026-12-09 대표) =====
+// 12-06 대표 제보: "달리기 모임 참여하지 않았을 때에도 러닝 마일리지를 확인할 수 있게 하자. … 두 박스로 나누지
+// 말고 한 개의 박스에서 좌우로 밀면 다음 탭을 볼 수 있게 하자." 12-09 결정: 모든 회원이 한 상자에서
+// 「이번 주 운동」(분)과 「러닝 마일리지」(km)를 본다. 두 제목은 늘 위에 보인다 — 12-09 관제탑에서
+// "한 줄로 옆으로 밀면 뒤쪽이 안 보였다", "다 보여야 고른다". 제목을 누르거나 상자를 좌우로 밀어 넘긴다.
+// 두 쪽 모두 이미 읽은 이번 주 기록 한 번으로 그린다(새 읽기 없음).
+const WEEKLY_ACTIVITY_PAGES = ['activity', 'running'];
+// 지금 보이는 쪽과 그려 둔 두 쪽. 쪽을 넘길 때는 다시 읽지 않고 이것으로 다시 그린다.
+let _weeklyActivityPage = 'activity';
+let _weeklyActivityPagesHtml = null;
+// 회원이 고른 쪽({ uid, page }). 한 번 넘기면 저장 뒤나 탭을 다시 열어 상자를 다시 그려도 그 쪽에 머문다.
+let _weeklyActivityChosenPage = null;
+let _weeklyActivityGestureHost = null;
+// 이만큼 옆으로 밀어야 넘긴다. 세로로 더 많이 움직였으면 화면을 내리는 것이라 두고 간다.
+const WEEKLY_ACTIVITY_SWIPE_MIN_PX = 40;
+
+function weeklyActivityChosenPage(uid) {
+    return uid && _weeklyActivityChosenPage?.uid === uid ? _weeklyActivityChosenPage.page : '';
+}
+
+function drawWeeklyActivityBox(container, pagesHtml, page) {
+    const current = WEEKLY_ACTIVITY_PAGES.includes(page) ? page : 'activity';
+    _weeklyActivityPage = current;
+    _weeklyActivityPagesHtml = pagesHtml;
+    // 영어는 반 칸(약 120px)에 들도록 짧게. 'This week' 는 러닝 마일리지 쪽 머리의 'This week' 와 겹쳐
+    // 무엇을 세는 쪽인지 드러나지 않았다(2026-12-10 검토) — 분을 세는 쪽이라 'Active minutes'.
+    const labels = {
+        activity: weeklyActivityText('이번 주 운동', 'Active minutes'),
+        running: weeklyActivityText('러닝 마일리지', 'Running mileage')
+    };
+    const tabs = WEEKLY_ACTIVITY_PAGES.map((key) => {
+        const on = key === current;
+        return `<button type="button" role="tab" id="weekly-activity-tab-${key}" class="weekly-activity-tab${on ? ' is-active' : ''}" aria-selected="${on}" aria-controls="weekly-activity-page-${key}" tabindex="${on ? 0 : -1}" onclick="switchWeeklyActivityPage('${key}', { focus: true })">${labels[key]}</button>`;
+    }).join('');
+    const pages = WEEKLY_ACTIVITY_PAGES.map((key) => (
+        `<div class="weekly-activity-page" role="tabpanel" id="weekly-activity-page-${key}" aria-labelledby="weekly-activity-tab-${key}"${key === current ? '' : ' hidden'}>${pagesHtml[key] || ''}</div>`
+    )).join('');
+    container.innerHTML = `<div class="weekly-activity-tabs" role="tablist">${tabs}</div>${pages}`;
+    container.style.display = 'block';
+    bindWeeklyActivityGestures(container);
+}
+
+function switchWeeklyActivityPage(page, { focus = false } = {}) {
+    if (!WEEKLY_ACTIVITY_PAGES.includes(page)) return;
+    _weeklyActivityChosenPage = { uid: auth.currentUser?.uid || '', page };
     const container = document.getElementById('weekly-activity-card');
-    if (!container || !summary) return;
+    if (!container || !_weeklyActivityPagesHtml || page === _weeklyActivityPage) return;
+    drawWeeklyActivityBox(container, _weeklyActivityPagesHtml, page);
+    if (focus) document.getElementById(`weekly-activity-tab-${page}`)?.focus?.();
+}
+
+// 상자를 다시 그려도(innerHTML) 상자 자체는 그대로라, 한 번만 붙인다.
+function bindWeeklyActivityGestures(container) {
+    if (!container?.addEventListener || _weeklyActivityGestureHost === container) return;
+    _weeklyActivityGestureHost = container;
+    let start = null;
+    container.addEventListener('touchstart', (event) => {
+        const touch = event.touches?.length === 1 ? event.touches[0] : null;
+        start = touch ? { x: touch.clientX, y: touch.clientY } : null;
+    }, { passive: true });
+    container.addEventListener('touchcancel', () => { start = null; }, { passive: true });
+    container.addEventListener('touchend', (event) => {
+        const touch = event.changedTouches?.[0];
+        const from = start;
+        start = null;
+        if (!from || !touch) return;
+        const dx = touch.clientX - from.x;
+        const dy = touch.clientY - from.y;
+        if (Math.abs(dx) < WEEKLY_ACTIVITY_SWIPE_MIN_PX || Math.abs(dx) <= Math.abs(dy) * 1.5) return;
+        // 왼쪽으로 밀면 뒤쪽(러닝 마일리지), 오른쪽으로 밀면 앞쪽(이번 주 운동).
+        switchWeeklyActivityPage(dx < 0 ? 'running' : 'activity');
+    }, { passive: true });
+    // 제목에서 좌우 화살표로 옮긴다(탭 목록의 키보드 약속).
+    container.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        if (event.target?.getAttribute?.('role') !== 'tab') return;
+        event.preventDefault?.();
+        switchWeeklyActivityPage(_weeklyActivityPage === 'activity' ? 'running' : 'activity', { focus: true });
+    });
+}
+
+// 「이번 주 운동」 쪽의 HTML. 제목은 상자 위 두 제목이 맡는다(2026-12-09 대표).
+function renderWeeklyActivityCard(summary) {
+    if (!summary) return '';
 
     const {
         weeklyMinutes, targetMinutes, percent, met, daysLeft, perDayNeeded, days,
@@ -31923,9 +32008,8 @@ function renderWeeklyActivityCard(summary) {
         </div>`
         : '';
 
-    container.innerHTML = `
+    return `
         <div class="weekly-activity-head">
-            <h3>🏃 ${weeklyActivityText('이번 주 운동', 'This week’s activity')}</h3>
             <span class="weekly-activity-count"><strong>${weeklyMinutes}</strong> / ${targetMinutes}${weeklyActivityText('분', ' min')}</span>
         </div>
         <div class="weekly-activity-bar-bg">
@@ -31938,17 +32022,18 @@ function renderWeeklyActivityCard(summary) {
         ${stretchBar}
         <div class="weekly-activity-days">${dots}</div>
         <p class="weekly-activity-note">${weeklyActivityText(`세계보건기구는 주 ${targetMinutes}~${stretchMinutes}분 중강도를 권합니다. 걸음수와 운동 기록에서 계산해요.`, `The WHO recommends ${targetMinutes}–${stretchMinutes} minutes of moderate activity a week. Calculated from your steps and workout logs.`)}</p>`;
-    container.style.display = 'block';
 }
 
 // ===== 러닝 마일리지 (2026-11-21 대표) =====
-// 런비커스 앱 회원과 달리기 모임 회원은 「이번 주 운동」(분) 대신 이번 주 달린 거리를 크게, 시간을 덧붙여 본다.
+// 이번 주 달린 거리를 크게, 시간을 덧붙여 본다. 처음엔 런비커스 앱·달리기 모임 회원만 「이번 주 운동」 대신 봤다.
+// 2026-12-09 대표: 모든 회원이 같은 상자의 둘째 쪽으로 본다. 런비커스 앱·달리기 모임 회원은 이 쪽에서 시작한다.
 function formatRunningMinutes(totalMinutes = 0) {
     const m = Math.max(0, Math.round(Number(totalMinutes) || 0));
     if (isEnglishLocale()) return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
     return m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`;
 }
 
+// 러닝 마일리지 쪽에서 시작하는 회원인가(2026-12-09 대표: 보는 것은 모두, 시작 쪽만 가른다).
 async function shouldShowRunningMileage(user) {
     try {
         if (globalThis.isPartnerCoverMember?.()) return true;
@@ -31959,9 +32044,11 @@ async function shouldShowRunningMileage(user) {
     }
 }
 
-function renderRunningMileageCard(summary) {
-    const container = document.getElementById('weekly-activity-card');
-    if (!container || !summary) return;
+// 「러닝 마일리지」 쪽의 HTML. 달린 기록이 없으면 0km 를 담백하게(2026-12-09 대표).
+// 「첫 달리기를 올려 보세요」 는 이 쪽에서 시작하는 회원(런비커스 앱·달리기 모임, runner)에게만 — 11-21 부터 그들이
+// 보던 안내다. 달리지 않는 회원은 이 쪽을 열 때마다 매주 권유를 보게 되니 0km 만 보인다(2026-12-10 검토).
+function renderRunningMileageCard(summary, { runner = false } = {}) {
+    if (!summary) return '';
     const { days, totalKm, totalMinutes, runDays } = summary;
     const labels = isEnglishLocale() ? WEEKLY_ACTIVITY_DAY_LABELS_EN : WEEKLY_ACTIVITY_DAY_LABELS;
     const dayHtml = days.map((day, index) => {
@@ -31974,18 +32061,15 @@ function renderRunningMileageCard(summary) {
     }).join('');
     const sub = totalKm > 0
         ? weeklyActivityText(`${formatRunningMinutes(totalMinutes)} · ${runDays}일 달림`, `${formatRunningMinutes(totalMinutes)} · ${runDays} ${runDays === 1 ? 'day' : 'days'}`)
-        : weeklyActivityText('이번 주 첫 달리기를 올려 보세요', 'Log your first run this week');
-    container.innerHTML = `
+        : runner ? weeklyActivityText('이번 주 첫 달리기를 올려 보세요', 'Log your first run this week') : '';
+    return `
         <div class="weekly-activity-head">
-            <h3>🏃 ${weeklyActivityText('러닝 마일리지', 'Running mileage')}</h3>
             <span class="running-mileage-week">${weeklyActivityText('이번 주', 'This week')}</span>
         </div>
         <div class="running-mileage-main"><strong>${totalKm}</strong><span>km</span></div>
-        <div class="running-mileage-sub">${escapeHtml(sub)}</div>
+        ${sub ? `<div class="running-mileage-sub">${escapeHtml(sub)}</div>` : ''}
         <div class="weekly-activity-days">${dayHtml}</div>
         <p class="weekly-activity-note">${weeklyActivityText('러닝 앱 화면에서 AI가 읽은 거리·시간과 워치로 기록한 달리기를 더해요.', 'Adds up the distance and time AI reads from your running app screenshots and runs recorded with your watch.')}</p>`;
-    container.classList?.add('is-running-mileage');
-    container.style.display = 'block';
 }
 
 // 운동 탭을 열 때마다 부른다. 같은 주를 두 번 읽지 않도록 진행 중인 조회를 재사용한다.
@@ -32017,13 +32101,13 @@ async function refreshWeeklyActivityCard({ force = false } = {}) {
                 return;
             }
             _weeklyActivityServerKey = cacheKey;
+            // 2026-12-09 대표: 모든 회원이 두 쪽을 본다. 처음 보이는 쪽만 회원 종류로 — 런비커스 앱·달리기 모임은
+            // 러닝 마일리지. 회원이 한 번 넘겼으면 그 쪽에 머문다.
             return shouldShowRunningMileage(user).then((running) => {
-                if (running) {
-                    renderRunningMileageCard(summarizeWeeklyRunning(logs, { todayStr, weekStrs }));
-                } else {
-                    container.classList?.remove('is-running-mileage');
-                    renderWeeklyActivityCard(summarizeWeeklyActivity(logs, { todayStr, weekStrs }));
-                }
+                drawWeeklyActivityBox(container, {
+                    activity: renderWeeklyActivityCard(summarizeWeeklyActivity(logs, { todayStr, weekStrs })),
+                    running: renderRunningMileageCard(summarizeWeeklyRunning(logs, { todayStr, weekStrs }), { runner: running })
+                }, weeklyActivityChosenPage(user.uid) || (running ? 'running' : 'activity'));
             });
         })
         .catch((error) => {
@@ -32051,6 +32135,7 @@ function scheduleWeeklyActivityRecheck(cacheKey) {
 }
 
 window.refreshWeeklyActivityCard = refreshWeeklyActivityCard;
+window.switchWeeklyActivityPage = switchWeeklyActivityPage;
 
 // ========================================
 // 운동 사진 AI 분석
@@ -33156,6 +33241,8 @@ function normalizeHabitGroupMembership(docSnap) {
         active: data.active !== false,
         joinedAt: data.joinedAt || null,
         lastCheckinDate: String(data.lastCheckinDate || '').trim(),
+        // 런비커스 특별 초대로 면제된 바퀴('partner_cover_waived')는 4주가 끝날 때까지 나갈 수 없다(getHabitGroupLeaveLock).
+        entryFeeStatus: String(data.entryFeeStatus || '').trim(),
         group
     };
 }
@@ -34095,12 +34182,22 @@ async function renderHabitGroupDirectoryList(user = auth.currentUser, { forceRel
     list.innerHTML = groups.map(group => {
         const joined = joinedGroupIds.has(group.id);
         const progressSummary = summarizeHabitGroupProgress(withHabitGroupId(group, progressByGroupId.get(group.id)), getKstDateString());
+        // 2026-12-09 대표: 보상 전이면 나갈 수 있다. 잠긴 두 경우는 까닭을 글로 보인다(title 은 휴대폰에서 안 보인다).
+        const membership = joined ? memberships.find(item => item.groupId === group.id) : null;
+        const leaveLock = joined ? getHabitGroupLeaveLock(progressSummary, membership) : '';
+        const leaveLockNoteId = `habit-group-leave-lock-${group.id}`;
         const progressHtml = joined
             ? `<div class="habit-group-progress-text">${formatHabitGroupProgressLine(progressSummary)}</div>`
               + (formatHabitGroupWindowLine(progressSummary)
                   ? `<div class="habit-group-window-text">${formatHabitGroupWindowLine(progressSummary)}</div>`
                   : '')
+              + (leaveLock
+                  ? `<div class="habit-group-leave-lock-note" id="${leaveLockNoteId}">${t(leaveLock === 'rewarded' ? 'habitGroup.leaveLock.rewarded' : 'habitGroup.leaveLock.partnerCover')}</div>`
+                  : '')
             : '';
+        // 4주 안에 나가면 참가비를 돌려주지 않는다 — 나가기 전에 한 번 묻는다(window.leaveHabitGroup).
+        // 진행을 못 읽어 4주가 끝났는지 모를 때도 묻는다(2026-12-10 검토: 시간 초과면 묻지 않고 200P 를 잃었다).
+        const leaveForfeitPoints = joined ? getHabitGroupLeaveForfeitPoints(progressSummary, membership) : 0;
         const special = !joined && specialRunbickers && group.id === RUNBICKERS_COVER_GROUP_ID;
         return `
             <div class="social-challenge-item habit-group-directory-row ${joined ? 'is-active' : ''} ${special ? 'is-special-invite' : ''}">
@@ -34116,10 +34213,10 @@ async function renderHabitGroupDirectoryList(user = auth.currentUser, { forceRel
                     ${joined && group.id === RUNBICKERS_COVER_GROUP_ID && !window.isPartnerCoverMember?.()
                         ? `<button type="button" class="social-challenge-cta" onclick="enterPartnerCover('${RUNBICKERS_COVER_ID}')">${t('habitGroup.runbickers.enterApp')}</button>`
                         : ''}
-                    ${joined && isHabitGroupWindowOpen(progressSummary)
-                        ? `<button type="button" class="social-challenge-inline-btn cancel" disabled title="${escapeHtml(t('habitGroup.leaveLockedTitle'))}">${t('habitGroup.leaveLocked', { date: formatHabitGroupShortDate(progressSummary.windowEndDate) })}</button>`
+                    ${leaveLock
+                        ? `<button type="button" class="social-challenge-inline-btn cancel" disabled aria-describedby="${leaveLockNoteId}">${t('habitGroup.leaveLocked', { date: formatHabitGroupShortDate(progressSummary.windowEndDate) })}</button>`
                         : joined
-                        ? `<button type="button" class="social-challenge-inline-btn cancel" onclick="leaveHabitGroup('${group.id}')">${t('habitGroup.leaveBtn')}</button>`
+                        ? `<button type="button" class="social-challenge-inline-btn cancel" onclick="leaveHabitGroup('${group.id}', ${leaveForfeitPoints})">${t('habitGroup.leaveBtn')}</button>`
                         : canJoinMore && special
                         ? `<button type="button" class="social-challenge-cta is-special-invite" onclick="joinHabitGroup('${group.id}', { specialInvite: true })">${formatHabitGroupSpecialJoinCta()}</button>`
                         : canJoinMore
@@ -34267,10 +34364,13 @@ window.finishHabitGroup = async function(groupId) {
     }
 };
 
-window.leaveHabitGroup = async function(groupId) {
+window.leaveHabitGroup = async function(groupId, forfeitFeePoints = 0) {
     const user = auth.currentUser;
     const group = getHabitGroupById(groupId);
     if (!user || !group) return;
+    // 2026-12-09 대표: 4주 중에 나가면 참가비를 돌려주지 않는다 — 한 번 묻는다. 4주 안에 다시 들어오면 이어서 센다(서버).
+    const forfeit = Number(forfeitFeePoints) || 0;
+    if (forfeit > 0 && !window.confirm(t('habitGroup.leave.confirm', { n: forfeit.toLocaleString('ko-KR') }))) return;
     try {
         const fn = httpsCallable(functions, 'leaveHabitGroup');
         await fn({ groupId: group.id });
@@ -34448,6 +34548,9 @@ window.getPartnerCoverReleaseLockDate = async function() {
     if (!progress) return '';
     const summary = summarizeHabitGroupProgress(withHabitGroupId(group, progress), getKstDateString());
     if (progress.finishedAt || isHabitGroupRoundOver(summary)) return '';
+    // 보상 전에 모임을 나갔으면(2026-12-09 대표) 이벤트도 끝났다 — 서버 decidePartnerCover 의 leftGroup 과 같다.
+    const memberships = await loadMyHabitGroupMemberships(user, { forceReload: true });
+    if (!memberships.some(item => item.groupId === RUNBICKERS_COVER_GROUP_ID)) return '';
     return summary.windowEndDate || '';
 };
 

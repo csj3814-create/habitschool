@@ -353,10 +353,13 @@ describe('러닝 마일리지 (2026-11-21 대표)', async () => {
         expect(s.days[6].isFuture).toBe(true);
     });
 
-    it('런비커스 앱이거나 달리기 모임 회원이면 이번 주 운동 대신 러닝 마일리지', () => {
+    // 2026-12-09 대표: 모든 회원이 한 상자의 두 쪽으로 본다. 런비커스 앱·달리기 모임 회원은 러닝 마일리지 쪽에서 시작한다
+    // (tests/weekly-activity-pages.test.js 가 실제로 그려 본다).
+    it('런비커스 앱이거나 달리기 모임 회원이면 러닝 마일리지 쪽에서 시작', () => {
         expect(appCore).toContain("if (globalThis.isPartnerCoverMember?.()) return true;");
         expect(appCore).toContain("item?.groupId === RUNBICKERS_COVER_GROUP_ID && item?.active !== false");
-        expect(appCore).toContain('renderRunningMileageCard(summarizeWeeklyRunning(logs, { todayStr, weekStrs }))');
+        expect(appCore).toContain('renderRunningMileageCard(summarizeWeeklyRunning(logs, { todayStr, weekStrs }), { runner: running })');
+        expect(appCore).toContain("weeklyActivityChosenPage(user.uid) || (running ? 'running' : 'activity')");
     });
 
     // 2026-12-09: v635 부터 워치 달리기도 더하는데 안내는 「AI가 읽은 캡처만」 이라고 했다(Play 선언 거리·운동 칸과도 어긋남).
@@ -401,7 +404,7 @@ describe('런비커스 안내 탭 (2026-11-22 대표)', () => {
         const lock = appCore.slice(appCore.indexOf('window.getPartnerCoverReleaseLockDate = '), appCore.indexOf('async function renderPartnerCoverIntroProgress'));
         expect(lock).toContain("if (progress.finishedAt || isHabitGroupRoundOver(summary)) return '';");
         const callable = runtime.slice(runtime.indexOf('exports.decidePartnerCover = onCall('), runtime.indexOf('exports.onHabitGroupCheckinWritten'));
-        expect(callable).toContain('const eventFinished = !progress || isHabitGroupRoundOver(progress, todayStr);');
+        expect(callable).toContain('const eventFinished = !progress || leftGroup || isHabitGroupRoundOver(progress, todayStr);');
         expect(callable).toContain('if (decision === "locked") {');
     });
 });
@@ -594,24 +597,163 @@ describe('소모임 참여가 안 된 이유 (2026-11-22 대표)', () => {
     });
 });
 
-describe('4주가 끝날 때까지 소모임을 나갈 수 없다 (2026-11-22 대표)', async () => {
-    const { isHabitGroupWindowOpen, formatHabitGroupShortDate } = await import('../js/habit-groups.js');
-    it('화면: 4주 진행 중이면 나가기·마무리 대신 날짜', () => {
+// 2026-12-09 대표(tasks/2026-12-09_오류제보_대표결정_3건.md 3번): "참가비 포기하고 탈퇴하는 기능 필요해."
+// 보상 전이면 어느 모임이든 참가비를 돌려받지 않고 나간다. 4주가 끝날 때까지 잠그는 경우는 둘 —
+// 보상을 받은 4주, 런비커스 특별 초대(참가비 면제) 첫 4주. (2026-11-22 에는 4주 동안 누구도 못 나갔다.)
+describe('보상 전이면 소모임을 나갈 수 있다 (2026-12-09 대표)', async () => {
+    const { isHabitGroupWindowOpen, getHabitGroupLeaveLock, getHabitGroupLeaveForfeitPoints, summarizeHabitGroupProgress, formatHabitGroupShortDate, RUNBICKERS_GROUP_ID, MAX_HABIT_GROUP_MEMBERSHIPS } = await import('../js/habit-groups.js');
+    // 서버 판정 함수를 runtime.js 에서 그대로 꺼내 firebase 없이 돌린다.
+    const pick = (name) => {
+        const start = runtime.indexOf(`\nfunction ${name}(`);
+        return runtime.slice(start, runtime.indexOf('\n}\n', start) + 3);
+    };
+    const serverLeaveLock = new Function('isPartnerCoverWaivedRound', 'getCurrentKstDateString',
+        `${pick('isHabitGroupWindowOpen')}${pick('getHabitGroupLeaveLock')}return getHabitGroupLeaveLock;`
+    )(server.isPartnerCoverWaivedRound, () => '2026-12-10');
+
+    const TODAY = '2026-12-10';
+    const WALKING = 'exercise-walking-10000';
+    // 서버는 진행 문서, 화면은 summarizeHabitGroupProgress 로 줄인 값을 본다.
+    const openProgress = { windowEndDate: '2026-12-18', rewardStatus: 'in_progress' };
+    const openSummary = { windowEndDate: '2026-12-18', windowExpired: false, rewardStatus: 'in_progress' };
+    const paidRunbickers = { groupId: RUNBICKERS_GROUP_ID, entryFeeStatus: 'paid' };
+    const invitedRunbickers = { groupId: RUNBICKERS_GROUP_ID, entryFeeStatus: 'partner_cover_waived' };
+
+    it('보상 전인 회원은 4주 중에도 나갈 수 있다', () => {
+        expect(serverLeaveLock(openProgress, { entryFeeStatus: 'paid' }, WALKING, TODAY)).toBe('');
+        expect(getHabitGroupLeaveLock(openSummary, { groupId: WALKING, entryFeeStatus: 'paid' })).toBe('');
+        // 14번을 냈지만 아직 승인 전이면 보상 전이다.
+        expect(serverLeaveLock({ ...openProgress, rewardStatus: 'pending_review' }, {}, WALKING, TODAY)).toBe('');
+        expect(getHabitGroupLeaveLock({ ...openSummary, rewardStatus: 'pending_review' }, { groupId: WALKING })).toBe('');
+    });
+
+    it('보상을 받은 4주는 끝날 때까지 잠근다', () => {
+        const paid = { ...openProgress, rewardStatus: 'paid' };
+        expect(serverLeaveLock(paid, { entryFeeStatus: 'paid' }, WALKING, TODAY)).toBe('rewarded');
+        expect(serverLeaveLock(paid, invitedRunbickers, RUNBICKERS_GROUP_ID, TODAY)).toBe('rewarded');
+        expect(getHabitGroupLeaveLock({ ...openSummary, rewardStatus: 'paid' }, { groupId: WALKING })).toBe('rewarded');
+    });
+
+    it('런비커스 특별 초대(참가비 면제) 회원은 첫 4주가 끝날 때까지 잠근다', () => {
+        expect(server.isPartnerCoverWaivedRound(invitedRunbickers, RUNBICKERS_GROUP_ID)).toBe(true);
+        expect(serverLeaveLock(openProgress, invitedRunbickers, RUNBICKERS_GROUP_ID, TODAY)).toBe('partner_cover');
+        expect(getHabitGroupLeaveLock(openSummary, invitedRunbickers)).toBe('partnerCover');
+    });
+
+    it('참가비를 내고 들어온 런비커스 회원은 보상 전이면 나갈 수 있다', () => {
+        expect(server.isPartnerCoverWaivedRound(paidRunbickers, RUNBICKERS_GROUP_ID)).toBe(false);
+        expect(server.isPartnerCoverWaivedRound({ entryFeeStatus: 'grandfathered' }, RUNBICKERS_GROUP_ID)).toBe(false);
+        expect(server.isPartnerCoverWaivedRound(invitedRunbickers, WALKING)).toBe(false);
+        expect(server.isPartnerCoverWaivedRound(null, RUNBICKERS_GROUP_ID)).toBe(false);
+        expect(serverLeaveLock(openProgress, paidRunbickers, RUNBICKERS_GROUP_ID, TODAY)).toBe('');
+        expect(getHabitGroupLeaveLock(openSummary, paidRunbickers)).toBe('');
+    });
+
+    it('4주가 끝났거나 진행 기록이 없으면 누구든 나갈 수 있다', () => {
+        expect(serverLeaveLock({ ...openProgress, windowEndDate: '2026-12-09', rewardStatus: 'paid' }, invitedRunbickers, RUNBICKERS_GROUP_ID, TODAY)).toBe('');
+        expect(serverLeaveLock({ ...openProgress, finishedAt: 1 }, invitedRunbickers, RUNBICKERS_GROUP_ID, TODAY)).toBe('');
+        expect(serverLeaveLock(null, invitedRunbickers, RUNBICKERS_GROUP_ID, TODAY)).toBe('');
+        expect(getHabitGroupLeaveLock({ ...openSummary, windowExpired: true, rewardStatus: 'paid' }, invitedRunbickers)).toBe('');
+        expect(getHabitGroupLeaveLock({}, invitedRunbickers)).toBe('');
+        // 마지막 날까지는 4주 안이다.
+        expect(serverLeaveLock({ ...openProgress, windowEndDate: TODAY }, invitedRunbickers, RUNBICKERS_GROUP_ID, TODAY)).toBe('partner_cover');
+    });
+
+    // 2026-12-10 검토: 진행을 못 읽으면(시간 초과, 캐시 없음) windowEndDate 가 비어 묻지 않고 나갔다 — 4주 중인 회원이
+    // 200P 를 모르고 잃는다. 4주가 끝난 것을 알 때만 묻지 않는다.
+    it('나가기 전에 참가비를 묻는다 — 진행을 못 읽었을 때도', () => {
+        // 4주 중
+        expect(getHabitGroupLeaveForfeitPoints({ ...openSummary, entryFeePoints: 200 }, { groupId: WALKING, entryFeeStatus: 'paid' })).toBe(200);
+        // 진행을 못 읽었다: 화면은 모임 이름만으로 요약한다(withHabitGroupId(group, undefined)) — 날짜가 없어도 규칙의 참가비로 묻는다.
+        const unknown = summarizeHabitGroupProgress({ groupId: WALKING }, TODAY);
+        expect(unknown.windowEndDate).toBe('');
+        expect(getHabitGroupLeaveLock(unknown, { groupId: WALKING, entryFeeStatus: 'paid' })).toBe('');
+        expect(getHabitGroupLeaveForfeitPoints(unknown, { groupId: WALKING, entryFeeStatus: 'paid' })).toBe(200);
+        expect(getHabitGroupLeaveForfeitPoints(unknown, undefined)).toBe(200);
+        const unknownRunbickers = summarizeHabitGroupProgress({ groupId: RUNBICKERS_GROUP_ID }, TODAY);
+        expect(getHabitGroupLeaveForfeitPoints(unknownRunbickers, paidRunbickers)).toBe(unknownRunbickers.entryFeePoints);
+        expect(unknownRunbickers.entryFeePoints).toBeGreaterThan(0);
+        // 4주가 끝났으면 잃을 참가비가 없다 — 묻지 않는다.
+        const ended = summarizeHabitGroupProgress({ groupId: WALKING, windowEndDate: '2026-12-09', entryFeePoints: 200 }, TODAY);
+        expect(ended.windowExpired).toBe(true);
+        expect(getHabitGroupLeaveForfeitPoints(ended, { groupId: WALKING, entryFeeStatus: 'paid' })).toBe(0);
+        // 특별 초대로 면제된 바퀴는 낸 참가비가 없다(그 4주는 서버가 막는다).
+        expect(getHabitGroupLeaveForfeitPoints(unknownRunbickers, invitedRunbickers)).toBe(0);
+    });
+
+    it('마무리는 그대로 4주가 끝나야 된다', () => {
         expect(isHabitGroupWindowOpen({ windowEndDate: '2026-12-18', windowExpired: false })).toBe(true);
         expect(isHabitGroupWindowOpen({ windowEndDate: '2026-12-18', windowExpired: true })).toBe(false);
         expect(isHabitGroupWindowOpen({})).toBe(false);
-        expect(formatHabitGroupShortDate('2026-12-08')).toBe('12.8');
-        expect(appCore).toContain("t('habitGroup.leaveLocked', { date: formatHabitGroupShortDate(progressSummary.windowEndDate) })");
         expect(appCore).toContain("t('habitGroup.finishAfter', { date: formatHabitGroupShortDate(progressSummary.windowEndDate) })");
-    });
-    it('서버: 4주 진행 중이면 나가기·마무리를 거절하고, 영어 문장이 있다', () => {
-        const leave = runtime.slice(runtime.indexOf('exports.leaveHabitGroup = onCall('), runtime.indexOf('exports.reviewHabitGroupCheckin'));
-        expect(leave).toContain('isHabitGroupWindowOpen(progress, await readMemberToday(uid))');
         const finish = runtime.slice(runtime.indexOf('exports.finishHabitGroup = onCall('), runtime.indexOf('exports.leaveHabitGroup'));
         expect(finish).toContain('if (isHabitGroupWindowOpen(progress, todayStr)) {');
-        const msgs = read('functions/error-messages.js');
-        expect(msgs).toContain("You can't leave the group until the 4 weeks end on");
-        expect(msgs).toContain('You can wrap up and start your next group after the 4 weeks end on');
+        expect(read('functions/error-messages.js')).toContain('You can wrap up and start your next group after the 4 weeks end on');
+    });
+
+    it('화면: 잠기면 날짜 단추 옆에 까닭을 글로 보이고(title 아님), 열리면 참가비를 돌려주지 않는다고 한 번 묻는다', () => {
+        expect(formatHabitGroupShortDate('2026-12-08')).toBe('12.8');
+        const list = appCore.slice(appCore.indexOf('async function renderHabitGroupDirectoryList'), appCore.indexOf('window.setHabitGroupDirectoryFilter'));
+        expect(list).toContain('const membership = joined ? memberships.find(item => item.groupId === group.id) : null;');
+        expect(list).toContain("const leaveLock = joined ? getHabitGroupLeaveLock(progressSummary, membership) : '';");
+        expect(list).toContain(`class="habit-group-leave-lock-note" id="\${leaveLockNoteId}"`);
+        expect(list).toContain("t(leaveLock === 'rewarded' ? 'habitGroup.leaveLock.rewarded' : 'habitGroup.leaveLock.partnerCover')");
+        expect(list).toContain(`disabled aria-describedby="\${leaveLockNoteId}">\${t('habitGroup.leaveLocked', { date: formatHabitGroupShortDate(progressSummary.windowEndDate) })}`);
+        expect(list).not.toContain('leaveLockedTitle');
+        // 4주 중에(또는 끝났는지 모르면) 나가면 그 바퀴의 참가비를 넘겨 묻게 하고, 4주가 끝났으면 묻지 않는다.
+        expect(list).toContain('const leaveForfeitPoints = joined ? getHabitGroupLeaveForfeitPoints(progressSummary, membership) : 0;');
+        expect(list).not.toContain('isHabitGroupWindowOpen(progressSummary) ? (Number(progressSummary.entryFeePoints)');
+        expect(list).toContain(`onclick="leaveHabitGroup('\${group.id}', \${leaveForfeitPoints})"`);
+        const leave = appCore.slice(appCore.indexOf('window.leaveHabitGroup = async function'), appCore.indexOf('window.openHabitGroupReviewImage'));
+        expect(leave).toContain("if (forfeit > 0 && !window.confirm(t('habitGroup.leave.confirm', { n: forfeit.toLocaleString('ko-KR') }))) return;");
+        expect(leave.indexOf('window.confirm(')).toBeLessThan(leave.indexOf("httpsCallable(functions, 'leaveHabitGroup')"));
+        // 모임 문서의 면제 표시를 화면도 읽는다.
+        expect(appCore).toContain("entryFeeStatus: String(data.entryFeeStatus || '').trim(),");
+        const ko = read('js/i18n-ko.js');
+        const en = read('js/i18n-en.js');
+        expect(ko).toContain("'habitGroup.leave.confirm': '참가비 {n}P는 돌려드리지 않아요. 나갈까요?',");
+        expect(ko).toContain("'habitGroup.leaveLock.rewarded': '보상을 받은 4주는 끝날 때까지 나갈 수 없어요',");
+        expect(ko).toContain("'habitGroup.leaveLock.partnerCover': '런비커스 첫 4주는 끝날 때까지 나갈 수 없어요',");
+        expect(en).toContain("'habitGroup.leave.confirm': 'Your {n}P entry fee won\\'t be refunded. Leave the group?',");
+        expect(en).toContain("'habitGroup.leaveLock.partnerCover':");
+        expect(read('styles-features.css')).toContain('.habit-group-leave-lock-note {');
+    });
+
+    it('서버: 한 트랜잭션에서 판정해 두 경우만 거절하고, 영어 문장이 있다', () => {
+        const leave = runtime.slice(runtime.indexOf('exports.leaveHabitGroup = onCall('), runtime.indexOf('exports.reviewHabitGroupCheckin'));
+        expect(leave).toContain('return db.runTransaction(async (tx) => {');
+        expect(leave).toContain('const lock = getHabitGroupLeaveLock(progress, memberSnap.data() || {}, group.id, todayStr);');
+        expect(leave).toContain('보상을 받은 4주가 ${progress.windowEndDate}에 끝날 때까지는 모임을 나갈 수 없어요.');
+        expect(leave).toContain('런비커스 첫 4주가 ${progress.windowEndDate}에 끝날 때까지는 모임을 나갈 수 없어요.');
+        // 2026-11-22 의 "4주 동안 아무도 못 나간다" 는 없앴다.
+        expect(leave).not.toContain('isHabitGroupWindowOpen(progress, await readMemberToday(uid))');
+        expect(leave).not.toMatch(/`4주가 \$\{progress\.windowEndDate\}에 끝날 때까지는/);
+        const messages = createRequire(import.meta.url)('../functions/error-messages.js');
+        expect(messages.englishForErrorMessage('보상을 받은 4주가 2026-12-18에 끝날 때까지는 모임을 나갈 수 없어요.'))
+            .toBe("You were rewarded for these 4 weeks, so you can't leave the group until they end on 2026-12-18.");
+        expect(messages.englishForErrorMessage('런비커스 첫 4주가 2026-12-18에 끝날 때까지는 모임을 나갈 수 없어요.'))
+            .toBe("You can't leave the Runbickers group until your first 4 weeks end on 2026-12-18.");
+    });
+
+    it('보상 전에 모임을 나간 런비커스 앱 회원은 기본 앱으로 바꿀 수 있다(모임 없이 4주 동안 갇히지 않게)', () => {
+        const callable = runtime.slice(runtime.indexOf('exports.decidePartnerCover = onCall('), runtime.indexOf('exports.onHabitGroupCheckinWritten'));
+        expect(callable).toContain('tx.get(db.doc(`habit_group_members/${getHabitGroupMemberDocId(def.groupId, uid)}`)),');
+        expect(callable).toContain('const leftGroup = !groupMemberSnap?.exists || (groupMemberSnap.data() || {}).active === false;');
+        expect(callable).toContain('const eventFinished = !progress || leftGroup || isHabitGroupRoundOver(progress, todayStr);');
+        const lock = appCore.slice(appCore.indexOf('window.getPartnerCoverReleaseLockDate = '), appCore.indexOf('async function renderPartnerCoverIntroProgress'));
+        expect(lock).toContain("if (!memberships.some(item => item.groupId === RUNBICKERS_COVER_GROUP_ID)) return '';");
+    });
+
+    it('다른 모임 단추는 실제 한도(한 번에 한 모임)를 말한다', () => {
+        expect(MAX_HABIT_GROUP_MEMBERSHIPS).toBe(1);
+        expect(runtime).toContain('const MAX_HABIT_GROUP_MEMBERSHIPS = 1;');
+        const ko = read('js/i18n-ko.js');
+        const en = read('js/i18n-en.js');
+        expect(ko).toContain("'habitGroup.cta.max': '한 번에 한 모임',");
+        expect(ko).toContain("'habitGroup.others.expand': '다른 소모임 보기 · 한 번에 한 모임',");
+        expect(en).toContain("'habitGroup.cta.max': 'One group at a time',");
+        expect(en).toContain("'habitGroup.others.expand': 'See other groups · one at a time',");
+        expect(`${ko}\n${en}`).not.toMatch(/최대 2모임|Max 2 groups|max 2'/);
     });
 });
 

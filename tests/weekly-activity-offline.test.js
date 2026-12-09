@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readAppSource } from './source-helpers.js';
 import { summarizeWeeklyActivity, WEEKLY_ACTIVITY_TARGET_MINUTES } from '../js/le8-score.js';
+import { summarizeWeeklyRunning } from '../js/habit-groups.js';
 
 // 2026-09-17 제보: "이번주 운동기록이 사라짐. 새로고침 하면 다시 나타남."
 //
@@ -51,13 +52,13 @@ function createHarness({ english = false } = {}) {
 
     const run = Function(
         'document', 'auth', 'getDocs', 'query', 'collection', 'where', 'db',
-        'summarizeWeeklyActivity', 'WEEKLY_ACTIVITY_TARGET_MINUTES', 'escapeHtml',
+        'summarizeWeeklyActivity', 'summarizeWeeklyRunning', 'WEEKLY_ACTIVITY_TARGET_MINUTES', 'escapeHtml',
         'getDatesInfo', 'onRefreshFailure', 'setTimeout', 'isEnglishLocale',
         `${body}
         return refreshWeeklyActivityCard;`
     )(
         document, auth, getDocs, () => ({}), () => ({}), () => ({}), {},
-        summarizeWeeklyActivity, WEEKLY_ACTIVITY_TARGET_MINUTES, (s) => String(s),
+        summarizeWeeklyActivity, summarizeWeeklyRunning, WEEKLY_ACTIVITY_TARGET_MINUTES, (s) => String(s),
         () => ({ todayStr: TODAY, weekStrs: WEEK }), () => () => {}, (fn) => { fn(); return 1; }, () => english
     );
 
@@ -138,7 +139,10 @@ describe('the loader reports where the answer came from', () => {
         const { run, container, state } = createHarness({ english: true });
         state.snapshot = { fromCache: false, docs: [withSteps(TODAY, 8000)] };
         await run();
-        expect(container.innerHTML).toContain('This week’s activity');
+        // 2026-12-09: 상자 위 두 제목(「이번 주 운동 | 러닝 마일리지」). 360px 에 들도록 영어는 짧게.
+        // 2026-12-10 검토: 'This week' 는 러닝 마일리지 쪽 머리의 'This week' 와 겹쳐 'Active minutes'.
+        expect(container.innerHTML).toContain('>Active minutes</button>');
+        expect(container.innerHTML).toContain('>Running mileage</button>');
         expect(container.innerHTML).not.toMatch(/[가-힣]/);
     });
 });

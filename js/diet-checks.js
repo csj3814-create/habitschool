@@ -123,7 +123,8 @@ export function summarizeDietChecks(logs = [], startDateStr = '', weeks = 4) {
 /**
  * 가장 많이 나아진 체크 하나. 기록한 날이 있는 첫 주와 마지막 주를 비교한다.
  * 2일 이상 늘지 않았으면 null — 하루 차이를 "늘었다" 고 하지 않는다.
- * 나트륨은 「통과」가 늘면 짠 날이 준 것이다.
+ * 나트륨도 다른 체크와 같다: 통과(높음이 아닌 끼니 — 낮음·보통)한 날이 늘어난 것을 본다.
+ * 2026-12-09 대표: 결과지 줄 이름 「나트륨 적당」, 짠 날을 거꾸로 세던 전용 문장은 없앴다.
  */
 export function bestDietCheckImprovement(summary) {
     if (!summary) return null;

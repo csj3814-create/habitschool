@@ -308,7 +308,9 @@ const PATTERNS = [
     [/^운동 소모임은 최대 ([\d,]+)개까지 동시에 참여할 수 있습니다\.$/, (m) => `You can be in up to ${m[1]} exercise group at a time.`],
     [/^소모임 참여에는 ([\d,]+)P가 필요합니다\. 현재 ([\d,]+)P예요\.$/, (m) => `Joining a group takes ${m[1]}P. You have ${m[2]}P.`],
     [/^4주가 (.+?)에 끝나면 마무리하고 다음 소모임을 시작할 수 있어요\.$/, (m) => `You can wrap up and start your next group after the 4 weeks end on ${m[1]}.`],
-    [/^4주가 (.+?)에 끝날 때까지는 모임을 나갈 수 없어요\.$/, (m) => `You can't leave the group until the 4 weeks end on ${m[1]}.`],
+    // 2026-12-09 대표: 보상 전이면 나갈 수 있다. 끝날 때까지 잠그는 두 경우만 남았다.
+    [/^보상을 받은 4주가 (.+?)에 끝날 때까지는 모임을 나갈 수 없어요\.$/, (m) => `You were rewarded for these 4 weeks, so you can't leave the group until they end on ${m[1]}.`],
+    [/^런비커스 첫 4주가 (.+?)에 끝날 때까지는 모임을 나갈 수 없어요\.$/, (m) => `You can't leave the Runbickers group until your first 4 weeks end on ${m[1]}.`],
     [/^최소 ([\d,]+)P 이상 필요합니다\.$/, (m) => `At least ${m[1]}P is required.`],
     [/^포인트가 부족합니다\. 필요: ([\d,]+)P, 보유: ([\d,]+)P$/, (m) => `Not enough points. Needed: ${m[1]}P, you have: ${m[2]}P`],
     [/^최소 ([\d,.]+) HBT 이상 예치해야 합니다\.$/, (m) => `You need to stake at least ${m[1]} HBT.`],

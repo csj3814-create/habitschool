@@ -64,6 +64,7 @@ const {
     resolvePartnerCoverDecision,
     resolvePartnerCoverEntry,
     getPartnerCover,
+    isPartnerCoverWaivedRound,
 } = require("./partner-cover");
 // 회원에게 가는 안내 메일은 전부 이 관문을 거친다(수신 거부, 종류 합산 빈도 상한).
 const { sendGuardedMemberEmail, handleUnsubscribeRequest } = require("./email-guard");
@@ -13649,8 +13650,9 @@ function isHabitGroupRoundOver(progress = {}, todayStr = getCurrentKstDateString
 }
 
 // 이 바퀴의 4주가 아직 진행 중인가(2026-11-22 대표: "4주 끝날 때까지 소모임 탈퇴 안 되게").
-// 14번을 일찍 채워 보상을 받았어도 4주가 끝날 때까지는 나가기·마무리를 받지 않는다 —
+// 14번을 일찍 채워 보상을 받았어도 4주가 끝날 때까지는 마무리를 받지 않는다 —
 // 나간 뒤 다른 모임에 들어가려다 "보상 받은 4주가 끝나야" 로 막히는 일이 생기지 않게.
+// 나가기는 2026-12-09 대표 결정으로 보상 전이면 된다 — getHabitGroupLeaveLock 이 이 4주 안에서 두 경우만 잠근다.
 function isHabitGroupWindowOpen(progress = {}, todayStr = getCurrentKstDateString()) {
     if (!progress || typeof progress !== "object" || progress.finishedAt) return false;
     const windowEndDate = String(progress.windowEndDate || "").trim();
@@ -13665,6 +13667,19 @@ function findPaidHabitGroupWindowEnd(progressList = [], todayStr = getCurrentKst
         .filter((windowEndDate) => isKstDateString(windowEndDate) && windowEndDate >= todayStr)
         .sort()
         .pop() || "";
+}
+
+// 모임을 나갈 수 없는 까닭. "" 이면 나갈 수 있다.
+// 2026-12-09 대표: 보상 전이면 어느 모임이든 참가비를 포기하고 나간다(참가비는 돌려주지 않는다 — 화면이 먼저 묻는다).
+// 4주가 끝날 때까지 그대로 잠그는 경우 둘(tasks/2026-12-09_오류제보_대표결정_3건.md 3번):
+//  - "rewarded": 14번을 채워 보상을 받은 4주 — 나가도 다른 모임에 못 들어간다(2026-11-08 "14일 채우고 탈퇴하고 다른 소모임 가입도 문제").
+//  - "partner_cover": 런비커스 특별 초대(참가비 면제) 첫 4주 — 11-24 규칙(모임을 마쳐야 기본 앱으로)과 같은 까닭.
+// 화면 js/habit-groups.js getHabitGroupLeaveLock 이 같은 규칙으로 단추를 잠근다.
+function getHabitGroupLeaveLock(progress = null, member = null, groupId = "", todayStr = getCurrentKstDateString()) {
+    if (!progress || !isHabitGroupWindowOpen(progress, todayStr)) return "";
+    if (String(progress.rewardStatus || "") === "paid") return "rewarded";
+    if (isPartnerCoverWaivedRound(member, groupId)) return "partner_cover";
+    return "";
 }
 
 function buildInitialHabitGroupProgress({ groupId, uid, startDate = "" } = {}) {
@@ -14038,28 +14053,38 @@ exports.leaveHabitGroup = onCall(
         if (!group) throw new HttpsError("invalid-argument", "유효하지 않은 운동 소모임입니다.");
 
         const memberRef = db.doc(`habit_group_members/${getHabitGroupMemberDocId(group.id, uid)}`);
-        const memberSnap = await memberRef.get();
-        if (!memberSnap.exists) {
+        const progressRef = db.doc(`exercise_group_reward_progress/${getExerciseGroupRewardProgressDocId(group.id, uid)}`);
+        const todayStr = await readMemberToday(uid);
+
+        // 2026-12-09 대표: 보상 전이면 참가비를 포기하고 나간다. 보상을 받은 4주와 런비커스 특별 초대 첫 4주만
+        // 끝날 때까지 잠근다(getHabitGroupLeaveLock). 4주 안에 다시 들어오면 그 바퀴를 이어 세고 참가비를 다시 받지
+        // 않는다(joinHabitGroup). 보상 지급(onHabitGroupCheckinWritten)과 엇갈리지 않게 한 트랜잭션에서 읽고 쓴다.
+        return db.runTransaction(async (tx) => {
+            const [memberSnap, progressSnap] = await Promise.all([tx.get(memberRef), tx.get(progressRef)]);
+            if (!memberSnap.exists) {
+                return { success: true, groupId: group.id, active: false };
+            }
+            const progress = progressSnap.exists ? (progressSnap.data() || {}) : null;
+            const lock = getHabitGroupLeaveLock(progress, memberSnap.data() || {}, group.id, todayStr);
+            if (lock === "rewarded") {
+                throw new HttpsError("failed-precondition", `보상을 받은 4주가 ${progress.windowEndDate}에 끝날 때까지는 모임을 나갈 수 없어요.`);
+            }
+            if (lock === "partner_cover") {
+                throw new HttpsError("failed-precondition", `런비커스 첫 4주가 ${progress.windowEndDate}에 끝날 때까지는 모임을 나갈 수 없어요.`);
+            }
+
+            tx.set(memberRef, {
+                groupId: group.id,
+                groupType: "exercise",
+                groupTitle: group.title,
+                uid,
+                active: false,
+                leftAt: FieldValue.serverTimestamp(),
+                updatedAt: FieldValue.serverTimestamp(),
+            }, { merge: true });
+
             return { success: true, groupId: group.id, active: false };
-        }
-        // 4주가 끝날 때까지는 나갈 수 없다(2026-11-22 대표).
-        const progressSnap = await db.doc(`exercise_group_reward_progress/${getExerciseGroupRewardProgressDocId(group.id, uid)}`).get();
-        const progress = progressSnap.exists ? (progressSnap.data() || {}) : null;
-        if (progress && isHabitGroupWindowOpen(progress, await readMemberToday(uid))) {
-            throw new HttpsError("failed-precondition", `4주가 ${progress.windowEndDate}에 끝날 때까지는 모임을 나갈 수 없어요.`);
-        }
-
-        await memberRef.set({
-            groupId: group.id,
-            groupType: "exercise",
-            groupTitle: group.title,
-            uid,
-            active: false,
-            leftAt: FieldValue.serverTimestamp(),
-            updatedAt: FieldValue.serverTimestamp(),
-        }, { merge: true });
-
-        return { success: true, groupId: group.id, active: false };
+        });
     }
 );
 
@@ -14199,13 +14224,19 @@ exports.decidePartnerCover = onCall(
             }
             // 기본 해빛스쿨로는 이벤트(4주 모임)를 마친 뒤에 바꾼다(2026-11-24 대표). 달리기 모임은 그대로 이어진다.
             const def = getPartnerCover(cover?.id);
-            const progressSnap = def
-                ? await tx.get(db.doc(`exercise_group_reward_progress/${getExerciseGroupRewardProgressDocId(def.groupId, uid)}`))
-                : null;
+            const [progressSnap, groupMemberSnap] = def
+                ? await Promise.all([
+                    tx.get(db.doc(`exercise_group_reward_progress/${getExerciseGroupRewardProgressDocId(def.groupId, uid)}`)),
+                    tx.get(db.doc(`habit_group_members/${getHabitGroupMemberDocId(def.groupId, uid)}`)),
+                ])
+                : [null, null];
             const progress = progressSnap?.exists ? (progressSnap.data() || {}) : null;
             const todayStr = await readMemberToday(uid);
             // 모임 진행이 없으면(모임에 들어가지 않았으면) 마칠 이벤트도 없다.
-            const eventFinished = !progress || isHabitGroupRoundOver(progress, todayStr);
+            // 보상 전에 모임을 나갔어도 끝났다(2026-12-09 대표: 참가비를 내고 들어온 회원은 보상 전이면 나갈 수 있다) —
+            // 모임 없이 런비커스 앱에 4주 끝까지 갇히지 않게. 특별 초대 첫 4주는 나갈 수 없으니 여기 들지 않는다.
+            const leftGroup = !groupMemberSnap?.exists || (groupMemberSnap.data() || {}).active === false;
+            const eventFinished = !progress || leftGroup || isHabitGroupRoundOver(progress, todayStr);
             const decision = resolvePartnerCoverDecision(cover, request.data?.choice, { eventFinished });
             if (decision === "invalid") throw new HttpsError("invalid-argument", "바꿀 전용 앱이 없어요.");
             if (decision === "locked") {

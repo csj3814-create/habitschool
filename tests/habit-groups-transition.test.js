@@ -64,7 +64,9 @@ describe('habit group transition', () => {
         expect(appSource).toContain("buildCommunityExpandableRows('habit-groups-recommended-full', rows, HABIT_GROUP_DASHBOARD_VISIBLE_LIMIT)");
         expect(appSource).toContain("buildCommunityExpandableRows('habit-group-recommendations', recommendedRows, HABIT_GROUP_DASHBOARD_VISIBLE_LIMIT)");
         expect(appSource).toContain("buildCommunityExpandableRows('habit-groups-joined', joinedRows, HABIT_GROUP_DASHBOARD_VISIBLE_LIMIT)");
-        expect(appSource).toContain('최대 2모임');
+        // 2026-12-09: 한도는 한 모임이다(MAX_HABIT_GROUP_MEMBERSHIPS = 1). 「최대 2모임」은 틀린 안내였다.
+        expect(appSource).toContain('한 번에 한 모임');
+        expect(appSource).not.toContain('최대 2모임');
         expect(appSource).not.toContain('2개 참여 중');
         expect(appSource).toContain('applyPointBalanceSnapshot(result.coins, user.uid)');
         // 화면 문구는 사전으로 옮겼다(해외 3단계 E4-2).

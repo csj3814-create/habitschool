@@ -85,7 +85,8 @@ describe('the card celebrates before it asks for more', () => {
         expect(renderer).toContain('const stretchBar = met');
         expect(renderer).toContain('weekly-activity-bar-fill is-stretch');
         // 순서: 첫 막대 → 두 번째 막대 → 요일 점
-        const html = renderer.split('container.innerHTML')[1];
+        // 2026-12-09: 이 함수는 「이번 주 운동」 쪽의 HTML 을 돌려준다(상자는 drawWeeklyActivityBox 가 그린다).
+        const html = renderer.split('return `').pop();
         expect(html.indexOf('weekly-activity-bar-bg'))
             .toBeLessThan(html.indexOf('${stretchBar}'));
         expect(html.indexOf('${stretchBar}'))
