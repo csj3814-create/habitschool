@@ -410,6 +410,103 @@
         .signup-more { margin-top: 8px; border-top: 1px solid #eee; padding-top: 12px; }
         .signup-more summary { cursor: pointer; font-size: 13px; color: #666; font-weight: 600; }
         .signup-more .signup-two { margin-top: 14px; }
+
+        /* ── 휴대폰 (2026-12-09 대표: "관제탑을 모바일에서도 사용하기 편하게") ──────────────
+           넓은 화면은 그대로 두고 폭 600px 이하에서만 다르게 그린다. 계획: tasks/2026-12-09_관제탑_모바일_계획.md
+           - 머리 단추가 세로로 한 글자씩 접혔다 → 제목 아래 한 줄.
+           - 탭 8개가 네 줄을 차지했다 → 한 줄로 옆으로 밀고, 화면 위에 붙어 따라온다.
+           - 회원 리스트·신고 목록은 카드(.m-stack), 나머지 표는 상자 안에서 밀되 첫 칸을 고정한다. */
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .header { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 14px; margin-bottom: 10px; }
+            .header h1 { font-size: 18px; }
+            .hdr-btns { flex-wrap: wrap; gap: 6px; }
+            #admin-info { flex: 1 1 100%; }
+            .btn-hdr { flex: 1 1 auto; padding: 8px 10px; font-size: 12px; white-space: nowrap; }
+
+            .tab-nav { position: sticky; top: 0; z-index: 50; flex-wrap: nowrap; overflow-x: auto; gap: 6px;
+                margin: 0 -10px 12px; padding: 8px 10px; border-radius: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+                scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+            .tab-nav::-webkit-scrollbar { display: none; }
+            .tab-btn { flex: 0 0 auto; padding: 8px 12px; }
+
+            .box { padding: 14px; margin-bottom: 12px; }
+            .box h3 { font-size: 14px; margin-bottom: 10px; }
+            .two-col { gap: 12px; margin-bottom: 12px; }
+
+            .cards { gap: 8px; margin-bottom: 12px; }
+            .cards.cards-5 { grid-template-columns: repeat(3, 1fr); }
+            .card { padding: 10px 6px; border-bottom-width: 3px; }
+            .card .lbl { font-size: 11px; }
+            .card .val { font-size: 18px; margin-top: 2px; word-break: break-all; }
+            .card .sub { font-size: 11px; margin-top: 4px; }
+            .chart-wrap { height: 170px; }
+
+            /* 손가락으로 누를 수 있는 크기 */
+            .btn, .btn-sm, .btn-view, .chip, .tab-btn { min-height: 34px; }
+            .filter-bar .search-inp, .asset-table-toolbar .search-inp { flex: 1 1 100%; min-width: 0; }
+            .row-inp > input { flex: 1 1 100%; min-width: 0; }
+            .row-inp > .btn { flex: 1 1 auto; }
+            .toast-host { top: 10px; left: 10px; right: 10px; max-width: none; }
+
+            th, td { padding: 7px 6px; }
+            /* 옆으로 밀어도 누구(언제) 줄인지 보이게 첫 칸을 고정한다. */
+            table:not(.m-stack) th:first-child, table:not(.m-stack) td:first-child {
+                position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: 1px 0 0 #eee; }
+            table:not(.m-stack) th:first-child { background: #F3E5F5; }
+
+            /* 표 → 카드. 칸 이름(data-label)은 labelStackedTable 이 머리글에서 옮겨 단다. */
+            .m-stack thead { display: none; }
+            .m-stack, .m-stack tbody, .m-stack tr { display: block; width: 100%; }
+            .m-stack tr { border: 1px solid #eee; border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; background: #fff; }
+            .m-stack tr.alert-row { border-color: #EF9A9A; background: #FFEBEE; }
+            /* 칸 안의 글자·단추는 그대로 한 줄로 흐르고(오른쪽 정렬), 이름표만 왼쪽에 띄운다. */
+            .m-stack td { display: block; padding: 5px 0; border-bottom: 1px dashed #f0f0f0; text-align: right; white-space: normal; }
+            .m-stack td:last-child { border-bottom: 0; }
+            .m-stack td::before { content: attr(data-label); float: left; margin-right: 12px; color: #888; font-size: 12px; font-weight: 600; }
+            .m-stack td[colspan] { display: block; text-align: center; border-bottom: 0; }
+            .m-stack td[colspan]::before { content: none; }
+            .m-stack tr:hover td { background: transparent; }
+
+            /* 회원 카드: 이름 한 줄 + 오른쪽 위 「상세」, 아래는 두 칸으로 수치 */
+            #member-table tbody tr { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+            #member-tbody td { white-space: normal; font-size: 12px; }
+            #member-tbody td.member-name-cell { order: -1; grid-column: 1 / -1; max-width: none; padding-right: 84px;
+                font-size: 14px; white-space: nowrap; text-align: left; }
+            #member-tbody td.member-name-cell::before { content: none; }
+            #member-tbody .member-email-address { max-width: none; white-space: nowrap; }
+            #member-tbody td.member-detail-cell { position: absolute; top: 8px; right: 12px; padding: 0; border: 0; }
+            #member-tbody td.member-detail-cell::before { content: none; }
+            #member-tbody td.member-email-cell { grid-column: 1 / -1; }
+            #member-tbody td[colspan] { grid-column: 1 / -1; }
+
+            /* 주간 처방·해빛 코칭: 한 건이 카드 한 장 */
+            .rxq-row { grid-template-columns: 40px minmax(0, 1fr); gap: 8px 10px; }
+            .rxq-body, .rxq-actions { grid-column: 1 / -1; }
+            .rxq-evidence { white-space: normal; }
+            .rxq-actions { flex-wrap: wrap; }
+            .rxq-actions .btn { flex: 1 1 auto; }
+            .coach-q-weeks { display: block; max-width: 100%; overflow-x: auto; white-space: nowrap; }
+            .appusage-row { grid-template-columns: minmax(0, 1fr) auto; }
+            #bug-report-list button { min-height: 34px; }
+
+            /* 회원 창: 꽉 찬 화면, 스크롤 한 겹. 프로필 → 다이렉트 처방 → 나머지 → 30일 기록. */
+            .modal-overlay { padding: 0; }
+            .modal-content { max-width: none; height: 100%; border-radius: 0; animation: none; }
+            .modal-hdr { padding: 12px 14px; gap: 8px; }
+            .modal-hdr h2 { font-size: 17px; }
+            #modal-gallery-link { font-size: 12px; padding: 6px 10px; background: #fff; color: var(--primary); }            .close-btn { min-width: 40px; min-height: 40px; }
+            .modal-body { padding: 12px; gap: 12px; }
+            /* 두 열에 각자 붙은 스크롤(인라인 overflow)을 걷어 창 전체가 한 번에 스크롤되게 한다.
+               그대로 두면 왼쪽 열이 344px 상자 안에서 따로 굴렀다(내용 1,542px). */
+            .modal-col-left, .modal-col-right { overflow: visible !important; }
+            .modal-col-right .history-wrap { height: auto; overflow: visible; }
+            .modal-col-left { display: flex; flex-direction: column; gap: 12px; padding-right: 0 !important; }
+            /* 각 상자에 붙은 인라인 여백 대신 gap 으로 간격을 맞춘다. */
+            .modal-col-left > .sec-box { margin: 0 !important; order: 3; }
+            .modal-col-left > .modal-profile-box { order: 1; }
+            .modal-col-left > .modal-rx-box { order: 2; }
+        }
     </style>
 </head>
 <body>
@@ -610,7 +707,7 @@
                 <button class="btn" style="font-size:12px;padding:6px 12px;" onclick="sendDormantWinbackLetters()"
                     title="45일 넘게 쉬었고 10일 이상 기록했던 분께, 그분 기록으로 시작하는 편지를 한 번만 보냅니다.">💌 오래 쉰 단골 편지</button>
             </div>
-            <table id="member-table">
+            <table id="member-table" class="m-stack">
                 <thead><tr>
                     <th class="sort" onclick="sortBy('date')">기록일 ↕</th>
                     <th title="이름 아래 이메일.">이름</th>
@@ -853,7 +950,7 @@
         </div>
         <div class="box">
             <h3 style="color:#C62828;">🚨 신고 목록</h3>
-            <table>
+            <table class="m-stack">
                 <thead><tr><th>접수일</th><th>유형</th><th>사유</th><th>신고자</th><th>대상 문서 ID</th><th>처리</th></tr></thead>
                 <tbody id="reports-tbody"><tr><td colspan="6">불러오는 중...</td></tr></tbody>
             </table>
@@ -998,8 +1095,8 @@
                  길다. 스크롤을 걷어냈더니 '포인트 수동 조정' 아래가 아예 닿지 않았다.
                  두 열이 각자 스크롤을 갖는 편이 낫다 — 예측이 덜 되는 것보다 안 보이는
                  것이 나쁘다. -->
-            <div style="overflow-y:auto;padding-right:4px;">
-                <div class="sec-box">
+            <div class="modal-col-left" style="overflow-y:auto;padding-right:4px;">
+                <div class="sec-box modal-profile-box">
                     <h3 class="sec-title">🧬 프로필</h3>
                     <div class="info-grid">
                         <div class="info-row"><span class="info-lbl">키</span><span class="info-val" id="p-height">-</span></div>
@@ -1029,7 +1126,7 @@
                     <div id="member-trend-sparks" class="trend-spark-grid"></div>
                     <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
                 </div>
-                <div class="sec-box" style="margin-bottom:0;">
+                <div class="sec-box modal-rx-box" style="margin-bottom:0;">
                     <h3 class="sec-title">👨‍⚕️ 다이렉트 처방</h3>
                     <input type="hidden" id="modal-uid">
                     <div id="rx-drafts" class="rx-drafts">
@@ -1061,7 +1158,7 @@
                     <div id="email-history-list" class="email-history-list"></div>
                 </div>
             </div>
-            <div style="display:flex;flex-direction:column;overflow:hidden;">
+            <div class="modal-col-right" style="display:flex;flex-direction:column;overflow:hidden;">
                 <h3 class="sec-title" style="margin:0 0 10px;">📋 최근 30일 상세 기록</h3>
                 <div class="history-wrap" id="history-wrap"></div>
             </div>
@@ -1109,6 +1206,7 @@
         resolveDailyGrades,
         buildAdminPrescriptionDrafts,
         buildAdminDailySeriesView,
+        labelStackedTable,
     } from './js/admin-utils.js';
     import { isActiveAward } from './js/activity-days.js';
     import { isMeaningfulChange } from './js/metric-change.js';
@@ -1124,6 +1222,13 @@
      * @param {string} message 보여줄 글. 줄바꿈은 그대로 유지된다.
      * @param {'info'|'success'|'warn'|'error'} type 왼쪽 띠 색
      */
+    // 휴대폰 카드 표(.m-stack): 렌더러가 tbody 를 새로 그릴 때마다 칸 이름표를 다시 단다.
+    document.querySelectorAll('table.m-stack').forEach((table) => {
+        labelStackedTable(table);
+        const observer = new MutationObserver(() => labelStackedTable(table));
+        Array.from(table.tBodies).forEach((body) => observer.observe(body, { childList: true }));
+    });
+
     window.adminToast = function (message, type = 'info') {
         const text = String(message ?? '');
         const host = document.getElementById('toast-host');
@@ -2392,7 +2497,10 @@
         document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         document.getElementById('tab-' + name).style.display = 'block';
-        document.querySelector(`.tab-btn[data-tab="${name}"]`).classList.add('active');
+        const activeTabButton = document.querySelector(`.tab-btn[data-tab="${name}"]`);
+        activeTabButton.classList.add('active');
+        // 휴대폰에서는 탭 줄이 옆으로 밀린다. 고른 탭이 화면 밖에 있으면 보이는 곳까지 민다.
+        activeTabButton.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
         if (name === 'system') {
             tabLoaded[name] = true;
             loadTab(name);
@@ -3533,7 +3641,7 @@
             <td class="member-name-cell" title="${escapeHtml(r.name)}">${escapeHtml(r.name)}<div class="member-email-address" title="${escapeHtml(r.email)}">${escapeHtml(r.email)}</div></td>
             <td>🔥${r.streak}</td><td>${r.coins.toLocaleString()}</td><td>${r.hbt.toLocaleString()}</td>
             <td>${renderMemberOnchainHbtCell(r.uid)}</td>
-            <td><button class="btn-view" onclick="openDetail('${r.uid}')">🔍 상세</button></td>
+            <td class="member-detail-cell"><button class="btn-view" onclick="openDetail('${r.uid}')">🔍 상세</button></td>
             <td>${renderMemberHealthCell(r)}</td>
             <td>${r.msgBadge}</td>
             <td class="member-email-cell">${renderMemberEmailCell(r.emailLog, { email: r.email })}</td>
