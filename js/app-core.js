@@ -31983,7 +31983,7 @@ function renderRunningMileageCard(summary) {
         <div class="running-mileage-main"><strong>${totalKm}</strong><span>km</span></div>
         <div class="running-mileage-sub">${escapeHtml(sub)}</div>
         <div class="weekly-activity-days">${dayHtml}</div>
-        <p class="weekly-activity-note">${weeklyActivityText('러닝 앱 화면에서 AI가 읽은 거리·시간을 더해요.', 'Adds up the distance and time AI reads from your running app screenshots.')}</p>`;
+        <p class="weekly-activity-note">${weeklyActivityText('러닝 앱 화면에서 AI가 읽은 거리·시간과 워치로 기록한 달리기를 더해요.', 'Adds up the distance and time AI reads from your running app screenshots and runs recorded with your watch.')}</p>`;
     container.classList?.add('is-running-mileage');
     container.style.display = 'block';
 }

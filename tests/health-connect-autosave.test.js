@@ -42,6 +42,15 @@ describe('비어 있는 오늘 기록에는 가져온 것을 모두 쓴다', () 
         expect(describeHealthConnectAutoSave(r.applied)).toBe('📲 Health Connect 걸음 8,123보 · 수면 7시간 · 운동 1건을 오늘 기록에 반영했어요.');
     });
 
+    // 2026-12-09: 걸음만 반영한 날 「걸음 3,335보을」 로 나갔다. 조사는 마지막 말을 따른다.
+    it('알림의 조사가 마지막 말의 받침을 따른다', () => {
+        expect(describeHealthConnectAutoSave({ steps: 3335 })).toBe('📲 Health Connect 걸음 3,335보를 오늘 기록에 반영했어요.');
+        expect(describeHealthConnectAutoSave({ sleepHours: 7.5 })).toBe('📲 Health Connect 수면 7.5시간을 오늘 기록에 반영했어요.');
+        expect(describeHealthConnectAutoSave({ exercises: 2 })).toBe('📲 Health Connect 운동 2건을 오늘 기록에 반영했어요.');
+        expect(describeHealthConnectAutoSave({ sleepHours: 7, steps: 3335 })).toBe('📲 Health Connect 걸음 3,335보 · 수면 7시간을 오늘 기록에 반영했어요.');
+        expect(describeHealthConnectAutoSave({ steps: 3335 }, { english: true })).toBe("📲 Added 3,335 steps from Health Connect to today's log.");
+    });
+
     it('수면 점수 칸이 바로 인정되는 모양으로 쓴다 — 시간과 원본이 같다', () => {
         const { sleepAndMind } = build({}).patch;
         expect(sleepAndMind.sleepSync.sleepHours).toBe(sleepAndMind.sleepHours);

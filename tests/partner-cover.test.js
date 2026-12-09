@@ -358,6 +358,14 @@ describe('러닝 마일리지 (2026-11-21 대표)', async () => {
         expect(appCore).toContain("item?.groupId === RUNBICKERS_COVER_GROUP_ID && item?.active !== false");
         expect(appCore).toContain('renderRunningMileageCard(summarizeWeeklyRunning(logs, { todayStr, weekStrs }))');
     });
+
+    // 2026-12-09: v635 부터 워치 달리기도 더하는데 안내는 「AI가 읽은 캡처만」 이라고 했다(Play 선언 거리·운동 칸과도 어긋남).
+    // 「같은 달리기는 한 번만」 은 적지 않는다 — sumDailyRunning 은 시작 시각을 읽은 캡처가 워치 기록과 겹칠 때만 한 번으로 센다.
+    it('안내가 캡처와 워치 달리기를 모두 더한다고 말한다', () => {
+        expect(appCore).toContain("weeklyActivityText('러닝 앱 화면에서 AI가 읽은 거리·시간과 워치로 기록한 달리기를 더해요.', 'Adds up the distance and time AI reads from your running app screenshots and runs recorded with your watch.')");
+        expect(appCore).not.toContain("'러닝 앱 화면에서 AI가 읽은 거리·시간을 더해요.'");
+        expect(appCore).not.toContain('같은 달리기는 한 번만');
+    });
 });
 
 describe('런비커스 단톡방 (2026-11-21 대표)', async () => {

@@ -21,6 +21,7 @@ import {
     buildPersistableStepData
 } from './health-connect-utils.js?v=635';
 import { buildSleepSyncRecord, sanitizeWorkoutDetail } from './health-connect-activity.js?v=635';
+import { withJosa } from './korean.js?v=635';
 
 const MAX_HEALTH_SESSIONS = 12;
 
@@ -156,5 +157,6 @@ export function describeHealthConnectAutoSave(applied = {}, { english = false } 
     if (applied.sleepHours) parts.push(`수면 ${applied.sleepHours}시간`);
     if (applied.exercises) parts.push(`운동 ${applied.exercises}건`);
     if (!parts.length) return '';
-    return `📲 Health Connect ${parts.join(' · ')}을 오늘 기록에 반영했어요.`;
+    // 조사는 마지막 말을 따른다 — 걸음만 반영한 날 「…3,335보을」 로 나갔다(2026-12-09).
+    return `📲 Health Connect ${withJosa(parts.join(' · '), '을를')} 오늘 기록에 반영했어요.`;
 }
