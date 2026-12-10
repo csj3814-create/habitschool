@@ -7,7 +7,7 @@
  * 가장 최근 검사를 왼쪽에 둔다. 휴대폰에서는 옆으로 밀지 않아도 최신 값이 먼저 보인다.
  */
 
-import { isMeaningfulChange } from './metric-change.js?v=636';
+import { isMeaningfulChange } from './metric-change.js?v=637';
 
 // better: 낮을수록 좋으면 -1, 높을수록 좋으면 1, 어느 쪽이라고 말할 수 없으면 0.
 export const BLOOD_TREND_METRICS = Object.freeze([
