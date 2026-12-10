@@ -94,7 +94,13 @@ function pagesOf(html) {
     return { tabs: html.slice(0, activityAt), activity: html.slice(activityAt, runningAt), running: html.slice(runningAt) };
 }
 const openTag = (pageHtml) => pageHtml.slice(0, pageHtml.indexOf('>') + 1);
-const isShown = (pageHtml) => !/\shidden(\s|>)/.test(openTag(pageHtml));
+const isShown = (pageHtml) => {
+    const tag = openTag(pageHtml);
+    const off = /class="[^"]*\bis-off\b/.test(tag);
+    // 눈에 안 보이는 쪽은 읽어 주기 프로그램에도 없어야 한다.
+    expect(/aria-hidden="true"/.test(tag)).toBe(off);
+    return !off;
+};
 function shownPage(html) {
     const { tabs, activity, running } = pagesOf(html);
     const shown = [activity, running].filter(isShown);
@@ -383,7 +389,28 @@ describe('the two titles fit a 360px phone', () => {
         expect(tab).toContain('white-space: nowrap;');
         expect(tab).toContain('font-size: 13px;');
         expect(rule(features, '.weekly-activity-tabs')).toContain('display: flex;');
-        expect(features).toContain('.weekly-activity-page[hidden] { display: none; }');
+    });
+
+    // 2026-12-10 대표: "이번주 운동과 러닝 마일리지가 크기가 같으면 좋겠어". 쪽마다 길이가 달라 넘길 때마다
+    // 상자가 늘었다 줄었다 했다(254px 대 288px). 두 쪽을 같은 칸에 겹쳐, 안 보이는 쪽도 자리는 차지한다.
+    it('keeps one box height for both pages by stacking them in one cell', async () => {
+        expect(rule(features, '.weekly-activity-pages')).toContain('display: grid;');
+        expect(rule(features, '.weekly-activity-page')).toContain('grid-area: 1 / 1;');
+        // 자리는 남아도 보이지도, 눌리지도, 읽히지도 않는다. display 로 숨기면 높이가 다시 달라진다.
+        const off = rule(features, '.weekly-activity-page.is-off');
+        expect(off).toContain('visibility: hidden;');
+        expect(off).not.toContain('display');
+
+        const h = createHarness();
+        h.state.snapshot.docs = [withRun('2026-12-09', 5.2, 31)];
+        await h.refreshWeeklyActivityCard();
+        expect(h.container.innerHTML).toMatch(/<\/div><div class="weekly-activity-pages"><div class="weekly-activity-page"/);
+        // 안 보이는 쪽도 내용까지 그려 둔다 — 비워 두면 높이를 맞출 수 없다.
+        const { activity, running } = pagesOf(h.container.innerHTML);
+        expect(isShown(activity)).toBe(true);
+        expect(isShown(running)).toBe(false);
+        expect(openTag(running)).not.toMatch(/\shidden(\s|>)/);
+        expect(running).toContain('weekly-activity-days');
     });
 
     it('lets the page scroll up and down over the box', () => {

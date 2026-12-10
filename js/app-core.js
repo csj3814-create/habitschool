@@ -31947,10 +31947,11 @@ function drawWeeklyActivityBox(container, pagesHtml, page) {
         const on = key === current;
         return `<button type="button" role="tab" id="weekly-activity-tab-${key}" class="weekly-activity-tab${on ? ' is-active' : ''}" aria-selected="${on}" aria-controls="weekly-activity-page-${key}" tabindex="${on ? 0 : -1}" onclick="switchWeeklyActivityPage('${key}', { focus: true })">${labels[key]}</button>`;
     }).join('');
+    // 안 보이는 쪽은 hidden 이 아니라 is-off 로 가린다. 자리를 남겨야 두 쪽의 상자 크기가 같다(2026-12-10 대표).
     const pages = WEEKLY_ACTIVITY_PAGES.map((key) => (
-        `<div class="weekly-activity-page" role="tabpanel" id="weekly-activity-page-${key}" aria-labelledby="weekly-activity-tab-${key}"${key === current ? '' : ' hidden'}>${pagesHtml[key] || ''}</div>`
+        `<div class="weekly-activity-page${key === current ? '' : ' is-off'}" role="tabpanel" id="weekly-activity-page-${key}" aria-labelledby="weekly-activity-tab-${key}"${key === current ? '' : ' aria-hidden="true"'}>${pagesHtml[key] || ''}</div>`
     )).join('');
-    container.innerHTML = `<div class="weekly-activity-tabs" role="tablist">${tabs}</div>${pages}`;
+    container.innerHTML = `<div class="weekly-activity-tabs" role="tablist">${tabs}</div><div class="weekly-activity-pages">${pages}</div>`;
     container.style.display = 'block';
     bindWeeklyActivityGestures(container);
 }

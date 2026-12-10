@@ -8945,10 +8945,10 @@ html.partner-cover .partner-cover-hero.partner-cover-only { display: flex !impor
 
 /* 러닝 마일리지(2026-11-21 대표): 이번 주 거리를 크게, 시간은 덧붙여. 「이번 주 운동」 상자의 둘째 쪽(2026-12-09). */
 .running-mileage-week { font-size: 12px; font-weight: 700; color: var(--gray-500); }
-.running-mileage-main { display: flex; align-items: baseline; gap: 4px; margin: 6px 0 2px; }
+.running-mileage-main { display: flex; align-items: baseline; gap: 4px; margin: 0 0 2px; }
 .running-mileage-main strong { font-size: 40px; line-height: 1; font-weight: 900; color: #F86C37; letter-spacing: -1px; }
 .running-mileage-main span { font-size: 16px; font-weight: 800; color: #F86C37; }
-.running-mileage-sub { font-size: 14px; font-weight: 700; color: var(--gray-700, #444); margin-bottom: 10px; }
+.running-mileage-sub { font-size: 14px; font-weight: 700; color: var(--gray-700, #444); }
 .running-mileage-day-km { display: block; min-height: 14px; margin-top: 3px; font-size: 11px; font-weight: 700; color: #F86C37; }
 .running-mileage-day.is-done .weekly-activity-day-dot { background: #F86C37; }
 
@@ -8981,7 +8981,16 @@ html.partner-cover .partner-cover-hero.partner-cover-only { display: flex !impor
 }
 .weekly-activity-tab:active { transform: scale(0.97); }
 .weekly-activity-tab:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-.weekly-activity-page[hidden] { display: none; }
+/* 2026-12-10 대표: "이번주 운동과 러닝 마일리지가 크기가 같으면 좋겠어". 쪽마다 내용 길이가 달라(254px 대 288px,
+   150분을 채운 주는 352px 대 288px) 넘길 때마다 상자가 늘었다 줄었다 했다. 두 쪽을 같은 칸에 겹쳐 두고 안 보이는
+   쪽은 자리만 남긴다 — 상자는 늘 더 긴 쪽의 높이다. 남는 자리는 요일 위와 안내 글 위로 고르게 나눈다. */
+.weekly-activity-pages { display: grid; }
+.weekly-activity-page { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; }
+/* hidden 속성은 자리까지 없애서 쓰지 않는다. visibility 로 가리면 읽어 주기 프로그램·키보드·손가락에는 없는 쪽이다. */
+.weekly-activity-page.is-off { visibility: hidden; }
+.weekly-activity-page .weekly-activity-days { margin-top: auto; padding-top: 12px; }
+.weekly-activity-days + .weekly-activity-note { margin-top: auto; padding-top: 10px; }
+.weekly-activity-page .weekly-activity-retry { align-self: flex-start; }
 
 /* 런비커스 안내 탭(2026-11-22 대표, 병원 소개 탭과 같은 짜임). 머리글 로고로 연다. */
 html.partner-cover #partner-cover-badge { cursor: pointer; }
