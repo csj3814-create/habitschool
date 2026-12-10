@@ -33740,22 +33740,29 @@ function announceRunningGroupResult(group, status = {}) {
 
 // 2026-11-08 대표: 이틀 사이 소모임 규칙이 크게 바뀌었는데 기존 회원은 안내를 받지 못했다(환불 알림은 40명 중 7명에게만 닿았다).
 // 새 4주로 다시 시작한 회원(진행 문서에 fourWeekResetAt)에게 소모임 카드에서 한 번 알린다. 확인을 누르면 이 기기에서 다시 뜨지 않는다.
-// 2026-11-23: 완주 보상 1,000P → 500P(런비커스 제외). 지금 4주가 끝나는 12/21 까지 런비커스가 아닌 모임 회원에게 한 번.
+// 2026-11-23: 완주 보상 1,000P → 500P(런비커스 제외). 12/21 까지, 1,000P 로 시작한 4주가 있는 회원에게 한 번.
+// 2026-12-10: 모임만 보고 띄워서 500P 로 시작한 회원도 「지금 4주는 1,000P」를 봤다. 그 4주에 적힌 금액으로 가른다.
 const HABIT_GROUP_RULE_NOTICE_LAST_DAY = '2026-12-21';
 const getHabitGroupRuleNoticeKey = (uid) => `habitGroupRuleNotice_20261123_${uid}`;
 
+// 지금 규칙보다 많이 받기로 한 4주. 런비커스는 규칙도 1,000P 라 들지 않는다.
+function listHabitGroupEarlierRewardRounds(progressByGroupId) {
+    return [...(progressByGroupId?.values?.() || [])]
+        .filter(progress => progress.rewardPoints > getHabitGroupRules(progress.groupId).rewardPoints);
+}
+
 function shouldShowHabitGroupRuleNotice(uid, progressByGroupId, todayStr) {
     if (!uid || todayStr > HABIT_GROUP_RULE_NOTICE_LAST_DAY) return false;
-    const affected = [...(progressByGroupId?.keys?.() || [])].some(groupId => groupId !== RUNBICKERS_COVER_GROUP_ID);
-    if (!affected) return false;
+    if (listHabitGroupEarlierRewardRounds(progressByGroupId).length === 0) return false;
     try { return localStorage.getItem(getHabitGroupRuleNoticeKey(uid)) !== 'seen'; } catch (_) { return true; }
 }
 
-function buildHabitGroupRuleNoticeHtml() {
-    const lines = [
-        t('habitGroup.ruleNotice.reward'),
-        t('habitGroup.ruleNotice.currentRound')
-    ];
+function buildHabitGroupRuleNoticeHtml(progressByGroupId) {
+    const lines = [t('habitGroup.ruleNotice.reward')];
+    // 4주가 끝난 회원에게는 「지금 하고 계신 4주」가 없다.
+    if (listHabitGroupEarlierRewardRounds(progressByGroupId).some(isHabitGroupWindowOpen)) {
+        lines.push(t('habitGroup.ruleNotice.currentRound'));
+    }
     return `
         <div id="habit-group-rule-notice" style="margin:0 0 12px;padding:12px 14px;border-radius:12px;background:#FFF8E6;border:1px solid #F5D38A;">
             <div style="font-size:13px;font-weight:800;color:#7A4E12;margin-bottom:6px;">${t('habitGroup.ruleNotice.title')}</div>
@@ -34749,7 +34756,7 @@ async function renderSocialChallengesInner(user) {
         }
 
         const ruleNoticeHtml = shouldShowHabitGroupRuleNotice(user.uid, progressByGroupId, todayStr)
-            ? buildHabitGroupRuleNoticeHtml()
+            ? buildHabitGroupRuleNoticeHtml(progressByGroupId)
             : '';
         list.innerHTML = `
             ${ruleNoticeHtml}
