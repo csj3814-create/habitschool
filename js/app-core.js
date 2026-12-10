@@ -13277,6 +13277,59 @@ function doesTransactionMatchActiveChain(tx = {}) {
         : txDate < MAINNET_CHALLENGE_CUTOVER_DATE;
 }
 
+// blockchain_transactions 에 있지만 HBT 는 움직이지 않고 포인트만 오간 기록들.
+// 여기에 없는 종류는 HBT 내역에 "0 HBT" 와 영어 코드로 나온다 — 소모임 참가비가 그랬다(2026-12-10).
+// 서버가 포인트만 쓰는 새 종류를 적기 시작하면 여기(와 admin.html 의 이름표)에 더한다.
+const POINT_ONLY_TRANSACTIONS = {
+    feature_badge: {
+        icon: '🏅',
+        points: (tx) => -tx.pointsUsed,
+        label: (tx) => {
+            const badgeKey = { first: 'unlock.badge.first', habit: 'unlock.badge.habit', haebit: 'unlock.badge.haebit' }[tx.badgeId];
+            return badgeKey ? t(badgeKey) : t('unlock.badges.title');
+        }
+    },
+    // 한 달 코칭(functions/monthly-coaching.js)
+    monthly_coaching: {
+        icon: '🧭',
+        points: (tx) => -tx.pointsUsed,
+        label: () => (isEnglishLocale() ? 'Haebit Coaching' : '해빛 코칭')
+    },
+    exercise_group_entry: {
+        icon: '👥',
+        points: (tx) => -(tx.pointsUsed ?? tx.entryFeePoints),
+        label: () => t('assets.history.groupEntry')
+    },
+    exercise_group_entry_refund: {
+        icon: '↩️',
+        points: (tx) => tx.refundPoints,
+        label: () => t('assets.history.groupEntryRefund')
+    },
+    exercise_group_reward: {
+        icon: '🏆',
+        points: (tx) => tx.rewardPoints,
+        label: () => t('assets.history.groupReward')
+    }
+};
+
+/** 포인트만 오간 기록을 포인트 내역 한 줄로 바꾼다. 오간 포인트가 없으면 null. */
+function buildPointOnlyHistoryItem(tx = {}, { sortKey, date } = {}) {
+    const kind = POINT_ONLY_TRANSACTIONS[tx.type];
+    const points = Number(kind?.points(tx));
+    if (!points) return null;
+    const isSpent = points < 0;
+    return {
+        sortKey,
+        icon: kind.icon,
+        iconClass: isSpent ? 'withdraw' : 'settle',
+        label: kind.label(tx),
+        date,
+        amountText: `${isSpent ? '-' : '+'}${formatAssetHistoryAmount(Math.abs(points), 'P')}`,
+        amountClass: isSpent ? 'negative' : 'positive',
+        statusText: t(isSpent ? 'assets.history.deducted' : 'assets.history.paid')
+    };
+}
+
 function shouldHideAssetHbtHistoryTransaction(tx = {}) {
     const type = String(tx.type || '').trim();
     if (type !== 'challenge_settlement' && type !== 'challenge_failure') return false;
@@ -15369,37 +15422,10 @@ window.updateAssetDisplay = async function (forceRefresh = false) {
                             const txDate = formatAssetHistoryDate(txDateObj, tx.date || '-');
                             const sortKey = txDateObj ? txDateObj.toISOString() : `${tx.date || ''}T12:00:00`;
 
-                            // 포인트만 쓴 기록(해빛 배지)은 HBT 내역이 아니다. 포인트 내역에 제 이름으로 적는다.
-                            if (tx.type === 'feature_badge') {
-                                const badgeKey = { first: 'unlock.badge.first', habit: 'unlock.badge.habit', haebit: 'unlock.badge.haebit' }[tx.badgeId];
-                                if (Number(tx.pointsUsed) > 0) {
-                                    pointItems.push({
-                                        sortKey,
-                                        icon: '🏅',
-                                        iconClass: 'withdraw',
-                                        label: badgeKey ? t(badgeKey) : t('unlock.badges.title'),
-                                        date: txDate,
-                                        amountText: `-${formatAssetHistoryAmount(tx.pointsUsed, 'P')}`,
-                                        amountClass: 'negative',
-                                        statusText: t('assets.history.deducted')
-                                    });
-                                }
-                                return;
-                            }
-                            // 한 달 코칭(functions/monthly-coaching.js)도 포인트만 쓴 기록이다.
-                            if (tx.type === 'monthly_coaching') {
-                                if (Number(tx.pointsUsed) > 0) {
-                                    pointItems.push({
-                                        sortKey,
-                                        icon: '🧭',
-                                        iconClass: 'withdraw',
-                                        label: isEnglishLocale() ? 'Haebit Coaching' : '해빛 코칭',
-                                        date: txDate,
-                                        amountText: `-${formatAssetHistoryAmount(tx.pointsUsed, 'P')}`,
-                                        amountClass: 'negative',
-                                        statusText: t('assets.history.deducted')
-                                    });
-                                }
+                            // 포인트만 오간 기록은 HBT 내역이 아니다. 포인트 내역에 제 이름으로 적는다.
+                            if (POINT_ONLY_TRANSACTIONS[tx.type]) {
+                                const pointItem = buildPointOnlyHistoryItem(tx, { sortKey, date: txDate });
+                                if (pointItem) pointItems.push(pointItem);
                                 return;
                             }
 
