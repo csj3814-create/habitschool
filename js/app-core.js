@@ -15415,19 +15415,20 @@ window.updateAssetDisplay = async function (forceRefresh = false) {
                     if (txSnap && !txSnap.empty) {
                         txSnap.forEach(txDoc => {
                             const tx = txDoc.data();
-                            if (!doesTransactionMatchActiveChain(tx)) return;
-                            if (shouldHideAssetHbtHistoryTransaction(tx)) return;
-
                             const txDateObj = tx.timestamp?.toDate?.();
                             const txDate = formatAssetHistoryDate(txDateObj, tx.date || '-');
                             const sortKey = txDateObj ? txDateObj.toISOString() : `${tx.date || ''}T12:00:00`;
 
                             // 포인트만 오간 기록은 HBT 내역이 아니다. 포인트 내역에 제 이름으로 적는다.
+                            // 포인트는 체인과 상관없으니 체인으로 거르기 전에 본다.
                             if (POINT_ONLY_TRANSACTIONS[tx.type]) {
                                 const pointItem = buildPointOnlyHistoryItem(tx, { sortKey, date: txDate });
                                 if (pointItem) pointItems.push(pointItem);
                                 return;
                             }
+
+                            if (!doesTransactionMatchActiveChain(tx)) return;
+                            if (shouldHideAssetHbtHistoryTransaction(tx)) return;
 
                             const txIcons = {
                                 conversion: '🔄',

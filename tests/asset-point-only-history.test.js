@@ -58,10 +58,11 @@ describe('포인트만 오간 기록', () => {
         expect(ko.buildPointOnlyHistoryItem({ type: 'exercise_group_reward' }, at)).toBeNull();
     });
 
-    it('HBT 내역을 만들기 전에 걸러서 포인트 내역으로 보낸다', () => {
+    it('체인으로 거르거나 HBT 내역을 만들기 전에 포인트 내역으로 보낸다', () => {
         const loop = cut('txSnap.forEach(txDoc => {', 'if (shouldBuildPointItems && pointSnap && !pointSnap.empty) {');
         const branch = loop.indexOf('if (POINT_ONLY_TRANSACTIONS[tx.type]) {');
         expect(branch).toBeGreaterThan(-1);
+        expect(branch).toBeLessThan(loop.indexOf('doesTransactionMatchActiveChain(tx)'));
         expect(loop.slice(branch, loop.indexOf('hbtItems.push('))).toMatch(/pointItems\.push\(pointItem\);\s*return;/);
     });
 
