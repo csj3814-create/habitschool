@@ -38,8 +38,10 @@
 - [x] 메인넷 이어 읽기: 1시간치(8천 블록)는 getLogs 1번, 0.7초(로컬 PC 에서)
 - [x] 전체 테스트: 4,546개 통과(2026-12-10)
 - [x] 별도 검토: 막는 문제 없음. 동시 저장 덮어쓰기 1건 → 트랜잭션 합치기로 고침
-- [ ] 스테이징 배포(`--only functions:getHbtTransferHistory`) — 테스트넷이라 내역은 비어 있다. 함수가 오류 없이 돌고
-      모음 문서가 생기는지만 본다
+- [x] 스테이징 배포(2026-12-10, acf537cf, 이 함수만, 판 00160) — 앱을 열어 실제로 부름: 200, 1.3초, 오류 없음.
+      hbt_transfer_index/testnet 문서가 생겼다. 테스트넷 RPC 가 getLogs 를 거절해 내역은 비고 scannedToBlock 은 null 이다(예상대로)
+- [ ] 운영 배포 직후 확인: 첫 호출은 36조각을 읽는다(함수 제한 60초). hbt_transfer_index/mainnet 에 scannedToBlock 이 들어갔는지,
+      다음 호출이 빨라졌는지 본다
 - [ ] 운영 배포 뒤 며칠 지나 Monitoring 으로 gethbttransferhistory 초/일·지연 다시 재기(재는 방법은 메모리 cost-analysis-how-to)
 
 ## 남는 한계
