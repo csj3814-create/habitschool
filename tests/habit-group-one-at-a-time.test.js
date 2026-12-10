@@ -22,7 +22,8 @@ describe('one habit group at a time, one reward per four weeks', () => {
     it('makes a member who was paid wait until that round would have ended, in any group', () => {
         expect(join).toContain('.collection("exercise_group_reward_progress")');
         expect(join).toContain('if (!alreadyActive) {');
-        expect(join).toContain('findPaidHabitGroupWindowEnd(myProgressSnap.docs.map');
+        expect(join).toContain('const myProgressList = myProgressSnap.docs.map(');
+        expect(join).toContain('findPaidHabitGroupWindowEnd(myProgressList, todayStr)');
         const helper = runtime.split('function findPaidHabitGroupWindowEnd(')[1].split('\nfunction ')[0];
         expect(helper).toContain('=== "paid"');
         expect(helper).toContain('windowEndDate >= todayStr');

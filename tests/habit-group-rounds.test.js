@@ -47,7 +47,7 @@ describe('a habit group runs in rounds: finish one, start the next', () => {
 
     it('starts a fresh 120 days, with a fresh entry fee, when someone rejoins after a round ended', () => {
         const fn = exportBody('joinHabitGroup');
-        expect(fn).toContain('const startsNewRound = !alreadyActive && !!previousProgress && isHabitGroupRoundOver(previousProgress, todayStr);');
+        expect(fn).toMatch(/const startsNewRound = !alreadyActive && !!previousProgress\s+&& \(isHabitGroupRoundOver\(previousProgress, todayStr\)/);
         expect(fn).toContain('if (!progressSnap.exists || startsNewRound) {');
         expect(fn).toContain('|| (!startsNewRound && (existingMember.entryFeePaid === true');
         // 마무리를 누르지 않고 다시 들어와도 지난 바퀴가 남는다.

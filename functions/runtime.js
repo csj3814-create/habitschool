@@ -13560,6 +13560,42 @@ function findPaidHabitGroupWindowEnd(progressList = [], todayStr = getCurrentKst
         .pop() || "";
 }
 
+// 다른 모임에서 보상을 받은 4주와 기간이 겹치는, 아직 마무리하지 않은 바퀴인가.
+// 보상 전에 나갈 수 있게 되면서(2026-12-09) 나간 모임의 4주가 열린 채 남는다. 그 바퀴를 그대로 이어 하면
+// 같은 4주의 운동으로 보상을 또 받는다 — 모임 넷을 걸어 두면 14일 운동으로 2,500P (2026-12-10 운영 전 검토에서 재현).
+// 오늘 날짜는 보지 않는다: 같은 날 끝난 바퀴도 닫아 두지 않으면 시간대를 바꿔 하루 되돌아갔을 때 다시 열린다.
+function overlapsPaidHabitGroupWindow(progress = {}, paidList = []) {
+    const windowEndDate = String(progress?.windowEndDate || "").trim();
+    if (!windowEndDate || progress.finishedAt || String(progress.rewardStatus || "") === "paid") return false;
+    const startedDate = String(progress.startedDate || "").trim();
+    return (Array.isArray(paidList) ? paidList : []).some((paid) => {
+        const paidEnd = String(paid?.windowEndDate || "").trim();
+        return String(paid?.rewardStatus || "") === "paid"
+            && isKstDateString(paidEnd)
+            && startedDate <= paidEnd
+            && windowEndDate >= String(paid.startedDate || "").trim();
+    });
+}
+
+// 마무리를 누르지 않은 바퀴를 닫을 때 rounds/ 에 남기는 기록.
+function buildClosedHabitGroupRound(progress = {}, group, rules, finishedAt) {
+    const rewardPaid = String(progress.rewardStatus || "") === "paid";
+    return {
+        groupId: group.id,
+        groupTitle: group.title,
+        round: Number(progress.round || 1) || 1,
+        startedDate: progress.startedDate || null,
+        windowEndDate: progress.windowEndDate || null,
+        submittedCount: Number(progress.submittedCount || 0) || 0,
+        approvedCount: Number(progress.approvedCount || 0) || 0,
+        approvedDates: Array.isArray(progress.approvedDates) ? progress.approvedDates : [],
+        target: rules.rewardTarget,
+        rewardPaid,
+        rewardPoints: rewardPaid ? getHabitGroupRoundRewardPoints(progress, rules) : 0,
+        finishedAt,
+    };
+}
+
 // 모임을 나갈 수 없는 까닭. "" 이면 나갈 수 있다.
 // 2026-12-09 대표: 보상 전이면 어느 모임이든 참가비를 포기하고 나간다(참가비는 돌려주지 않는다 — 화면이 먼저 묻는다).
 // 4주가 끝날 때까지 그대로 잠그는 경우 둘(tasks/2026-12-09_오류제보_대표결정_3건.md 3번):
@@ -13681,9 +13717,11 @@ exports.joinHabitGroup = onCall(
 
             // 보상을 받은 4주가 끝나기 전에는 어느 모임도 새로 시작하지 않는다. 14번을 일찍 채우고
             // 마무리한 뒤 다시 들어가거나 다른 모임으로 옮겨 한 달에 두 번 받는 길을 막는다(2026-11-08 대표).
-            // 채우기 전에 나가 옮기는 것은 진행이 0 부터라 얻는 것이 없어 막지 않는다.
+            // 채우기 전에 나가 옮기는 것은 막지 않는다. 다만 보상을 받은 4주와 겹치는 다른 모임의 바퀴는
+            // 이어 하지 못한다(overlapsPaidHabitGroupWindow) — 돌아오면 새 4주, 새 참가비다.
+            const myProgressList = myProgressSnap.docs.map((docSnap) => docSnap.data() || {});
             if (!alreadyActive) {
-                const waitUntil = findPaidHabitGroupWindowEnd(myProgressSnap.docs.map((docSnap) => docSnap.data() || {}), todayStr);
+                const waitUntil = findPaidHabitGroupWindowEnd(myProgressList, todayStr);
                 if (waitUntil) {
                     throw new HttpsError(
                         "failed-precondition",
@@ -13698,7 +13736,12 @@ exports.joinHabitGroup = onCall(
             const role = HABIT_GROUP_LEADER_ROLES.has(existingRole) || isAdminLeader ? "leader" : "member";
 
             // 지난 바퀴가 끝났으면 새 바퀴다 — 새 4주, 새 참가비.
-            const startsNewRound = !alreadyActive && !!previousProgress && isHabitGroupRoundOver(previousProgress, todayStr);
+            const startsNewRound = !alreadyActive && !!previousProgress
+                && (isHabitGroupRoundOver(previousProgress, todayStr)
+                    || overlapsPaidHabitGroupWindow(previousProgress, myProgressList));
+            // 보상을 받은 모임에 새 바퀴로 들어가면 그 보상 기록(기간)이 덮이므로, 겹치는 다른 바퀴는 지금 닫아 둔다.
+            const spentProgressSnaps = alreadyActive ? [] : myProgressSnap.docs.filter((docSnap) => docSnap.id !== progressRef.id
+                && overlapsPaidHabitGroupWindow(docSnap.data() || {}, myProgressList));
             const nextRound = startsNewRound
                 ? (Number(previousProgress.round || 1) || 1) + 1
                 : (Number(previousProgress?.round || 1) || 1);
@@ -13792,20 +13835,21 @@ exports.joinHabitGroup = onCall(
 
             if (startsNewRound && !previousProgress.finishedAt) {
                 // "마무리" 를 누르지 않고 나갔다가 다시 들어온 경우. 지난 바퀴 기록을 여기서 남긴다.
-                tx.set(progressRef.collection("rounds").doc(String(previousProgress.startedDate || nextRound - 1)), {
-                    groupId: group.id,
-                    groupTitle: group.title,
-                    round: nextRound - 1,
-                    startedDate: previousProgress.startedDate || null,
-                    windowEndDate: previousProgress.windowEndDate || null,
-                    submittedCount: Number(previousProgress.submittedCount || 0) || 0,
-                    approvedCount: Number(previousProgress.approvedCount || 0) || 0,
-                    approvedDates: Array.isArray(previousProgress.approvedDates) ? previousProgress.approvedDates : [],
-                    target: rules.rewardTarget,
-                    rewardPaid: String(previousProgress.rewardStatus || "") === "paid",
-                    rewardPoints: String(previousProgress.rewardStatus || "") === "paid" ? getHabitGroupRoundRewardPoints(previousProgress, rules) : 0,
-                    finishedAt: now,
-                });
+                tx.set(
+                    progressRef.collection("rounds").doc(String(previousProgress.startedDate || nextRound - 1)),
+                    buildClosedHabitGroupRound(previousProgress, group, rules, now)
+                );
+            }
+            for (const spentSnap of spentProgressSnaps) {
+                const spent = spentSnap.data() || {};
+                const spentGroup = getExerciseHabitGroup(spent.groupId);
+                if (spentGroup) {
+                    tx.set(
+                        spentSnap.ref.collection("rounds").doc(String(spent.startedDate || spent.round || 1)),
+                        buildClosedHabitGroupRound(spent, spentGroup, getHabitGroupRules(spentGroup.id), now)
+                    );
+                }
+                tx.set(spentSnap.ref, { rewardStatus: "expired", finishedAt: now, updatedAt: now }, { merge: true });
             }
             if (!progressSnap.exists || startsNewRound) {
                 // 새 바퀴는 지난 바퀴의 날짜·횟수를 하나도 이어받지 않는다(덮어쓴다).
@@ -13949,7 +13993,7 @@ exports.leaveHabitGroup = onCall(
 
         // 2026-12-09 대표: 보상 전이면 참가비를 포기하고 나간다. 보상을 받은 4주와 런비커스 특별 초대 첫 4주만
         // 끝날 때까지 잠근다(getHabitGroupLeaveLock). 4주 안에 다시 들어오면 그 바퀴를 이어 세고 참가비를 다시 받지
-        // 않는다(joinHabitGroup). 보상 지급(onHabitGroupCheckinWritten)과 엇갈리지 않게 한 트랜잭션에서 읽고 쓴다.
+        // 않는다(joinHabitGroup — 그 사이 다른 모임에서 보상을 받았으면 새 바퀴). 보상 지급(onHabitGroupCheckinWritten)과 엇갈리지 않게 한 트랜잭션에서 읽고 쓴다.
         return db.runTransaction(async (tx) => {
             const [memberSnap, progressSnap] = await Promise.all([tx.get(memberRef), tx.get(progressRef)]);
             if (!memberSnap.exists) {
