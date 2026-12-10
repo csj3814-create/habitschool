@@ -294,7 +294,7 @@ Video: https://youtu.be/QTPXzYrnFIc
 2026-12-08 4차(youtube.com/shorts/QcYY3XunNjo, 123초, 21:59 촬영, v634)는 쓸 만하다: 운동 권한 창 6개(속도 없음) → 허용 뒤 3,333보·
 달리기 1km·칼로리 73kcal·평균 심박 125bpm·심박 그래프, 수면 10시간 20분(Samsung Health), 체성분 권한 창 4개 → 체중·체지방률·체지방량·
 기초대사량이 Health Connect 값(Fitdays 12-01)으로 채워짐. 아쉬운 점 둘: ① 허용 직후 27~31초 「Health Connect 동기화에 실패했어요」 창
-(HealthConnectPermissionActivity.performSync 의 첫 syncTodaySteps 가 예외 — 「다시 동기화」로 바로 성공했다. 1.0.20 에서 한 번 더 시도하게 고칠 것),
+(HealthConnectPermissionActivity.performSync 의 첫 syncTodaySteps 가 예외 — 「다시 동기화」로 바로 성공했다. 새 권한이 필요 없으니 다음 앱 업데이트 때 한 번 더 시도하게 고칠 것),
 ② 키 칸에 184cm 가 있어 키를 읽는 장면이 없다. 운동 인증샷 칸은 비어 있어 지도는 나오지 않았다.
 **촬영 전에 권한을 비운다**: 이 폰은 1.0.17 에서 이미 허용해 권한 창이 다시 뜨지 않는다. Health Connect 설정 → 앱 권한 → 해빛스쿨 →
 「모두 삭제」(「해빛스쿨 데이터도 삭제」 체크는 하지 않아도 된다 — 해빛스쿨은 쓰지 않아 지울 데이터가 없다. 또는 앱을 지웠다 다시 설치).
@@ -429,5 +429,5 @@ Video: https://youtu.be/QTPXzYrnFIc
   (구글 헬스·픽셀 워치, 폴라, Zepp, 미 피트니스 등)으로 영상까지 찍을 수 있을 때 넣는다. 삼성 헬스 회원에게는 나오지 않는다.
 - 속도를 다시 넣으려면: 위 2026-12-04(1.0.19) 끝 문단.
 - 삼성 헬스 운동에는 칼로리가 나오지 않는다(2026-11-05~12-04 삼성 헬스 운동 167건, 회원 18명, kcal 0건). 삼성은 운동 칼로리를
-  TotalCaloriesBurned 로 쓰는데 앱은 ActiveCaloriesBurned 만 읽는다. 새 권한이 필요해 1.0.19 심사가 끝난 뒤 따로 한다 —
-  계획: `tasks/2026-12-04_삼성헬스_운동칼로리_계획.md`.
+  TotalCaloriesBurned 로 쓰는데 앱은 ActiveCaloriesBurned 만 읽는다. 2026-12-10 대표 결정으로 **하지 않는다** —
+  까닭과 조사 기록: `tasks/2026-12-04_삼성헬스_운동칼로리_계획.md`.
