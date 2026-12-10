@@ -13474,11 +13474,14 @@ function renderAssetHistory() {
             <div class="wallet-tx-empty-cta">
                 <div class="wallet-tx-empty-icon">${showWaiting ? '⏳' : hasDeferredHistory ? '🔄' : '💎'}</div>
                 <div class="wallet-tx-empty-text">${showWaiting ? t('assets.history.loadingTitle') : hasDeferredHistory ? t('assets.history.retryTitle') : t('assets.history.emptyTitle')}</div>
-                <div class="wallet-tx-empty-sub">${showWaiting ? t('assets.history.loadingSub') : hasDeferredHistory ? t('assets.history.retrySub') : t('assets.history.emptySub')}</div>
+                <div class="wallet-tx-empty-sub">${showWaiting ? t('assets.history.loadingSub') : hasDeferredHistory ? t('assets.history.retrySub') : _playModeNoBlockchain ? t('assets.history.emptySubPoints') : t('assets.history.emptySub')}</div>
                 ${showWaiting
                     ? '<div class="wallet-tx-subempty">' + t('assets.history.wait') + '</div>'
                     : hasDeferredHistory
                         ? '<button class="wallet-tx-empty-btn" onclick="window.updateAssetDisplay?.(true);">' + t('assets.history.refresh') + '</button>'
+                    // 라이트 모드에는 HBT 변환이 없다(스토어 정책). 변환 단추를 내지 않는다.
+                    : _playModeNoBlockchain
+                        ? ''
                     : '<button class="wallet-tx-empty-btn" onclick="document.getElementById(\'convert-point-input\')?.focus(); setConvertAmount(100);">' + t('assets.history.firstConvert') + '</button>'
                 }
             </div>
@@ -14449,7 +14452,10 @@ function renderAssetChallengePanel(activeChallenges = {}, todayStr = getKstDateS
     }
 }
 
+// 라이트 모드(/app)에는 온체인 값이 없다. 스텁이 늘 null 을 돌려주는데, 그것을 "늦는 중" 으로 읽어
+// 자산 화면 전체를 2초마다 세 번 더 불러왔다(2026-12-10). 올 값이 없으면 묻지도 기다리지도 않는다.
 function refreshAssetTokenStats(uid = '') {
+    if (_playModeNoBlockchain) return Promise.resolve(null);
     if (_assetTokenStatsPromise) return _assetTokenStatsPromise;
 
     _assetTokenStatsPromise = withAsyncTimeout(
@@ -14524,6 +14530,7 @@ let _assetOnchainBalancePromise = null;
 let _assetOnchainBalanceUid = null;
 
 function refreshAssetOnchainBalance(uid) {
+    if (_playModeNoBlockchain) return Promise.resolve(null);
     if (!uid || !window.fetchOnchainBalance) return Promise.resolve(null);
     if (_assetOnchainBalancePromise && _assetOnchainBalanceUid === uid) {
         return _assetOnchainBalancePromise;
@@ -15076,8 +15083,8 @@ window.updateAssetDisplay = async function (forceRefresh = false) {
             }
             if (window.hideWalletSkeleton) window.hideWalletSkeleton();
 
-            // 온체인 잔액으로 메인 HBT 표시 업데이트
-            if (window.fetchOnchainBalance) {
+            // 온체인 잔액으로 메인 HBT 표시 업데이트 (라이트 모드에는 없는 값이라 기다리지 않는다)
+            if (!_playModeNoBlockchain && window.fetchOnchainBalance) {
                 withAsyncTimeout(
                     window.fetchOnchainBalance(),
                     ASSET_ONCHAIN_TIMEOUT_MS,
@@ -15631,7 +15638,9 @@ window.updateAssetDisplay = async function (forceRefresh = false) {
 
                     if (hbtItems.length === 0 || hbtHistoryDeferred) {
                         const onchainTransfers = await _p_onchainHbtHistory;
-                        hbtOnchainHistoryDeferred = onchainTransfers === null || !isBlockchainManagerReady;
+                        // 라이트 모드는 블록체인 모듈을 싣지 않아 준비될 일이 없다 — 늦는 것이 아니라 없는 것이다.
+                        hbtOnchainHistoryDeferred = !_playModeNoBlockchain
+                            && (onchainTransfers === null || !isBlockchainManagerReady);
                         const addedOnchainItems = appendOnchainHbtHistoryItems(hbtItems, onchainTransfers);
                         if (addedOnchainItems > 0) {
                             console.info(`[asset-display] filled HBT history from onchain transfers (${addedOnchainItems})`);

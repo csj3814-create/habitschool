@@ -160,6 +160,62 @@ async function collectCurrentStreaks(db, userIds, todayKst) {
     return streaks;
 }
 
+/** 'YYYY-MM' 의 앞 달. 1월이면 앞 해 12월. */
+function getPreviousMonthKey(monthKey) {
+    const [year, month] = String(monthKey || "").split("-").map(Number);
+    if (!(year > 0) || !(month >= 1 && month <= 12)) throw new Error(`월 형식이 아님: ${monthKey}`);
+    return month === 1
+        ? `${year - 1}-12`
+        : `${year}-${String(month - 1).padStart(2, "0")}`;
+}
+
+/**
+ * 그 달에 기록한 회원 uid 모음. "이번 달에 새로 온 회원" 을 셀 때만 쓴다.
+ *
+ * 저장해 두고 다시 쓰는 이유(2026-12-10): 매시간 집계가 지난달 기록을 통째로(약 1,300건)
+ * 다시 읽어서 하루 3만 건, Firestore 전체 읽기의 10% 를 넘게 썼다. 지난달 명단은 거의
+ * 바뀌지 않으니 하루에 한 번만 새로 읽는다. 아예 한 번만 읽고 말지 않는 것은 늦게 올라온
+ * 지난달 기록과 그사이 탈퇴한 회원을 다음 날에는 반영하기 위해서다.
+ *
+ * 저장한 명단을 읽거나 쓰는 데 실패해도 집계는 그대로 간다(그 시간만 원본을 읽는다).
+ * cacheRef 는 회원이 읽을 수 없는 자리여야 한다 — uid 가 그대로 들어 있다.
+ *
+ * @param {object} db Firestore 인스턴스
+ * @param {object} cacheRef 명단을 저장할 문서
+ * @param {string} monthKey 'YYYY-MM'
+ * @param {string} todayKst 'YYYY-MM-DD' (KST 기준 오늘)
+ * @returns {Promise<Set<string>>}
+ */
+async function loadMonthUserIds(db, cacheRef, monthKey, todayKst) {
+    try {
+        const snap = await cacheRef.get();
+        const cached = snap.exists ? snap.data() || {} : {};
+        if (cached.month === monthKey && cached.readOn === todayKst && Array.isArray(cached.userIds)) {
+            return new Set(cached.userIds);
+        }
+    } catch (error) {
+        console.warn("[communityStats] 저장한 지난달 명단 읽기 실패, 원본을 읽는다:", error?.message || error);
+    }
+
+    const logs = await db.collection("daily_logs")
+        .where("date", ">=", `${monthKey}-01`)
+        .where("date", "<=", `${monthKey}-31`)
+        .select("userId")
+        .get();
+    const userIds = new Set();
+    logs.forEach((doc) => {
+        const uid = doc.data().userId;
+        if (uid) userIds.add(uid);
+    });
+
+    try {
+        await cacheRef.set({ month: monthKey, readOn: todayKst, userIds: [...userIds] });
+    } catch (error) {
+        console.warn("[communityStats] 지난달 명단 저장 실패, 다음 집계가 다시 읽는다:", error?.message || error);
+    }
+    return userIds;
+}
+
 module.exports = {
     STREAK_TIERS,
     STREAK_TIER_MIN_PEOPLE,
@@ -169,4 +225,6 @@ module.exports = {
     noteTodayCategories,
     countPerfectAttendance,
     collectCurrentStreaks,
+    getPreviousMonthKey,
+    loadMonthUserIds,
 };

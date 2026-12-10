@@ -621,6 +621,7 @@ export const KO_MESSAGES = {
     'assets.history.loadingSub': '최근 HBT 거래와 포인트 기록을 불러오는 중이에요.',
     'assets.history.retrySub': '연결이 안정되면 자동으로 다시 확인해요. 기존 기록은 캐시에 보관됩니다.',
     'assets.history.emptySub': 'HBT 거래와 포인트 적립 내역을 박스별로 볼 수 있어요',
+    'assets.history.emptySubPoints': '기록을 남기면 포인트 적립 내역이 여기에 쌓여요',
     'assets.history.wait': '잠시만 기다려주세요...',
     'assets.history.refresh': '새로 확인',
     'assets.history.firstConvert': '첫 HBT 변환하기 →',

@@ -1153,6 +1153,7 @@ export const EN_MESSAGES = {
     'assets.history.loadingSub': 'Loading your latest HBT transactions and points.',
     'assets.history.retrySub': 'We will check again once the connection is steady. Earlier records are kept in the cache.',
     'assets.history.emptySub': 'HBT transactions and points earned show up here, each in its own box',
+    'assets.history.emptySubPoints': 'Log a habit and the points you earn show up here',
     'assets.history.wait': 'Just a moment...',
     'assets.history.refresh': 'Check again',
     'assets.history.firstConvert': 'Make your first HBT conversion →',

@@ -127,6 +127,8 @@ const {
     noteTodayCategories,
     countPerfectAttendance,
     collectCurrentStreaks,
+    getPreviousMonthKey,
+    loadMonthUserIds,
 } = require("./community-stats");
 const { updateGuestActivity } = require("./guest-activity");
 const {
@@ -10179,20 +10181,16 @@ async function computeCommunityStatsLogic() {
 
     let newMemberCount = 0;
     try {
-        // 이번 달 1일에서 하루 빼면 안전하게 전달 말일을 구할 수 있음
-        // setUTCMonth(month - 1)은 말일이 29~31일이면 오버플로 발생 (예: 3/31 → 2월로 설정 시 3/3으로 변환됨)
-        const firstOfThisMonth = new Date(Date.UTC(year, kst.getUTCMonth(), 1));
-        const lastMonthDate = new Date(firstOfThisMonth.getTime() - 24 * 60 * 60 * 1000);
-        const pYear = lastMonthDate.getUTCFullYear();
-        const pMonth = String(lastMonthDate.getUTCMonth() + 1).padStart(2, "0");
-        const pStart = `${pYear}-${pMonth}-01`;
-        const pEnd = `${pYear}-${pMonth}-31`;
-        const prevSnap = await db.collection("daily_logs").where("date", ">=", pStart).where("date", "<=", pEnd).get();
-        const prevUsers = new Set();
-        prevSnap.forEach(d => { if (d.data().userId) prevUsers.add(d.data().userId); });
-        const thisUsers = new Set(Object.keys(userStats).filter(uid => userStats[uid].days > 0));
-        newMemberCount = [...thisUsers].filter(uid => !prevUsers.has(uid)).length;
-    } catch (_) {}
+        const prevUsers = await loadMonthUserIds(
+            db,
+            adminCacheRef("communityPrevMonthUsers"),
+            getPreviousMonthKey(`${year}-${month}`),
+            todayKst
+        );
+        newMemberCount = activeUserIds.filter(uid => !prevUsers.has(uid)).length;
+    } catch (error) {
+        console.error("[communityStats] 신규 회원 집계 실패, 0명으로 적는다:", error?.message || error);
+    }
 
     const currentMonth = `${year}-${month}`;
     const newStats = {
