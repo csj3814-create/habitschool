@@ -275,16 +275,18 @@ const EXPLORER_URL = ACTIVE_CHAIN.explorerUrl;
 const GAS_TOKEN_SYMBOL = ACTIVE_CHAIN.gasToken;
 const MAINNET_CHALLENGE_CUTOVER_DATE = "2026-04-12";
 const HBT_DECIMALS = 8;
-const HBT_TRANSFER_INTERFACE = new ethers.Interface([
-    "event Transfer(address indexed from, address indexed to, uint256 value)"
-]);
 const HABIT_CONTRACT_INTERFACE = new ethers.Interface(contractAbi.HaBit || []);
-const HBT_TRANSFER_TOPIC = ethers.id("Transfer(address,address,uint256)");
 const DEFAULT_HBT_TRANSFER_HISTORY_LIMIT = 50;
 const MAX_HBT_TRANSFER_HISTORY_LIMIT = 100;
-const HBT_TRANSFER_SCAN_CHUNK = ACTIVE_CHAIN_KEY === "mainnet" ? 50000 : 200000;
-const HBT_TRANSFER_MIN_SCAN_CHUNK = ACTIVE_CHAIN_KEY === "mainnet" ? 5000 : 50000;
-const HBT_TRANSFER_MAX_CHUNKS = ACTIVE_CHAIN_KEY === "mainnet" ? 20 : 20;
+// 2026-12-09 실측: 메인넷 내역은 bsc-rpc.publicnode.com 이 읽는다. 한 번에 1만 블록까지만 받는다
+// ("query exceeds max block range 10000"). 1rpc.io 는 50블록, bsc-dataseed 는 getLogs 를 거절한다.
+// 예전 5만에서 시작하면 5만·2.5만·1.25만이 차례로 실패한 뒤에야 6,250블록씩 읽혔다.
+// 블록은 0.45초마다 생겨 하루 약 19만 블록이다. 테스트넷 RPC 는 getLogs 를 모두 거절한다(빈 내역).
+// publicnode 는 최근 약 36만 블록(45시간)의 로그만 가진다 — 그보다 오래된 구간은 오류 없이 빈 결과다.
+// 그래서 한 번에 읽는 범위도 36조각(36만 블록)까지. 누군가 45시간 안에 다시 열면 빠지는 전송이 없다.
+const HBT_TRANSFER_SCAN_CHUNK = ACTIVE_CHAIN_KEY === "mainnet" ? 10000 : 200000;
+const HBT_TRANSFER_MIN_SCAN_CHUNK = ACTIVE_CHAIN_KEY === "mainnet" ? 2500 : 50000;
+const HBT_TRANSFER_MAX_CHUNKS = ACTIVE_CHAIN_KEY === "mainnet" ? 36 : 20;
 
 // 일일 변환 한도
 const MAX_DAILY_HBT = 12000;
@@ -1548,209 +1550,31 @@ function createReadOnlyProvider(rpcUrl = RPC_URL) {
     });
 }
 
-function getIndexedAddressTopic(address) {
-    return ethers.zeroPadValue(ethers.getAddress(address), 32);
-}
+// 읽기·분류·요청 제한 판단은 functions/hbt-transfer-history.js 에 있다(테스트가 가짜 RPC 로 돌린다).
+const {
+    HBT_TRANSFER_INDEX_COLLECTION,
+    scanHbtContractTransfers,
+    hbtHistoryForWallet,
+    readHbtTransferIndex,
+    isHbtTransferIndexFresh,
+    hbtTransferScanStartBlock,
+    combineHbtTransferIndex,
+} = require("./hbt-transfer-history");
 
-function classifyHbtTransfer(fromAddress, toAddress, walletAddress) {
-    const normalizedWallet = normalizeAddress(walletAddress);
-    const normalizedFrom = normalizeAddress(fromAddress);
-    const normalizedTo = normalizeAddress(toAddress);
-    const normalizedStaking = normalizeAddress(STAKING_ADDRESS);
+const HBT_HISTORY_SCAN_CONFIG = Object.freeze({
+    habitAddress: HABIT_ADDRESS,
+    chunkSize: HBT_TRANSFER_SCAN_CHUNK,
+    minChunkSize: HBT_TRANSFER_MIN_SCAN_CHUNK,
+    maxChunks: HBT_TRANSFER_MAX_CHUNKS,
+});
 
-    const direction = normalizedFrom === normalizedWallet && normalizedTo === normalizedWallet
-        ? "self"
-        : normalizedTo === normalizedWallet
-            ? "in"
-            : "out";
-
-    let kind = "external";
-    if (normalizedFrom === normalizeAddress(ZERO_ADDRESS)) {
-        kind = "mint";
-    } else if (normalizedTo === normalizeAddress(ZERO_ADDRESS)) {
-        kind = "burn";
-    } else if (
-        normalizedStaking &&
-        (normalizedFrom === normalizedStaking || normalizedTo === normalizedStaking)
-    ) {
-        kind = "staking";
-    } else if (direction === "self") {
-        kind = "self";
-    }
-
-    const counterparty = direction === "in"
-        ? toChecksumAddressOrEmpty(fromAddress)
-        : toChecksumAddressOrEmpty(toAddress);
-
-    return { direction, kind, counterparty };
-}
-
-function isRpcRateLimitError(error) {
-    const batchedErrors = Array.isArray(error?.value) ? error.value : [];
-    const messages = [
-        error?.shortMessage,
-        error?.message,
-        error?.error?.message,
-        error?.info?.error?.message,
-        ...batchedErrors.map(entry => entry?.error?.message)
-    ]
-        .map(value => String(value || "").toLowerCase())
-        .filter(Boolean);
-
-    const errorCodes = batchedErrors
-        .map(entry => Number(entry?.error?.code))
-        .filter(code => Number.isFinite(code));
-
-    return errorCodes.includes(-32005) || messages.some(message =>
-        message.includes("rate limit") ||
-        message.includes("too many requests") ||
-        message.includes("limit exceeded") ||
-        message.includes("blocks range") ||
-        message.includes("block range") ||
-        message.includes("0 - 10000") ||
-        message.includes("limited to")
-    );
-}
-
-async function getRecentHbtTransferHistory(provider, walletAddress, limit = DEFAULT_HBT_TRANSFER_HISTORY_LIMIT) {
-    const safeLimit = Math.min(
-        Math.max(Number(limit) || DEFAULT_HBT_TRANSFER_HISTORY_LIMIT, 1),
-        MAX_HBT_TRANSFER_HISTORY_LIMIT
-    );
-    const normalizedWallet = ethers.getAddress(walletAddress);
-    const walletTopic = getIndexedAddressTopic(normalizedWallet);
-    const latestBlock = await provider.getBlockNumber();
-    const collected = new Map();
-    let toBlock = latestBlock;
-    let chunkCount = 0;
-    let chunkSize = HBT_TRANSFER_SCAN_CHUNK;
-
-    while (toBlock >= 0 && chunkCount < HBT_TRANSFER_MAX_CHUNKS && collected.size < safeLimit) {
-        const fromBlock = Math.max(0, toBlock - chunkSize + 1);
-        let incomingLogs = [];
-        let outgoingLogs = [];
-
-        try {
-            incomingLogs = await provider.getLogs({
-                address: HABIT_ADDRESS,
-                topics: [HBT_TRANSFER_TOPIC, null, walletTopic],
-                fromBlock,
-                toBlock
-            });
-
-            outgoingLogs = await provider.getLogs({
-                address: HABIT_ADDRESS,
-                topics: [HBT_TRANSFER_TOPIC, walletTopic, null],
-                fromBlock,
-                toBlock
-            });
-        } catch (error) {
-            if (!isRpcRateLimitError(error)) throw error;
-
-            if (chunkSize > HBT_TRANSFER_MIN_SCAN_CHUNK) {
-                const nextChunkSize = Math.max(
-                    HBT_TRANSFER_MIN_SCAN_CHUNK,
-                    Math.floor(chunkSize / 2)
-                );
-                console.warn(
-                    `[hbt-history] RPC rate limited for blocks ${fromBlock}-${toBlock}; retrying with chunk ${nextChunkSize}`
-                );
-                chunkSize = nextChunkSize;
-                continue;
-            }
-
-            console.warn(
-                `[hbt-history] RPC rate limited at minimum chunk ${chunkSize}; returning partial HBT history`
-            );
-            break;
-        }
-
-        [...incomingLogs, ...outgoingLogs].forEach((log) => {
-            const mapKey = `${String(log.transactionHash || "").toLowerCase()}:${log.index}`;
-            if (collected.has(mapKey)) return;
-
-            let parsed;
-            try {
-                parsed = HBT_TRANSFER_INTERFACE.parseLog(log);
-            } catch (_) {
-                return;
-            }
-
-            const fromAddress = parsed?.args?.from;
-            const toAddress = parsed?.args?.to;
-            const rawValue = parsed?.args?.value;
-            if (!fromAddress || !toAddress || rawValue === undefined || rawValue === null) {
-                return;
-            }
-
-            const amountRaw = BigInt(rawValue.toString());
-            if (!(amountRaw > 0n)) return;
-
-            const { direction, kind, counterparty } = classifyHbtTransfer(
-                fromAddress,
-                toAddress,
-                normalizedWallet
-            );
-
-            collected.set(mapKey, {
-                txHash: log.transactionHash,
-                logIndex: log.index,
-                blockNumber: log.blockNumber,
-                from: toChecksumAddressOrEmpty(fromAddress),
-                to: toChecksumAddressOrEmpty(toAddress),
-                amount: ethers.formatUnits(amountRaw, HBT_DECIMALS),
-                amountRaw: amountRaw.toString(),
-                direction,
-                kind,
-                counterparty,
-                network: ACTIVE_CHAIN.networkTag
-            });
-        });
-
-        toBlock = fromBlock - 1;
-        chunkCount += 1;
-        if (chunkSize < HBT_TRANSFER_SCAN_CHUNK) {
-            chunkSize = Math.min(HBT_TRANSFER_SCAN_CHUNK, chunkSize * 2);
-        }
-    }
-
-    const sortedTransfers = Array.from(collected.values())
-        .sort((a, b) => {
-            if (a.blockNumber !== b.blockNumber) {
-                return b.blockNumber - a.blockNumber;
-            }
-            return b.logIndex - a.logIndex;
-        })
-        .slice(0, safeLimit);
-
-    const uniqueBlockNumbers = [...new Set(sortedTransfers.map((item) => item.blockNumber))];
-    const blockTimestampMap = new Map();
-    for (const blockNumber of uniqueBlockNumbers) {
-        const block = await provider.getBlock(blockNumber).catch(() => null);
-        if (block) {
-            blockTimestampMap.set(blockNumber, Number(block.timestamp) * 1000);
-        }
-    }
-
-    return sortedTransfers.map((transfer) => {
-        const timestampMs = blockTimestampMap.get(transfer.blockNumber) || 0;
-        return {
-            ...transfer,
-            timestampMs,
-            date: timestampMs
-                ? new Date(timestampMs + 9 * 60 * 60 * 1000).toISOString().split("T")[0]
-                : ""
-        };
-    });
-}
-
-async function getRecentHbtTransferHistoryWithFallbacks(walletAddress, limit = DEFAULT_HBT_TRANSFER_HISTORY_LIMIT) {
+async function scanHbtContractTransfersWithFallbacks(minBlock) {
     let lastError = null;
 
     for (const rpcUrl of HISTORY_RPC_URLS) {
         try {
             const provider = createReadOnlyProvider(rpcUrl);
-            return await getRecentHbtTransferHistory(provider, walletAddress, limit);
+            return await scanHbtContractTransfers(provider, { ...HBT_HISTORY_SCAN_CONFIG, minBlock });
         } catch (error) {
             lastError = error;
             console.warn(
@@ -1760,7 +1584,65 @@ async function getRecentHbtTransferHistoryWithFallbacks(walletAddress, limit = D
     }
 
     if (lastError) throw lastError;
-    return [];
+    return { transfers: [], latestBlock: null, complete: false };
+}
+
+/**
+ * HBT 계약의 전송 모음(hbt_transfer_index/{체인}). 2분 안에 누가 읽었으면 그대로, 아니면
+ * 저장한 블록 다음부터만 읽어 합친다. 읽기가 모두 실패해도 모아 둔 것이 있으면 그것을 쓴다.
+ * 화면이 4.5초에 포기해도 여기는 끝까지 읽고 저장한다 — 다음 사람은 빠르다.
+ */
+async function loadHbtTransferIndex() {
+    const indexRef = db.collection(HBT_TRANSFER_INDEX_COLLECTION).doc(ACTIVE_CHAIN.key);
+    const indexSnap = await indexRef.get().catch((error) => {
+        console.warn("[hbt-history] index read failed:", error?.message || error);
+        return null;
+    });
+    const index = readHbtTransferIndex(
+        indexSnap?.exists ? indexSnap.data() : null,
+        { chainKey: ACTIVE_CHAIN.key }
+    );
+    const nowMs = Date.now();
+    if (isHbtTransferIndexFresh(index, nowMs)) return index.transfers;
+
+    let scan;
+    try {
+        scan = await scanHbtContractTransfersWithFallbacks(hbtTransferScanStartBlock(index));
+    } catch (error) {
+        if (index && index.transfers.length) {
+            console.warn(
+                "[hbt-history] scan failed; using stored transfers:",
+                error?.shortMessage || error?.message || error
+            );
+            return index.transfers;
+        }
+        throw error;
+    }
+
+    // 두 사람이 거의 같이 열어 둘 다 읽었으면, 늦게 끝난 쪽이 먼저 저장된 것을 덮지 않게 지금 값과 합쳐 저장한다.
+    let next = combineHbtTransferIndex({ seen: index, scan });
+    try {
+        next = await db.runTransaction(async (tx) => {
+            const currentSnap = await tx.get(indexRef);
+            const current = readHbtTransferIndex(
+                currentSnap.exists ? currentSnap.data() : null,
+                { chainKey: ACTIVE_CHAIN.key }
+            );
+            const combined = combineHbtTransferIndex({ seen: index, current, scan });
+            tx.set(indexRef, {
+                chainKey: ACTIVE_CHAIN.key,
+                habitAddress: HABIT_ADDRESS,
+                scannedToBlock: combined.scannedToBlock,
+                transfers: combined.transfers,
+                updatedAtMs: nowMs,
+                updatedAt: FieldValue.serverTimestamp()
+            });
+            return combined;
+        });
+    } catch (error) {
+        console.warn("[hbt-history] index write failed:", error?.message || error);
+    }
+    return next.transfers;
 }
 
 function resolveStakeContractModeFromReceipt(receipt) {
@@ -3086,13 +2968,22 @@ exports.getHbtTransferHistory = onCall(
                 };
             }
 
-            const transfers = await getRecentHbtTransferHistoryWithFallbacks(walletAddress, limit);
+            const safeLimit = Math.min(
+                Math.max(Math.floor(limit) || DEFAULT_HBT_TRANSFER_HISTORY_LIMIT, 1),
+                MAX_HBT_TRANSFER_HISTORY_LIMIT
+            );
+            const indexTransfers = await loadHbtTransferIndex();
 
             return {
                 walletAddress,
                 chainKey: ACTIVE_CHAIN.key,
                 network: ACTIVE_CHAIN.networkTag,
-                transfers
+                transfers: hbtHistoryForWallet(indexTransfers, walletAddress, {
+                    stakingAddress: STAKING_ADDRESS,
+                    networkTag: ACTIVE_CHAIN.networkTag,
+                    decimals: HBT_DECIMALS,
+                    limit: safeLimit
+                })
             };
         } catch (error) {
             if (error instanceof HttpsError) throw error;
