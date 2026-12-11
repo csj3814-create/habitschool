@@ -214,6 +214,7 @@ const {
 } = require("./global-rewards");
 const { GALLERY_COMMENT_NOTIFICATION_TYPES } = require("./gallery-comments");
 const { decideGalleryCommentPush, buildGalleryCommentPushPayload } = require("./gallery-comment-push");
+const { isChatbotFriendNotification, getNotificationFriendshipId, decideChatbotFriendPush } = require("./chatbot-friend-push");
 
 // Firebase
 admin.initializeApp();
@@ -5616,9 +5617,28 @@ exports.toggleReactionOnPost = onCall(
 
 // addGalleryComment 는 functions/gallery-comments.js 로 옮겼다(콜드 스타트 때 이 파일 전체를 읽지 않게).
 
+async function sendChatbotFriendPush(notification) {
+    const friendshipId = getNotificationFriendshipId(notification);
+    const friendshipSnap = friendshipId ? await db.collection("friendships").doc(friendshipId).get() : null;
+    const decision = decideChatbotFriendPush({
+        notification,
+        friendship: friendshipSnap?.exists ? friendshipSnap.data() : null,
+    });
+    if (!decision.send) {
+        console.log(`chatbotFriendPush: ${notification.type} 보내지 않음(${decision.reason})`);
+        return;
+    }
+    const payload = notification.type === "friend_request"
+        ? buildFriendRequestPushPayload({ requesterName: decision.friendName, friendshipId })
+        : buildFriendConnectedPushPayload({ friendName: decision.friendName, friendshipId });
+    const sent = await sendPushToUsers([notification.postOwnerId], payload);
+    console.log(`chatbotFriendPush: ${notification.type} → 기기 ${sent}대`);
+}
+
 /**
  * 갤러리 댓글·답글 푸시 (2026-11-22). addGalleryComment 가 남긴 gallery_comment / gallery_reply 알림을 보고
  * 받는 사람에게 푸시한다. 보낼지·무엇을 보낼지는 functions/gallery-comment-push.js 가 정한다.
+ * 단톡방 챗봇이 남긴 친구 요청·연결 알림도 여기서 푸시한다(2026-12-11, functions/chatbot-friend-push.js).
  * 다른 종류의 알림 문서에도 불리지만 바로 돌아간다.
  */
 exports.sendGalleryCommentPush = onDocumentCreated(
@@ -5629,6 +5649,10 @@ exports.sendGalleryCommentPush = onDocumentCreated(
     },
     async (event) => {
         const notification = event.data?.data();
+        if (isChatbotFriendNotification(notification)) {
+            await sendChatbotFriendPush(notification);
+            return;
+        }
         if (!notification || !GALLERY_COMMENT_NOTIFICATION_TYPES.includes(notification.type)) return;
         const recipientId = String(notification.postOwnerId || "");
         if (!recipientId) return;
