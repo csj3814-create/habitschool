@@ -605,7 +605,6 @@ window.handleDashboardMoreToolsToggle = handleDashboardMoreToolsToggle;
 window.uploadBloodTestPhoto = uploadBloodTestPhoto;
 window.loadBloodTestHistory = loadBloodTestHistory;
 window.changeDisplayName = changeDisplayName;
-window.toggleChatbotLinkFallback = toggleChatbotLinkFallback;
 window.generateChatbotLinkCode = generateChatbotLinkCode;
 window.copyChatbotLinkCode = copyChatbotLinkCode;
 window.cancelChatbotConnect = cancelChatbotConnect;
@@ -615,7 +614,6 @@ window.maybeHandleChatbotConnect = maybeHandleChatbotConnect;
 window.handleLoggedOutChatbotConnect = handleLoggedOutChatbotConnect;
 window.retryPendingChatbotConnect = retryPendingChatbotConnect;
 window.dismissPendingChatbotConnect = dismissPendingChatbotConnect;
-window.openChatbotKakaoChat = openChatbotKakaoChat;
 window.requestFriend = requestFriend;
 window.requestFriendByCode = requestFriendByCode;
 window.submitProfileFriendCode = submitProfileFriendCode;
@@ -1168,7 +1166,6 @@ const GALLERY_MAX_RETRY_ATTEMPTS = 3;
 const SOCIAL_CHALLENGE_LOAD_TIMEOUT_MS = 2500;
 const OPTIONAL_DATA_TIMEOUT_LOG_THROTTLE_MS = 30_000;
 const CHATBOT_CONNECT_API_ORIGIN = 'https://habitchatbot.onrender.com';
-const CHATBOT_KAKAO_CHAT_URL = 'https://pf.kakao.com/_QDZZX/chat';
 const CHATBOT_CONNECT_PENDING_KEY = 'pendingChatbotConnectToken';
 const CHATBOT_CONNECT_FAILURE_KEY = 'pendingChatbotConnectFailure';
 const CHATBOT_CONNECT_RETRY_COOLDOWN_MS = 60 * 1000;
@@ -1179,7 +1176,6 @@ const _seenChallengeNotificationIdsByUid = new Map();
 const prepareShareMediaAssetsFn = httpsCallable(functions, 'prepareShareMediaAssets');
 const getMyInviteStatusFn = httpsCallable(functions, 'getMyInviteStatus');
 const applyMyShareSettingsFn = httpsCallable(functions, 'applyMyShareSettings');
-let _chatbotLinkFallbackExpanded = false;
 let _chatbotConnectToken = '';
 let _chatbotConnectInfo = null;
 let _chatbotConnectInfoPromise = null;
@@ -1199,14 +1195,6 @@ if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => installLocaleDomObserver(), { once: true });
 } else {
     installLocaleDomObserver();
-}
-
-function openChatbotKakaoChat() {
-    try {
-        window.open(CHATBOT_KAKAO_CHAT_URL, '_blank', 'noopener');
-    } catch (_) {
-        window.location.href = CHATBOT_KAKAO_CHAT_URL;
-    }
 }
 
 function normalizeShareTemplate(raw) {
@@ -7701,20 +7689,6 @@ function buildPendingChatbotConnectNotice() {
     `;
 }
 
-function setChatbotLinkFallbackExpanded(force) {
-    _chatbotLinkFallbackExpanded = typeof force === 'boolean'
-        ? force
-        : !_chatbotLinkFallbackExpanded;
-    const panel = document.getElementById('chatbot-link-fallback-panel');
-    const toggle = document.getElementById('chatbot-link-fallback-toggle');
-    if (panel) panel.style.display = _chatbotLinkFallbackExpanded ? 'block' : 'none';
-    if (toggle) toggle.textContent = _chatbotLinkFallbackExpanded ? '1:1 연결 접기' : '1:1 채팅으로 연결하기';
-}
-
-function toggleChatbotLinkFallback() {
-    setChatbotLinkFallbackExpanded();
-}
-
 function getChatbotConnectErrorMessage(code) {
     switch (String(code || '').toLowerCase()) {
         case 'login_required':
@@ -7983,7 +7957,6 @@ function buildChatbotLinkCommand(code) {
 
 function renderChatbotLinkStatus(userData = {}) {
     const statusEl = document.getElementById('chatbot-link-status');
-    const fallbackToggle = document.getElementById('chatbot-link-fallback-toggle');
     const codeBox = document.getElementById('chatbot-link-code-box');
     const commandEl = document.getElementById('chatbot-link-command');
     const expiryEl = document.getElementById('chatbot-link-expiry');
@@ -8024,10 +7997,6 @@ function renderChatbotLinkStatus(userData = {}) {
     }
 
     if (copyBtn) copyBtn.disabled = !isActive;
-    if (fallbackToggle && !fallbackToggle.dataset.bound) {
-        fallbackToggle.dataset.bound = '1';
-        setChatbotLinkFallbackExpanded(false);
-    }
 
     // Which mechanism was used is the member's business only in that it worked.
     const usedConnect = connectLastLinkedAt
@@ -8588,7 +8557,6 @@ async function generateChatbotLinkCode() {
     try {
         const fn = httpsCallable(functions, 'generateChatbotLinkCode');
         const result = await fn();
-        // The code box sits at the top level now, so leave the 1:1 fallback closed.
         renderChatbotLinkStatus({
             chatbotLinkCode: result.data?.code,
             chatbotLinkCodeExpiresAt: result.data?.expiresAt
