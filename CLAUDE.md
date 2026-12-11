@@ -123,9 +123,10 @@ node scripts/check-deployed-rules.mjs        # 스테이징과 운영. prod 만 
 - 이 단축 승인은 staging Hosting 및 Functions에만 적용하며 운영 배포나 Firestore/Storage 규칙·인덱스 배포로 확대하지 않는다.
 
 ### Gemini API
-- **gemini-2.0-flash 사용 금지** — deprecated됨
-- 반드시 `gemini-2.5-flash`만 사용
-- thinking 불필요한 작업: `thinkingConfig: { thinkingBudget: 0 }`
+- 모델 이름과 생각 끄기 설정은 **`functions/gemini-models.js` 에서만** 정한다. 호출하는 곳에 이름을 직접 적지 않는다(tests/gemini-models.test.js).
+- 모든 분석·번역·코칭은 `gemini-3.5-flash-lite`, 혈액검사만 `gemini-3.6-flash` (2026-12-11 결정).
+- `gemini-2.0-flash`·`gemini-2.5-flash` 사용 금지 — 2.5 는 2026-12-01 부터 구글이 3.5-flash-lite 로 돌려 답하고 있었다.
+- **이름만 바꾸지 말 것.** 3.x 는 `thinkingBudget: 0` 을 400 오류로 거절한다. 생각 끄기는 `thinkingConfig: { thinkingLevel: 'minimal' }`. 모델을 바꾸면 실제로 불러 보고 배포한다.
 
 ### Firebase SDK
 - 프로젝트 전체 버전: `12.19.0` — 다른 버전 동적 import 금지 (모든 `firebasejs/<버전>/` 이 같아야 한다. tests/firebase-sdk-version.test.js)

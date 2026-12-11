@@ -59,6 +59,7 @@ const {
 const { resolveStoredStreak } = require("./streak-freshness");
 const { createActiveDayReader, countActivityStreak } = require("./activity-streak");
 const { hasReachedMilestone } = require("./milestone-claim");
+const { GEMINI_MODEL, GEMINI_MODEL_BLOOD_TEST, GEMINI_THINKING_OFF } = require("./gemini-models");
 const {
     shouldStartPartnerCover,
     shouldMarkPartnerCoverCompleted,
@@ -3395,11 +3396,11 @@ async function analyzeExerciseFromText(textData, locale, correction) {
     try {
         const genAI = new GoogleGenerativeAI(GEMINI_API_KEY.value());
         const model = genAI.getGenerativeModel({
-            model: "gemini-2.5-flash",
+            model: GEMINI_MODEL,
             generationConfig: {
                 responseMimeType: "application/json",
                 maxOutputTokens: AI_MAX_OUTPUT_TOKENS,
-                thinkingConfig: { thinkingBudget: 0 }
+                thinkingConfig: GEMINI_THINKING_OFF
             }
         });
         const note = locale === "en"
@@ -3482,11 +3483,11 @@ exports.analyzeExercise = onCall(
 
             const genAI = new GoogleGenerativeAI(GEMINI_API_KEY.value());
             const model = genAI.getGenerativeModel({
-                model: "gemini-2.5-flash",
+                model: GEMINI_MODEL,
                 generationConfig: {
                     responseMimeType: "application/json",
                     maxOutputTokens: AI_MAX_OUTPUT_TOKENS,
-                    thinkingConfig: { thinkingBudget: 0 }
+                    thinkingConfig: GEMINI_THINKING_OFF
                 }
             });
 
@@ -3938,11 +3939,11 @@ exports.analyzeExerciseVideo = onCall(
 
             const genAI = new GoogleGenerativeAI(GEMINI_API_KEY.value());
             const model = genAI.getGenerativeModel({
-                model: "gemini-2.5-flash",
+                model: GEMINI_MODEL,
                 generationConfig: {
                     responseMimeType: "application/json",
                     maxOutputTokens: AI_MAX_OUTPUT_TOKENS,
-                    thinkingConfig: { thinkingBudget: 0 }
+                    thinkingConfig: GEMINI_THINKING_OFF
                 }
             });
 
@@ -4107,13 +4108,13 @@ exports.analyzeDiet = onCall(
             // 이 낱말로 계산하므로, 모델이 "반 정도" 같은 말을 지어내면 계산할 수 없다.
             const genAI = new GoogleGenerativeAI(GEMINI_API_KEY.value());
             const model = genAI.getGenerativeModel({
-                model: "gemini-2.5-flash",
+                model: GEMINI_MODEL,
                 generationConfig: {
                     responseMimeType: "application/json",
                     responseSchema: DIET_RESPONSE_SCHEMA,
                     // 숫자 칸에 0 을 끝없이 쓰는 응답을 빨리 끊는다(functions/diet-checks.js DIET_MAX_OUTPUT_TOKENS).
                     maxOutputTokens: DIET_MAX_OUTPUT_TOKENS,
-                    thinkingConfig: { thinkingBudget: 0 }
+                    thinkingConfig: GEMINI_THINKING_OFF
                 }
             });
             const contents = [
@@ -4261,11 +4262,11 @@ exports.analyzeSleepMind = onCall(
         try {
             const genAI = new GoogleGenerativeAI(GEMINI_API_KEY.value());
             const model = genAI.getGenerativeModel({
-                model: "gemini-2.5-flash",
+                model: GEMINI_MODEL,
                 generationConfig: {
                     responseMimeType: "application/json",
                     maxOutputTokens: AI_MAX_OUTPUT_TOKENS,
-                    thinkingConfig: { thinkingBudget: 0 }
+                    thinkingConfig: GEMINI_THINKING_OFF
                 }
             });
 
@@ -4445,11 +4446,11 @@ exports.analyzeStepScreenshot = onCall(
             // Gemini API 호출
             const genAI = new GoogleGenerativeAI(GEMINI_API_KEY.value());
             const model = genAI.getGenerativeModel({
-                model: "gemini-2.5-flash",
+                model: GEMINI_MODEL,
                 generationConfig: {
                     responseMimeType: "application/json",
                     maxOutputTokens: AI_MAX_OUTPUT_TOKENS,
-                    thinkingConfig: { thinkingBudget: 0 }
+                    thinkingConfig: GEMINI_THINKING_OFF
                 }
             });
 
@@ -5794,7 +5795,7 @@ exports.adminModerateReport = onCall(
 
 /**
  * 갤러리 글 자동 번역 (해외 3단계 E5-2, 2026-10-21 대표 결정 "처음 볼 때 번역해 저장").
- * 보는 사람 언어로 아직 번역되지 않은 칸(AI 분석·감사 일기·댓글)만 gemini-2.5-flash 로 한 번에 번역해
+ * 보는 사람 언어로 아직 번역되지 않은 칸(AI 분석·감사 일기·댓글)만 Gemini 로 한 번에 번역해
  * 글 문서의 translations.{locale} 에 { s: 원문 지문, t: 번역 } 으로 붙인다. 이미 맞는 번역이 있으면 모델을 부르지 않는다.
  * 원문은 건드리지 않는다. 닉네임은 번역하지 않는다. 회원 글은 서버만 쓴다 — 규칙 배포가 필요 없다.
  */
@@ -5849,11 +5850,11 @@ exports.translateGalleryPost = onCall(
         try {
             const genAI = new GoogleGenerativeAI(GEMINI_API_KEY.value());
             const model = genAI.getGenerativeModel({
-                model: "gemini-2.5-flash",
+                model: GEMINI_MODEL,
                 generationConfig: {
                     responseMimeType: "application/json",
                     maxOutputTokens: AI_MAX_OUTPUT_TOKENS_LONG,
-                    thinkingConfig: { thinkingBudget: 0 },
+                    thinkingConfig: GEMINI_THINKING_OFF,
                 },
             });
             const result = await withDeadline(
@@ -7508,6 +7509,9 @@ const BLOOD_TEST_ANALYSIS_PROMPT = `당신은 혈액검사 결과지를 읽어 �
 - weight: 체중 (kg)
 - waist: 허리둘레 (cm)
 
+## 여러 번의 결과가 나란히 있을 때
+- 표 머리글에서 가장 최근 검사일의 칸을 먼저 찾고, 모든 수치를 그 칸에서만 읽습니다. 지난 결과나 참고치 칸의 숫자를 쓰지 않습니다.
+
 ## 분석 기준
 각 수치에 대해:
 1. 정상 범위 판정: normal / borderline / abnormal
@@ -7556,6 +7560,9 @@ const BLOOD_TEST_ANALYSIS_PROMPT_EN = `You are Habit School's health helper AI t
 - height: height (cm)
 - weight: body weight (kg)
 - waist: waist circumference (cm)
+
+## When several results are printed side by side
+- First find the column of the most recent test date in the table header, and read every value from that column only. Never use numbers from earlier results or from the reference-range column.
 
 ## For each value
 1. Classify as: normal / borderline / abnormal
@@ -7988,11 +7995,11 @@ exports.analyzeBloodTest = onCall(
 
             const genAI = new GoogleGenerativeAI(GEMINI_API_KEY.value());
             const model = genAI.getGenerativeModel({
-                model: "gemini-2.5-flash",
+                model: GEMINI_MODEL_BLOOD_TEST,
                 generationConfig: {
                     responseMimeType: "application/json",
                     maxOutputTokens: AI_MAX_OUTPUT_TOKENS_LONG,
-                    thinkingConfig: { thinkingBudget: 0 }
+                    thinkingConfig: GEMINI_THINKING_OFF
                 }
             });
 
@@ -8141,11 +8148,11 @@ exports.analyzeBodyComposition = onCall(
 
             const genAI = new GoogleGenerativeAI(GEMINI_API_KEY.value());
             const model = genAI.getGenerativeModel({
-                model: "gemini-2.5-flash",
+                model: GEMINI_MODEL,
                 generationConfig: {
                     responseMimeType: "application/json",
                     maxOutputTokens: AI_MAX_OUTPUT_TOKENS,
-                    thinkingConfig: { thinkingBudget: 0 }
+                    thinkingConfig: GEMINI_THINKING_OFF
                 }
             });
 

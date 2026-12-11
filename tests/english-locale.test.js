@@ -21,8 +21,8 @@ describe('English locale plumbing', () => {
         expect(runtimeSource).toContain('locale === "en" ? DIET_ANALYSIS_PROMPT_EN : DIET_ANALYSIS_PROMPT');
         expect(runtimeSource).toContain('locale === "en" ? SLEEP_MIND_ANALYSIS_PROMPT_EN : SLEEP_MIND_ANALYSIS_PROMPT');
         expect(runtimeSource).toContain('locale === "en" ? STEP_SCREENSHOT_PROMPT_EN : STEP_SCREENSHOT_PROMPT');
-        expect(runtimeSource).toContain('model: "gemini-2.5-flash"');
-        expect(runtimeSource).toContain('thinkingConfig: { thinkingBudget: 0 }');
+        expect(runtimeSource).toContain('model: GEMINI_MODEL,');
+        expect(runtimeSource).toContain('thinkingConfig: GEMINI_THINKING_OFF');
     });
 
     it('allows users.locale while keeping existing shared user records', () => {

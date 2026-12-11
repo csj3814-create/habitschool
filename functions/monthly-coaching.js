@@ -31,6 +31,7 @@
  */
 
 const { onCall: baseOnCall, HttpsError } = require("firebase-functions/v2/https");
+const { GEMINI_MODEL, GEMINI_THINKING_OFF } = require("./gemini-models");
 const { localizedOnCall } = require("./error-messages");
 const onCall = localizedOnCall(baseOnCall);
 const { defineSecret } = require("firebase-functions/params");
@@ -484,13 +485,13 @@ async function writeCoachingLetter(summary, locale, { joinedDate = "" } = {}) {
     const { GoogleGenerativeAI } = require("@google/generative-ai");
     const genAI = new GoogleGenerativeAI(GEMINI_API_KEY.value());
     const model = genAI.getGenerativeModel({
-        model: "gemini-2.5-flash",
+        model: GEMINI_MODEL,
         generationConfig: {
             responseMimeType: "application/json",
             responseSchema: COACHING_RESPONSE_SCHEMA,
             maxOutputTokens: 4096,
             temperature: 0.6,
-            thinkingConfig: { thinkingBudget: 0 },
+            thinkingConfig: GEMINI_THINKING_OFF,
         },
     });
     const result = await model.generateContent(buildCoachingPrompt(summary, locale, { joinedDate }));

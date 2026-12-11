@@ -83,7 +83,7 @@ firebase deploy --project staging --only hosting,functions
 - `firestore.rules`, `storage.rules`, `firestore.indexes.json` 배포.
 - 회원 포인트·코인·기록 수정, 회원에게 메시지·이메일 보내기.
 - 제보의 `status` 를 `done` 으로 바꾸기 — 운영까지 올라간 뒤 사람이 관제탑에서 누른다.
-- Gemini 모델은 `gemini-2.5-flash` 만. Firebase SDK 는 12.19.0 만(CLAUDE.md).
+- Gemini 모델은 `functions/gemini-models.js` 에 적힌 것만. Firebase SDK 는 12.19.0 만(CLAUDE.md).
 
 ## 6. 보고 — 쉬운 한글로
 

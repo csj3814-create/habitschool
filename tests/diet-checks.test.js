@@ -181,7 +181,7 @@ describe('서버: analyzeDiet 가 새 계산을 거친다', () => {
     it('응답 틀을 쓰고, 모델의 JSON 을 그대로 돌려주지 않는다', () => {
         expect(fn).toContain('responseSchema: DIET_RESPONSE_SCHEMA');
         expect(fn).toContain('analysis = parseDietModelText(responseText);');
-        expect(fn).toContain('thinkingBudget: 0');
+        expect(fn).toContain('thinkingConfig: GEMINI_THINKING_OFF');
     });
 
     it('프롬프트에서 미량영양소 점수와 모델 등급을 뺐다', () => {

@@ -16,7 +16,9 @@
  *   640px · 기본 · 생각 512
  *   1280px · HIGH · 생각 512
  *
- * 프롬프트·모델은 운영과 같다(functions/runtime.js 의 DIET_ANALYSIS_PROMPT, gemini-2.5-flash).
+ * 프롬프트·모델은 운영과 같다(functions/runtime.js 의 DIET_ANALYSIS_PROMPT, functions/gemini-models.js).
+ * 2026-12-11 모델이 3.5-flash-lite 로 바뀌어 생각을 예산(0·512)이 아니라 단계(minimal·low)로 준다.
+ * 위 2.5 의 토큰 실측은 새 모델에서 다시 재지 않았다.
  *
  * 사용법:
  *   1) 분석
@@ -52,6 +54,7 @@ function requireFrom(name, candidates) {
 const MAIN_REPO = resolve(REPO, '..', '..', '..');
 const sharp = requireFrom('sharp', [REPO, MAIN_REPO]);
 const { GoogleGenerativeAI } = requireFrom('@google/generative-ai', [join(REPO, 'functions'), join(MAIN_REPO, 'functions')]);
+const { GEMINI_MODEL, GEMINI_THINKING_OFF } = require(join(REPO, 'functions', 'gemini-models.js'));
 
 const HIGH = 'MEDIA_RESOLUTION_HIGH';
 export const VARIANTS = [
@@ -94,10 +97,10 @@ function withTimeout(promise, ms) {
 async function analyze(genAI, prompt, jpeg, { thinking, media }) {
     const generationConfig = {
         responseMimeType: 'application/json',
-        thinkingConfig: { thinkingBudget: thinking }
+        thinkingConfig: thinking ? { thinkingLevel: 'low' } : GEMINI_THINKING_OFF
     };
     if (media) generationConfig.mediaResolution = media;
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash', generationConfig });
+    const model = genAI.getGenerativeModel({ model: GEMINI_MODEL, generationConfig });
     const startedAt = Date.now();
     const result = await withTimeout(model.generateContent([
         prompt,

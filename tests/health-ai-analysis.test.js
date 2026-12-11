@@ -127,6 +127,6 @@ describe('저장 · 갤러리', () => {
         const runtime = readRepoFile('functions/runtime.js');
         expect(runtime).toContain('if (!imageUrl && textData) {');
         expect(runtime).toContain('return analyzeExerciseFromText(textData, locale, correction);');
-        expect(runtime).toContain('model: "gemini-2.5-flash"');
+        expect(runtime).toContain('model: GEMINI_MODEL,');
     });
 });

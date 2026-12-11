@@ -30,8 +30,8 @@ describe('체성분 판독은 혈액검사와 같은 문을 지난다', () => {
     });
 
     it('프로젝트가 정한 모델과 thinking 설정을 쓴다', () => {
-        expect(body).toContain('"gemini-2.5-flash"');
-        expect(body).toContain('thinkingConfig: { thinkingBudget: 0 }');
+        expect(body).toContain('model: GEMINI_MODEL,');
+        expect(body).toContain('thinkingConfig: GEMINI_THINKING_OFF');
         expect(body).not.toContain('gemini-2.0-flash');
     });
 });

@@ -31,8 +31,8 @@ describe('a workout photo can say what it is', () => {
 
     it('uses the model the project standardised on', () => {
         const fn = runtime.split('exports.analyzeExercise = onCall(')[1].split('\n);\n')[0];
-        expect(fn).toContain('model: "gemini-2.5-flash"');
-        expect(fn).toContain('thinkingConfig: { thinkingBudget: 0 }');
+        expect(fn).toContain('model: GEMINI_MODEL,');
+        expect(fn).toContain('thinkingConfig: GEMINI_THINKING_OFF');
         expect(fn).not.toContain('gemini-2.0-flash');
     });
 

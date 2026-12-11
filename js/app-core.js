@@ -32754,7 +32754,7 @@ async function handleStepScreenshot(fileInput) {
         await uploadBytes(imgRef, file);
         const downloadUrl = await getDownloadURL(imgRef);
 
-        // 2. AI 분석 호출 (gemini-2.5-flash)
+        // 2. AI 분석 호출 (모델은 functions/gemini-models.js)
         const result = await requestStepScreenshotAnalysis(downloadUrl);
         if (!result) {
             showToast(t('steps.shot.readFailed'));

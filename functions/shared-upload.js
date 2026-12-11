@@ -21,6 +21,7 @@
  */
 
 const { onCall: baseOnCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
+const { GEMINI_MODEL, GEMINI_THINKING_OFF } = require("./gemini-models");
 // 콜러블이 던진 오류 문장에 영어를 싣는다(functions/error-messages.js, 해외 3단계 E6-2).
 const { localizedOnCall } = require("./error-messages");
 const onCall = localizedOnCall(baseOnCall);
@@ -336,12 +337,12 @@ exports.classifySharedHealthImage = onCall(
             const { GoogleGenerativeAI } = require("@google/generative-ai");
             const genAI = new GoogleGenerativeAI(GEMINI_API_KEY.value());
             const model = genAI.getGenerativeModel({
-                model: "gemini-2.5-flash",
+                model: GEMINI_MODEL,
                 generationConfig: {
                     responseMimeType: "application/json",
                     // 출력 상한이 없으면 되풀이하는 응답이 6만 토큰까지 청구된다(2026-11-22, runtime.js AI_MAX_OUTPUT_TOKENS).
                     maxOutputTokens: 4096,
-                    thinkingConfig: { thinkingBudget: 0 }
+                    thinkingConfig: GEMINI_THINKING_OFF
                 }
             });
 

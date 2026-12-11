@@ -109,11 +109,11 @@ describe('서버', () => {
         expect(post.translations).toEqual({ en: { 'comment|c2': { s: client.hashText('멋져요'), t: 'Awesome' } } });
     });
 
-    it('번역 함수는 gemini-2.5-flash 를 생각 없이 부르고, 댓글을 지우면 그 번역도 지운다', () => {
+    it('번역 함수는 Gemini 를 생각 없이 부르고, 댓글을 지우면 그 번역도 지운다', () => {
         const runtime = readRawRepoFile('functions/runtime.js');
         const fn = runtime.split('exports.translateGalleryPost = onCall(')[1].split('\n);\n')[0];
-        expect(fn).toContain('model: "gemini-2.5-flash"');
-        expect(fn).toContain('thinkingConfig: { thinkingBudget: 0 }');
+        expect(fn).toContain('model: GEMINI_MODEL,');
+        expect(fn).toContain('thinkingConfig: GEMINI_THINKING_OFF');
         expect(fn).toContain('pendingTranslationFields(post, locale)');
         const del = runtime.split('exports.deleteGalleryComment = onCall(')[1].split('\n);\n')[0];
         expect(del).toContain('pruneGalleryTranslations(');
