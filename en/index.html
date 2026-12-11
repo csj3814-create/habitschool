@@ -1972,10 +1972,13 @@
                         </div>
                     </div>
                     <p data-i18n="profile.body.measureHint" class="body-source-hint" style="margin-top:8px;">Measure your waist with a tape at navel height after breathing out. Visceral fat levels differ by device, so the score does not use them.</p>
-                    <!-- 저장 버튼은 묶음 끝에 하나다(#health-save-bar). 값을 건드리면 화면 아래에
-                         따라붙으므로, 숫자를 넣은 자리에서 바로 저장할 수 있다. -->
                     <!-- 인바디 변화 추이 -->
                     <div id="inbody-history-container" style="display:none; margin-top:14px;"></div>
+                </div>
+                <!-- 체성분은 자주 고치는 값이라 상자 바로 아래에도 저장 버튼을 둔다(2026-12-11 대표 요청). -->
+                <div class="health-save-bar">
+                    <button data-i18n="profile.saveAndScore" class="submit-btn" style="background: linear-gradient(135deg, #9C27B0 0%, #7B1FA2 100%); font-size:15px;"
+                        onclick="saveHealthProfile()">🧬 Save and update score</button>
                 </div>
 
                 <!-- 2. 체성분을 넣는 방법 — 한 번 읽으면 되는 안내라 기본은 접어 둔다.
@@ -2046,8 +2049,8 @@
 
                     <div class="tip-box" data-i18n-html="bloodTest.tip" style="margin-top:10px; padding:8px 12px; background:rgba(255,255,255,0.8); border-radius:8px; font-size:12px; color:#777; line-height:1.5;">💡 <strong>Tip:</strong> Make sure the numbers are sharp in the photo. For several pages, take or pick them all and analyze them together (up to 6).<br>📄 PDFs (up to 15MB) and Excel files (xlsx · xls · csv) from your clinic can be uploaded as they are.<br>🏥 Checkup reports and hospital lab reports both work.</div>
                 </div>
-                <!-- 건강 정보 저장은 여기 하나다. 예전에는 카드마다 같은 버튼이 네 개 있었다(2026-11-13).
-                     값을 건드리면 .is-dirty 가 붙어 화면 아래에 따라붙는다(js/health-card-folds.js). -->
+                <!-- 묶음 끝의 저장 버튼. 기본 정보 안과 체성분 상자 아래에도 같은 버튼이 있다.
+                     이것만 값을 건드리면 .is-dirty 가 붙어 화면 아래에 따라붙는다(js/health-card-folds.js). -->
                 <div class="health-save-bar" id="health-save-bar">
                     <button data-i18n="profile.saveAndScore" class="submit-btn" style="background: linear-gradient(135deg, #9C27B0 0%, #7B1FA2 100%); font-size:15px;"
                         onclick="saveHealthProfile()">🧬 Save and update score</button>

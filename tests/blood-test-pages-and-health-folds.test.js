@@ -77,10 +77,15 @@ describe('a result sheet of several pages is read as one', () => {
     });
 });
 
-describe('two save buttons instead of four', () => {
-    it('has one under basic info and one at the end of the cards', () => {
+describe('three save buttons: basic info, body composition, the end', () => {
+    it('has one under basic info, one right below the body card, and one at the end of the cards', () => {
         // 2026-11-13 대표: "기본정보 맨 아래에 저장 버튼은 하나 넣어줘."
-        expect(healthCards.match(/onclick="saveHealthProfile\(\)"/g)).toHaveLength(2);
+        // 2026-12-11 대표: "저장하고 점수 갱신 버튼 나의 체성분 박스 아래에도 하나 더 넣어줘."
+        expect(healthCards.match(/onclick="saveHealthProfile\(\)"/g)).toHaveLength(3);
+        const belowBody = healthCards.split('id="inbody-history-container"')[1].split('data-i18n="profile.bodyHow.title"')[0];
+        expect(belowBody.match(/onclick="saveHealthProfile\(\)"/g)).toHaveLength(1);
+        // 따라붙는 버튼은 하나뿐이다.
+        expect(healthCards.match(/id="health-save-bar"/g)).toHaveLength(1);
         const basic = INDEX.split('id="health-basic-card"')[1].split('</details>')[0];
         expect(basic.match(/onclick="saveHealthProfile\(\)"/g)).toHaveLength(1);
         expect(basic.indexOf('onclick="saveHealthProfile()"')).toBeGreaterThan(basic.indexOf('id="prof-med-other"'));
