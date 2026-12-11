@@ -200,18 +200,6 @@ describe.skipIf(!shouldRun)('Firestore privacy and economy boundaries', () => {
         }
     });
 
-    // js/app-core.js askFirstRecordReminderTime · turnOnFirstRecordReminder 가 남기는 세 번의 쓰기(2026-12-11).
-    it('lets a member save when to be reminded about the first record, keeping the earlier answers', async () => {
-        const userRef = doc(testEnv.authenticatedContext('owner').firestore(), 'users/owner');
-        const save = (fields) => setDoc(userRef, { settings: { firstRecordReminder: fields } }, { merge: true });
-        await assertSucceeds(save({ choice: '', result: '', at: serverTimestamp() }));
-        await assertSucceeds(save({ choice: 'pick', hour: 18 }));
-        await assertSucceeds(save({ result: 'granted', active: true, hour: 18, startDate: '2026-12-11' }));
-        const saved = (await getDoc(userRef)).data().settings.firstRecordReminder;
-        expect(saved).toMatchObject({ choice: 'pick', result: 'granted', active: true, hour: 18, startDate: '2026-12-11' });
-        expect(saved.at).toBeTruthy();
-    });
-
     describe('clinic pilot link (2026-11-17)', () => {
         beforeAll(async () => {
             await testEnv.withSecurityRulesDisabled(async (context) => {

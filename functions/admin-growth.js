@@ -34,7 +34,6 @@ function within(dateStr, from, to) {
  * @param {Array<{uid:string, createdDate:string, referred:boolean, lastAppOpenDate:string,
  *   firstRecordReturn?:{path:string, choice:string, result:string, shownDate:string}}>} input.users
  *   firstRecordReturn — 첫 기록 결과 창에서 본 길·누른 단추·기기 허락 결과(settings.firstRecordReturn)
- *   firstRecordReminder — 「나중에 할게요」 다음 "언제 알려 드릴까요?" 의 답(settings.firstRecordReminder)
  * @param {Object<string,string[]>} input.logDatesByUid 최근 45일 안의 기록일
  * @param {Array<{uid:string, kind:'lapse2'|'lapse7'|'firstRecord', date:string}>} input.emailSends
  * @param {string[]} input.pushUids 알림을 받을 기기가 하나라도 있는 회원
@@ -110,25 +109,6 @@ function buildAdminGrowth({ todayStr, users = [], logDatesByUid = {}, emailSends
         notAccepted: secondDayOf(notifySeen.filter((u) => u.firstRecordReturn.choice !== "accept")),
     };
 
-    // ── 9. 「나중에 할게요」 뒤 알림: 물어본 분 / 시각을 고른 분 / 허락된 분, 각각의 첫 기록률 (2026-12-11) ──
-    // 묻기 전 같은 무리(플레이 앱 「나중에」)의 첫 기록률은 28% 였다(11/20~12/9, 329명 중 92명).
-    // 물어본 날부터 7일 안에 기록이 있으면 첫 기록. 물어본 지 2~30일 된 분만 센다.
-    const reminderAsked = users.filter((u) => u.firstRecordReminder
-        && within(u.firstRecordReminder.shownDate, shift(todayStr, -30), shift(todayStr, -2)));
-    const firstRecordAfterAsk = (list) => {
-        const back = list.filter((u) => {
-            const d = u.firstRecordReminder.shownDate;
-            return hasLogBetween(u.uid, d, shift(d, 7));
-        }).length;
-        return { people: list.length, back, rate: ratio(back, list.length) };
-    };
-    const laterReminder = {
-        asked: firstRecordAfterAsk(reminderAsked),
-        picked: firstRecordAfterAsk(reminderAsked.filter((u) => u.firstRecordReminder.choice === "pick")),
-        granted: firstRecordAfterAsk(reminderAsked.filter((u) => u.firstRecordReminder.result === "granted")),
-        notPicked: firstRecordAfterAsk(reminderAsked.filter((u) => u.firstRecordReminder.choice !== "pick")),
-    };
-
     return {
         todayStr,
         signups: { last7: signups7, prev7: signupsPrev7 },
@@ -139,7 +119,6 @@ function buildAdminGrowth({ todayStr, users = [], logDatesByUid = {}, emailSends
         push: { active30: active30Uids.length, connected: pushConnected, rate: ratio(pushConnected, active30Uids.length) },
         spread: { signups30: signups30.length, referred30, referredRate: ratio(referred30, signups30.length), playApp30 },
         firstRecordNotify,
-        laterReminder,
     };
 }
 

@@ -141,7 +141,6 @@ const {
     getPossibleMemberDates,
     isWithinTimeZoneChangeQuietPeriod,
     selectHabitReminderRecipients,
-    selectFirstRecordReminders,
     selectStreakAlertRecipients,
     pickLatestPushDevicePerUser,
     isPushTokenEnabled,
@@ -10738,56 +10737,6 @@ async function getReminderEnabledUsers() {
     return snapshot.docs.map((docSnapshot) => ({ uid: docSnapshot.id, data: docSnapshot.data() || {} }));
 }
 
-function buildFirstRecordReminderPayload(locale) {
-    const target = getReminderTarget("diet");
-    const url = buildLocalizedAppPath(locale, target.tab, { focus: target.focus, source: "first-record-reminder" });
-    const english = normalizeLocale(locale) === "en";
-    return {
-        title: english ? "Time for your first log 📸" : "약속한 시간이에요 📸",
-        body: english
-            ? "One photo of the food or coffee in front of you is enough. Your 200P first-log gift is waiting."
-            : "지금 앞에 있는 음식이나 커피, 한 장이면 첫 기록이에요. 첫 기록 선물 200P도 들어와요.",
-        tag: "first-record-reminder",
-        url,
-        actions: buildNotificationActions([
-            { action: "record-now", title: english ? "Take a photo" : "지금 찍기", url }
-        ]),
-    };
-}
-
-/**
- * 가입할 때 「나중에 할게요」를 누르고 시각을 고른 회원을 부른다(settings.firstRecordReminder, 2026-12-11).
- * 고른 날부터 사흘, 하루 한 번, 첫 기록이 없을 때만. 기록했거나 사흘이 지나면 꺼서 다음부터 읽지 않는다.
- */
-async function sendFirstRecordReminders(now = Date.now()) {
-    const snapshot = await db.collection("users")
-        .where("settings.firstRecordReminder.active", "==", true)
-        .select("settings.firstRecordReminder", "timeZone", "timeZoneChangedAt")
-        .get();
-    const { due, expired } = selectFirstRecordReminders(
-        snapshot.docs.map((docSnap) => ({ uid: docSnap.id, data: docSnap.data() || {} })),
-        { now }
-    );
-    // 가입한 지 며칠 안 된 분들이라 기록 문서가 몇 개 없다.
-    const recorded = await Promise.all(due.map(async ({ uid }) => {
-        const logs = await db.collection("daily_logs").where("userId", "==", uid)
-            .select("awardedPoints", "awarded").limit(10).get();
-        return logs.docs.some((docSnap) => isActiveLog(docSnap.data()));
-    }));
-    const waiting = due.filter((_, index) => !recorded[index]);
-    const finished = [...expired, ...due.filter((_, index) => recorded[index]).map(({ uid }) => uid)];
-    await Promise.all(finished.map((uid) => db.doc(`users/${uid}`)
-        .update({ "settings.firstRecordReminder.active": false })
-        .catch((error) => console.warn(`[firstRecordReminder] 끄기 실패 (${uid}):`, error?.message || error))));
-
-    let targets = await collectPushTargetsForUsers(waiting.map(({ uid }) => uid));
-    targets = await reserveNotificationDeliveriesByMemberDate(
-        targets, new Map(waiting.map(({ uid, today }) => [uid, today])), "first-record-reminder"
-    );
-    if (targets.length > 0) await sendLocalizedMulticast(targets, buildFirstRecordReminderPayload);
-    console.log(`[firstRecordReminder] 켜 둔 분 ${snapshot.size} / 지금 ${due.length} / 보냄 ${targets.length} / 끔 ${finished.length}`);
-}
-
 function buildPersonalizedReminderPayload(locale, category) {
     const target = getReminderTarget(category);
     const url = buildLocalizedAppPath(locale, target.tab, { focus: target.focus, source: "habit-reminder" });
@@ -12765,17 +12714,6 @@ function readFirstRecordReturnForGrowth(value) {
     };
 }
 
-// settings.firstRecordReminder (「나중에 할게요」 다음에 고른 시각, 2026-12-11) → 계산에 쓰는 모양.
-function readFirstRecordReminderForGrowth(value) {
-    const shownMs = value?.at?.toMillis?.();
-    if (!value || !Number.isFinite(shownMs)) return null;
-    return {
-        choice: String(value.choice || ""),
-        result: String(value.result || ""),
-        shownDate: toKstDateString(new Date(shownMs)),
-    };
-}
-
 exports.getAdminGrowth = onCall(
     { region: "asia-northeast3", timeoutSeconds: 120 },
     async (request) => {
@@ -12784,7 +12722,7 @@ exports.getAdminGrowth = onCall(
         const windowStart = shiftDateString(todayStr, ADMIN_GROWTH_LOG_WINDOW_DAYS);
 
         const [usersSnap, logsSnap, emailSnap, pushSnap] = await Promise.all([
-            db.collection("users").select("createdAt", "referredBy", "settings.lastAppOpenDate", "settings.firstRecordReturn", "settings.firstRecordReminder").get(),
+            db.collection("users").select("createdAt", "referredBy", "settings.lastAppOpenDate", "settings.firstRecordReturn").get(),
             db.collection("daily_logs").where("date", ">=", windowStart).select("userId", "date", "awardedPoints").get(),
             db.collection("emailLogs").select("reEngagementHistory", "firstRecordNudge").get(),
             db.collectionGroup("pushTokens").select("token", "enabled").get(),
@@ -12799,7 +12737,6 @@ exports.getAdminGrowth = onCall(
                 referred: !!row.referredBy,
                 lastAppOpenDate: String(row.settings?.lastAppOpenDate || ""),
                 firstRecordReturn: readFirstRecordReturnForGrowth(row.settings?.firstRecordReturn),
-                firstRecordReminder: readFirstRecordReminderForGrowth(row.settings?.firstRecordReminder),
             };
         });
 
@@ -13056,13 +12993,6 @@ exports.sendDailyReminder = onSchedule(
         }
 
         console.log(`sendDailyReminder: ${sentTargetCount} targets / ${dueNow.length} due now / ${dueNow.length - reminderUsers.length} already logged`);
-
-        // 습관 알림과 따로 실패한다 — 한쪽이 넘어져도 다른 쪽은 간다.
-        try {
-            await sendFirstRecordReminders(now);
-        } catch (error) {
-            console.error("[firstRecordReminder] 실패:", error?.message || error);
-        }
     }
 );
 

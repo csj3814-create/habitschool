@@ -602,7 +602,6 @@
             </div>
             <!-- 첫 기록 뒤 알림 받기 (2026-11-23 설계 4-0). 알림이 둘째 날 기록에 듣는지 보는 줄. -->
             <div class="cards" style="margin:12px 0 0;">
-                <div class="card" style="grid-column:1 / -1;"><div class="lbl">「나중에 할게요」 뒤 알림 → 허락된 사람</div><div class="val" id="g-later-remind">-</div><div class="sub" id="g-later-remind-sub"></div></div>
                 <div class="card" style="grid-column:1 / -1;"><div class="lbl">첫 기록 뒤 알림 받기 → 허락된 사람</div><div class="val" id="g-first-notify">-</div><div class="sub" id="g-first-notify-sub"></div></div>
             </div>
         </div>
@@ -3309,18 +3308,6 @@
 
         setAdminText('g-referred', growthRate(g.spread.referredRate));
         html('g-referred-sub', `최근 30일 가입 ${g.spread.signups30}명 중 ${g.spread.referred30}명<br>어디서 왔는지는 「가입 통계」 탭`);
-
-        // 「나중에 할게요」 다음 "언제 알려 드릴까요?"(settings.firstRecordReminder, 2026-12-11)부터 쌓인다.
-        const lr = g.laterReminder;
-        if (lr) {
-            const part = (label, x) => `${label} ${x.people}명 → 첫 기록 ${x.back}명 (${growthRate(x.rate)})`;
-            setAdminText('g-later-remind', lr.asked.people ? `${lr.asked.people}명 중 ${lr.granted.people}명` : '-');
-            html('g-later-remind-sub', [
-                `가입할 때 「나중에」를 눌러 시각을 물어본 지 2~30일 된 플레이 앱 회원. 첫 기록 = 물어본 날부터 7일 안. 묻기 전에는 28%였어요`,
-                `${part('물어본 분', lr.asked)} · ${part('시각을 고른 분', lr.picked)} · ${part('허락된 분', lr.granted)}`,
-                part('고르지 않은 분', lr.notPicked),
-            ].join('<br>'));
-        }
 
         // 앱이 settings.firstRecordReturn 을 남기기 시작한 뒤(2026-11-23 배포)부터 쌓인다. 예전 함수가 응답하면 칸만 비운다.
         const fn = g.firstRecordNotify;
