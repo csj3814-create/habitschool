@@ -184,7 +184,7 @@ import { loadGlobalRewards } from './global-rewards.js?v=637';
 import { loadMonthlyCoaching } from './monthly-coaching.js?v=637';
 import { formatBadgedName } from './global-rewards-core.js?v=637';
 import { buildRewardGoalView, describeFirstRecordGoal } from './reward-pace.js?v=637';
-import { isSecondRecordDay, nextMealReminderHour, normalizeReminderPermissionResult, resolveReturnPath, secondRecordReminderHour, shouldOfferSecondRecordReminder } from './first-record-return.js?v=637';
+import { firstRecordReminderOptions, isSecondRecordDay, nextMealReminderHour, normalizeReminderPermissionResult, resolveReturnPath, secondRecordReminderHour, shouldOfferSecondRecordReminder } from './first-record-return.js?v=637';
 import {
     hasSeenRunbickersInvite,
     isRunbickersSpecialInvite,
@@ -412,6 +412,7 @@ window.selectOnboardingHabit = selectOnboardingHabit;
 window.goOnboardingStep = goOnboardingStep;
 window.startOnboardingDietPhoto = startOnboardingDietPhoto;
 window.skipOnboardingPhoto = skipOnboardingPhoto;
+window.answerFirstRecordReminder = answerFirstRecordReminder;
 window.startPartnerCoverFirstRun = startPartnerCoverFirstRun;
 window.enableFirstRecordReminder = enableFirstRecordReminder;
 window.acceptSecondRecordReminder = acceptSecondRecordReminder;
@@ -2942,6 +2943,7 @@ const NOTIFICATION_RECORD_ATTRIBUTION_MS = 2 * 60 * 60 * 1000;
 function rememberNotificationRecordEntry(params = {}) {
     const source = String(params.source || '').trim();
     const isReminder = source === 'habit-reminder'
+        || source === 'first-record-reminder'
         || source === 'streak-alert'
         || source.startsWith('diet-program-');
     const tab = ['diet', 'exercise', 'sleep'].includes(params.tab) ? params.tab : '';
@@ -31329,10 +31331,11 @@ async function completeOnboarding({ openRecord = true, choice = '' } = {}) {
 
     // 200P 는 여기서 주지 않는다. 2026-11-23 부터 첫 기록 선물 — 서버(awardPoints)가 첫 기록 뒤에 준다.
 
-    document.getElementById('onboarding-modal').style.display = 'none';
     clearPendingSignupOnboardingState();
     clearPendingGuestAuthIntent();
     _selectedOnboardingHabit = '';
+    const reminderPicked = openRecord && choice === 'later' && await askFirstRecordReminderTime();
+    document.getElementById('onboarding-modal').style.display = 'none';
     if (window._invalidateDashboardCache) window._invalidateDashboardCache();
     // 고른 습관의 기록 화면으로 바로 보낸다.
     //
@@ -31345,7 +31348,8 @@ async function completeOnboarding({ openRecord = true, choice = '' } = {}) {
         openPendingHabitGroupLink();
     } else if (openRecord) {
         openWeeklyMissionRecord(selectedHabit, { trackStart: true });
-        showToast(isEnglishLocale() ? '🌞 Habit picked. Log your first one today!' : '🌞 좋아요! 사진 한 장이면 첫 기록이에요.');
+        // 시각을 고른 분에게는 "○시에 알려 드릴게요" 가 뜬다(turnOnFirstRecordReminder).
+        if (!reminderPicked) showToast(isEnglishLocale() ? '🌞 Habit picked. Log your first one today!' : '🌞 좋아요! 사진 한 장이면 첫 기록이에요.');
     } else {
         trackProductEvent('first_record_start', {
             tab: selectedHabit,
@@ -31392,12 +31396,99 @@ function startPartnerCoverFirstRun(choice = 'running') {
     if (!openPendingHabitGroupLink()) window.openHabitGroupDirectory();
 }
 
-// "나중에 할게요" — 식단 탭으로 간다. 거기 맨 위 첫 기록 권유("다음 식사를 기다리지 마세요")가 맞는다.
+// "나중에 할게요" — 플레이 앱이면 알릴 시각을 하나 묻고(askFirstRecordReminderTime), 식단 탭으로 간다.
+// 거기 맨 위 첫 기록 권유("다음 식사를 기다리지 마세요")가 맞는다.
 // 예전에는 "다음 끼니 때 찍어서 올려 주세요" 칸을 띄웠는데, 그 뒤 돌아온 사람이 거의 없었다(2026-11-07).
 function skipOnboardingPhoto() {
     trackFirstRecordStep('first_record_later');
     selectOnboardingHabit('diet');
     completeOnboarding({ choice: 'later' });
+}
+
+// 「나중에 할게요」 다음: "언제 알려 드릴까요?" (2026-12-11, tasks/2026-12-11_나중에_할게요_알림.md)
+// 11/20~12/9 플레이 앱에서 「나중에」를 고른 329명 중 첫 기록은 28%. 기록 없는 237명 가운데 알림이 연결된 분은
+// 6명이라 다시 부를 길이 없었다. 알림은 첫 기록 결과 창에서만 물었으니 기록이 없으면 묻지도 못했다.
+// 웹에서는 묻지 않는다(웹에는 알림을 권하지 않는다, 2026-11-23 설계). 모임 링크로 온 분은 모임 창이 먼저다.
+let _firstRecordReminderAsk = null;
+
+// 가입 안내 창의 두 칸 중 하나만 보인다. 답이 끝나면 첫 칸으로 되돌려 둔다 — 같은 화면에서 다른 계정이 가입할 수 있다.
+function showOnboardingPanel(asking) {
+    document.getElementById('ob-step-1').style.display = asking ? 'none' : '';
+    document.getElementById('ob-step-remind').style.display = asking ? 'block' : 'none';
+    document.getElementById('onboarding-modal').setAttribute('aria-labelledby', asking ? 'onboarding-remind-title' : 'onboarding-title');
+}
+
+/** 이 회원의 답을 기다리는 중이면 true. 다른 계정의 질문이 남아 있으면 치운다. */
+function isAskingFirstRecordReminder(uid) {
+    if (!_firstRecordReminderAsk) return false;
+    if (_firstRecordReminderAsk.uid === uid) return true;
+    _firstRecordReminderAsk = null;
+    showOnboardingPanel(false);
+    return false;
+}
+
+function recordFirstRecordReminder(fields) {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return Promise.resolve();
+    return setDoc(doc(db, 'users', uid), { settings: { firstRecordReminder: fields } }, { merge: true });
+}
+
+function noteFirstRecordReminder(fields) {
+    recordFirstRecordReminder(fields)
+        .catch((error) => console.warn('[첫 기록 알림] 고른 답 기록 실패:', error?.message || error));
+}
+
+/** 시각을 고르면 true, 알림 없이 가거나 물을 자리가 아니면 false. 답할 때까지 가입 안내 창이 떠 있다. */
+function askFirstRecordReminderTime() {
+    const uid = auth.currentUser?.uid || '';
+    if (isAskingFirstRecordReminder(uid)) return _firstRecordReminderAsk.promise;
+    const list = document.getElementById('onboarding-remind-options');
+    if (!uid || !list || !getFirstRecordReturnContext().inPlayApp || hasPendingHabitGroupLink()) return Promise.resolve(false);
+    const today = getKstDateString();
+    const options = firstRecordReminderOptions(getKstHour()).map(({ hour, dayOffset }) => ({
+        hour,
+        startDate: addDaysFromKstDateString(today, dayOffset),
+        label: t(`onboarding.remind.${dayOffset ? 'tomorrow' : 'today'}.${hour}`)
+    }));
+    list.innerHTML = options.map(({ label }, index) =>
+        `<button type="button" class="onboarding-remind-btn" onclick="answerFirstRecordReminder(${index})">${escapeHtml(label)}</button>`).join('');
+    showOnboardingPanel(true);
+    document.getElementById('onboarding-remind-title')?.focus();
+    noteFirstRecordReminder({ choice: '', result: '', at: serverTimestamp() });
+    const ask = { uid, options };
+    ask.promise = new Promise((resolve) => { ask.resolve = resolve; });
+    _firstRecordReminderAsk = ask;
+    return ask.promise;
+}
+
+// index 없이 부르면 "알림 없이 둘러볼게요".
+function answerFirstRecordReminder(index = -1) {
+    const ask = _firstRecordReminderAsk;
+    if (!ask) return;
+    _firstRecordReminderAsk = null;
+    const picked = ask.options[index];
+    // 기기 허락 창은 누른 그 손길 안에서 띄워야 한다 — 창을 닫기 전에 부른다.
+    if (picked) turnOnFirstRecordReminder(picked);
+    else noteFirstRecordReminder({ choice: 'skip' });
+    ask.resolve(!!picked);
+    showOnboardingPanel(false);
+}
+
+// 고른 시각부터 사흘, 첫 기록이 없을 때만 서버가 하루 한 번 부른다(sendFirstRecordReminders).
+// 매일 가는 습관 알림(reminderPreference)과 다르다 — 그건 첫 기록 결과 창에서 따로 묻는다.
+async function turnOnFirstRecordReminder({ hour, startDate, label }) {
+    const permission = window.ensureAppNotificationPermission?.();
+    noteFirstRecordReminder({ choice: 'pick', hour });
+    const status = normalizeReminderPermissionResult((await permission)?.status);
+    const granted = status === 'granted';
+    try {
+        await recordFirstRecordReminder({ result: status, ...(granted ? { active: true, hour, startDate } : {}) });
+    } catch (error) {
+        console.warn('[첫 기록 알림] 알림 시각 저장 실패:', error?.message || error);
+        if (granted) showToast(isEnglishLocale() ? 'Could not save the reminder time. Please try again shortly.' : '알림 시각을 저장하지 못했어요.');
+        return;
+    }
+    if (granted) showToast(t('onboarding.remind.saved', { when: label }));
 }
 
 function getFirstRecordReturnContext() {
@@ -31741,6 +31832,9 @@ async function checkOnboarding() {
 
     try {
         const userSnap = await getDoc(doc(db, "users", user.uid));
+        // "언제 알려 드릴까요?" 의 답을 기다리는 중이면 그대로 둔다. 가입 안내는 이미 저장돼 있어 아래로 가면
+        // 답하기 전에 창이 닫힌다. 읽는 사이에 질문이 뜰 수도 있어 읽은 뒤에 본다.
+        if (isAskingFirstRecordReminder(user.uid)) return;
         const userData = userSnap.exists() ? userSnap.data() : {};
         syncFirstRecordNudge(user.uid, userData);
         const pendingSignupState = readPendingSignupOnboardingState();

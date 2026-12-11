@@ -3894,6 +3894,14 @@
                 <button class="submit-btn onboarding-start-btn" id="onboarding-start-btn" type="button" onclick="startOnboardingDietPhoto()" data-i18n-initial="onboarding.start">📸 Take a photo now</button>
                 <button class="onboarding-later-btn" type="button" onclick="skipOnboardingPhoto()" data-i18n="onboarding.later">Maybe later</button>
             </div>
+            <!-- 플레이 앱에서 「나중에 할게요」를 누르면 위 칸 대신 보인다(askFirstRecordReminderTime). tasks/2026-12-11_나중에_할게요_알림.md -->
+            <div id="ob-step-remind" class="onboarding-step" style="display:none;">
+                <div class="onboarding-habit-icon" aria-hidden="true">⏰</div>
+                <h3 id="onboarding-remind-title" tabindex="-1" data-i18n="onboarding.remind.title">When should we remind you?</h3>
+                <p class="onboarding-habit-desc" data-i18n="onboarding.remind.desc">One photo of the food in front of you then is your first log. We’ll remind you for three days at most, and stop once you log.</p>
+                <div id="onboarding-remind-options" class="onboarding-remind-options"></div>
+                <button class="onboarding-later-btn" type="button" onclick="answerFirstRecordReminder()" data-i18n="onboarding.remind.skip">No reminder, just look around</button>
+            </div>
             <!-- 런비커스 전용 앱(html.partner-runbickers)일 때만 위 칸 대신 보인다. tasks/2026-11-20_런비커스_전용앱_커버.md -->
             <div id="ob-step-runbickers" class="onboarding-step partner-cover-only runbickers-onboarding">
                 <img class="partner-cover-onboarding-logo" src="assets/partners/runbickers-logo.png" alt="Runbickers" width="150" height="130" loading="lazy">

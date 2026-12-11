@@ -975,6 +975,30 @@ html.guest-demo-active .content-section > :not(.guest-demo-host) {
     cursor: pointer;
 }
 
+/* 「나중에 할게요」 다음 — 알릴 시각 셋. 어느 것도 앞세우지 않는다. */
+.onboarding-remind-options {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.onboarding-remind-btn {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 14px;
+    border: 1px solid #ffc174;
+    border-radius: 13px;
+    background: #fff8ee;
+    color: #7a4a1c;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+#onboarding-remind-title:focus {
+    outline: none;
+}
+
 /* 다음 끼니에 돌아올 길 하나 (js/first-record-return.js). 단추는 창의 큰 단추(#first-record-next-btn)다. */
 .first-record-return {
     display: grid;

@@ -69,6 +69,37 @@ function selectHabitReminderRecipients(users = [], { now = Date.now(), loggedDat
     return recipients;
 }
 
+// 「나중에 할게요」를 고른 회원이 정한 시각에 부르는 날 수. 사흘이 지나면 그만 부른다(2026-12-11).
+const FIRST_RECORD_REMINDER_DAYS = 3;
+
+/**
+ * 첫 기록 알림(settings.firstRecordReminder)을 켠 회원을 나눈다.
+ *  - due: 지금이 고른 시각(회원 시각)이고 시작 날부터 사흘 안이다. 이미 기록했는지는 부르는 쪽이 본다.
+ *  - expired: 사흘이 지났거나 값이 망가졌다. 부르는 쪽이 꺼서 다음부터 읽지 않게 한다.
+ * @param {{uid: string, data: object}[]} users
+ * @returns {{due: {uid: string, today: string}[], expired: string[]}}
+ */
+function selectFirstRecordReminders(users = [], { now = Date.now() } = {}) {
+    const due = [];
+    const expired = [];
+    (users || []).forEach(({ uid, data } = {}) => {
+        const reminder = data?.settings?.firstRecordReminder;
+        if (!uid || reminder?.active !== true) return;
+        const startDate = String(reminder.startDate || "");
+        const hour = Number(reminder.hour);
+        const today = getMemberToday(data, now);
+        const valid = /^\d{4}-\d{2}-\d{2}$/.test(startDate) && Number.isInteger(hour) && hour >= 0 && hour <= 23;
+        if (!valid || today >= addDaysToDateString(startDate, FIRST_RECORD_REMINDER_DAYS)) {
+            expired.push(uid);
+            return;
+        }
+        if (today < startDate || hour !== getMemberHour(data, now)) return;
+        if (isWithinTimeZoneChangeQuietPeriod(data, now)) return;
+        due.push({ uid, today });
+    });
+    return { due, expired };
+}
+
 /**
  * 지금 연속 알림을 받을 회원. 회원 시각이 밤 10시이고, 회원의 어제 기록했고 오늘은 아직이다.
  * 오늘 밤 실제로 연속을 잃는 사람만이다(2026-09-23 — 저장된 currentStreak 를 믿지 않는다).
@@ -156,6 +187,8 @@ module.exports = {
     isWithinTimeZoneChangeQuietPeriod,
     getPossibleMemberDates,
     selectHabitReminderRecipients,
+    FIRST_RECORD_REMINDER_DAYS,
+    selectFirstRecordReminders,
     selectStreakAlertRecipients,
     getKstHour,
     buildNotificationLedgerId,
