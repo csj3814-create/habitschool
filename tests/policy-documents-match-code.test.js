@@ -171,7 +171,13 @@ describe('the documents stay in step with each other', () => {
 
     it('matches the consent version recorded against each signup', () => {
         // 문서가 바뀌면 기록된 동의 버전도 바뀌어야 누가 어느 판에 동의했는지 알 수 있다.
-        expect(readRepoFile('js/auth.js')).toContain("const CONSENT_DOC_VERSION = '2026-08-15';");
+        // 두 방침의 「최근 변경」 날짜와 하나로 묶는다. 한쪽만 고치면 여기서 깨진다.
+        const version = readRepoFile('js/auth.js').match(/const CONSENT_DOC_VERSION = '(\d{4}-\d{2}-\d{2})';/)[1];
+        const [year, month, day] = version.split('-').map(Number);
+        const enDate = new Date(Date.UTC(year, month - 1, day))
+            .toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+        expect(KO_PRIVACY).toContain(`최근 변경: ${year}년 ${month}월 ${day}일`);
+        expect(EN_PRIVACY).toContain(`Last changed: ${enDate}`);
     });
 
     it('names the operator and the coupon vendor by their registered names', () => {
@@ -215,8 +221,31 @@ describe('the documents stay in step with each other', () => {
         // 결과지가 학습에 쓰이고 검토자가 읽을 수 있어, 방침 문구가 완전히 달라진다.
         expect(KO_PRIVACY).toContain('유료 등급으로 이용합니다');
         expect(KO_PRIVACY).toContain('사람인 검토자가 내용을 읽지 않습니다');
-        expect(EN_PRIVACY).toContain('on a <strong>paid tier.</strong>');
+        expect(EN_PRIVACY).toContain('on a <strong>paid tier</strong> for both the AI features in the app and the Habit Coach chat');
         expect(EN_PRIVACY).toContain('human reviewers do not read the content');
+    });
+
+    // 2026-12-11: 해빛코치 채팅은 앱과 다른 서버·저장소를 쓴다. 채팅을 쓰면 싱가포르와 미국으로 나가고,
+    // 채팅에서 만든 링크는 로그인 없이 열린다. 앱 방침이 채팅까지 다루므로 여기서 빠지면 안 된다.
+    it('discloses where the Habit Coach chat sends data, and that its links are public', () => {
+        for (const text of ['Render Services, Inc.', 'asia-southeast1', '!하루영상', '!연결 해제']) {
+            expect(KO_PRIVACY).toContain(text);
+            expect(EN_PRIVACY).toContain(text);
+        }
+        expect(KO_PRIVACY).toContain('링크를 아는 누구나 로그인 없이 볼 수 있습니다');
+        expect(EN_PRIVACY).toContain('can view it without signing in');
+        // 채팅은 연결하지 않은 사람의 정보를 저장하지 않는다. 옛 "30일 뒤 삭제" 문구가 되살아나면 거짓말이 된다.
+        expect(KO_PRIVACY).not.toContain('연결하지 않은 채 30일이 지나면');
+        expect(EN_PRIVACY).not.toContain('after 30 days if');
+    });
+
+    it('lists what the app itself sends to Gemini, not only photos', () => {
+        for (const text of ['수면·마음 기록 글', '체성분 사진', '4주 코칭을 신청하신 경우', '갤러리에서 번역해 보여 주는 글']) {
+            expect(KO_PRIVACY).toContain(text);
+        }
+        for (const text of ['sleep and mind entries', 'body composition photos', '4-week coaching', 'gallery text translated for display']) {
+            expect(EN_PRIVACY).toContain(text);
+        }
     });
 
     it('has no blanks left in either language', () => {

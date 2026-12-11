@@ -32,7 +32,7 @@
 <body>
 <div class="container">
     <h1>Privacy Policy</h1>
-    <p class="date">Effective date: August 15, 2026 · Last changed: November 27, 2026 (reads heart rate, speed and route shape during workouts from Health Connect; route latitude and longitude never leave the device; saved automatically when the app opens, 1-d)</p>
+    <p class="date">Effective date: August 15, 2026 · Last changed: December 11, 2026 (Habit Coach chat: items collected, processors and overseas transfer, share links; 1-d, 1-f, 2, 4, 5, 6-a)</p>
 
     <p>Habit School (the “Service”) complies with the Personal Information Protection Act of the Republic of Korea and other applicable laws. This policy describes only the data the Service actually collects, stores, and transmits.</p>
 
@@ -75,6 +75,7 @@
         <li><strong>Route latitude and longitude never leave your device.</strong> On the device the route is turned into a scale-free shape that does not reveal where or how large it is, and only that shape is saved. It is not sent to any map service.</li>
         <li>Exercise and sleep records may appear as cards to other members according to your gallery sharing settings; turn off exercise or mind sharing in settings to hide them.</li>
         <li>Information received from Health Connect is used only to provide the features above. <strong>It is not used for advertising or marketing, not sold, and not provided to third parties.</strong> Processing and storage of saved records follow Sections 4 and 5.</li>
+        <li>If you link the Habit Coach chat, your exercise, step and sleep records are also used to answer you there. A share link <strong>you create yourself</strong> in the chat (<code>!해빛기록</code>, <code>!하루영상</code>) may contain these records, and <strong>anyone who has the link can view it without signing in.</strong> Nothing is made public this way unless you create a link.</li>
         <li>Weight and body composition are sensitive information (1-c) and are read only with that separate consent.</li>
         <li>You can turn off the permissions at any time in your phone's Health Connect settings; we stop reading from then on. Records you already saved are deleted when you delete your account, and you may request deletion earlier as described in Section 8.</li>
     </ul>
@@ -87,12 +88,15 @@
     <h3>f. Collected when you use a Habit Coach chat command</h3>
     <p>Only when you enter a command <strong>beginning with <code>!</code></strong> in a KakaoTalk chat — <code>!오늘</code>, <code>!연결</code> and the like — we collect the following in order to carry it out.</p>
     <ul>
-        <li>The command you typed</li>
+        <li>The command you typed and any question you wrote with it</li>
         <li>The name (nickname) KakaoTalk displays for you</li>
+        <li>If you link your app account: your Google account email address, app account identifier (UID), and the time of linking</li>
+        <li>If you create a share link (<code>!해빛기록</code>, <code>!하루영상</code>): your app account identifier (UID), the date of the record, and the times the link was created and last opened</li>
     </ul>
     <div class="callout">
         <p><strong>Ordinary messages, meaning anything not starting with <code>!</code>, are never sent to our server.</strong> The relay only forwards commands, so normal conversation is not collected at all.</p>
-        <p>The nickname is used <strong>solely to link your chat account to your app account</strong>. It is deleted after 30 days if no link is made, and you can use every feature of the app without linking.</p>
+        <p>The nickname is used to answer your commands and to link your chat account to your app account. <strong>If you have not linked, your nickname and commands are not stored in our database.</strong> Server logs keep the nickname and the command name; for free-form questions they keep only the character count, not the text. Logs are erased when the hosting provider's retention period ends (30 days at most). You can use every feature of the app without linking.</p>
+        <p><strong>Anyone who has a link made with <code>!해빛기록</code> or <code>!하루영상</code> can view it without signing in.</strong> It shows your name, photos, exercise videos and gratitude journal unless you have hidden them in your sharing settings. Hidden records no longer appear, and the link closes when you delete your account.</p>
     </div>
 
     <h3>g. Blockchain wallet data</h3>
@@ -117,7 +121,7 @@
         <li>Awarding and managing points, and running weekly missions and challenges</li>
         <li>Exchanging points for mobile coupons and delivering them</li>
         <li>Issuing and displaying blockchain token rewards</li>
-        <li>Linking a KakaoTalk group-chat account to an app account</li>
+        <li>Linking a KakaoTalk group-chat account to an app account, looking up records and providing share links in the chat, and AI answers and coaching</li>
         <li>Sending push notifications</li>
         <li>Improving the service, responding to errors, and preventing abuse</li>
     </ul>
@@ -143,14 +147,15 @@
         <table>
             <tr><th>Processor</th><th>Entrusted work</th></tr>
             <tr><td>Google LLC (Firebase)</td><td>Authentication, database storage, photo and video file storage, server-side functions, push notification delivery</td></tr>
-            <tr><td>Google LLC (Gemini API)</td><td>AI analysis of meal and exercise photos and blood test reports</td></tr>
+            <tr><td>Google LLC (Gemini API)</td><td>AI analysis of meal, exercise, sleep, mind and body composition records and blood test reports, 4-week coaching, gallery translation, and Habit Coach chat answers and coaching</td></tr>
+            <tr><td>Render Services, Inc.</td><td>Hosting the Habit Coach chat server and share-link pages</td></tr>
             <tr><td>Google LLC (Google Analytics)</td><td>Usage statistics</td></tr>
         </table>
     </div>
     <p>Our agreements with processors include terms requiring personal information to be handled safely, and we oversee their compliance.</p>
 
     <h2>5. Where your data is stored, and transfers overseas</h2>
-    <p>Where your data lives depends on what kind it is. <strong>Text — your logs, health figures and journal entries — is stored in Seoul, Republic of Korea, but the photos and videos you upload are stored in the United States.</strong> The table below sets out which is which.</p>
+    <p>Where your data lives depends on what kind it is. <strong>Text — your logs, health figures and journal entries — is stored in Seoul, Republic of Korea, but the photos and videos you upload are stored in the United States.</strong> If you use the Habit Coach chat, the linking data is stored in Singapore, and the records needed to answer you are processed on servers outside Korea. The table below sets out which is which.</p>
     <div class="wrap">
         <table>
             <tr><th>Party</th><th>Processing location</th><th>Items</th><th>Time and method</th><th>Purpose and retention</th></tr>
@@ -171,17 +176,38 @@
             <tr>
                 <td>Google LLC<br>(Gemini API) — <strong>overseas transfer</strong></td>
                 <td>Any country in which Google or its agents maintain facilities; not limited to a specific country</td>
-                <td>Meal and exercise photos and blood test report images submitted for analysis</td>
-                <td>Transmitted over the network when the user requests an analysis</td>
+                <td>Meal, exercise, sleep and body composition photos and exercise videos submitted for analysis; blood test report images; sleep and mind entries; exercise and sleep records from a watch or Health Connect; if you request the 4-week coaching, a summary of your last four weeks (including average weight, fasting glucose and blood pressure); and gallery text translated for display (AI analysis, gratitude journal, comments)</td>
+                <td>Transmitted over the network when you request an analysis or coaching, or view a gallery translation</td>
                 <td>Generating the AI analysis / see the notice below</td>
+            </tr>
+            <tr>
+                <td>Google LLC<br>(Firebase Realtime Database) — <strong>overseas transfer</strong></td>
+                <td>Singapore<br>(asia-southeast1)</td>
+                <td>Habit Coach chat linking data (nickname, Google email address, UID, time of linking) and share-link data (UID, record date, times created and last opened)</td>
+                <td>Transmitted over the network when you link an account or create a share link</td>
+                <td>Finding your records in the chat and opening share links / linking data until you unlink or delete your account, share links until account deletion</td>
+            </tr>
+            <tr>
+                <td>Render Services, Inc. — <strong>overseas transfer</strong></td>
+                <td>United States<br>(Oregon)</td>
+                <td>Nickname, commands and questions, and the app records needed for the answer or share page (may include photos and videos, gratitude journal, weight and glucose figures)</td>
+                <td>Transmitted over the network when you enter a command or a share link is opened</td>
+                <td>Providing chat answers and share pages / app records are not stored; rendered videos are held temporarily for 30 minutes; logs (nickname, command name, question length) for 30 days at most</td>
+            </tr>
+            <tr>
+                <td>Google LLC<br>(Gemini API, Habit Coach chat) — <strong>overseas transfer</strong></td>
+                <td>Any country in which Google or its agents maintain facilities; not limited to a specific country</td>
+                <td>Nickname, your question, and a summary of recent records (number and grades of meal photos; exercise type, time and distance; steps; sleep hours; whether meditation and the gratitude journal were done). May include exercise, step and sleep records received from Health Connect. <strong>Weight and glucose figures, journal text, email and UID are not sent, and details of areas you have hidden are left out</strong></td>
+                <td>Transmitted over the network when you ask for an AI answer or coaching in the chat</td>
+                <td>Generating the answer or coaching / see the notice below</td>
             </tr>
         </table>
     </div>
     <div class="callout">
-        <p><strong>About images sent for AI analysis</strong></p>
-        <p>The Service uses the Gemini API on a <strong>paid tier.</strong> On that tier Google does not use the images we send, or the responses, to improve its products or train its models, and human reviewers do not read the content. Transmitted data is logged only to detect and prevent policy violations.</p>
+        <p><strong>About data sent to the AI</strong></p>
+        <p>The Service uses the Gemini API on a <strong>paid tier</strong> for both the AI features in the app and the Habit Coach chat. On that tier Google does not use the data we send, or the responses, to improve its products or train its models, and human reviewers do not read the content. Transmitted data is logged only to detect and prevent policy violations.</p>
     </div>
-    <p>Users may refuse the overseas transfer. Because the photo and video store is located abroad, refusing means the upload features cannot be used. Keeping logs and figures without photos remains fully available, and that data is stored in Korea.</p>
+    <p>Users may refuse the overseas transfer. Because the photo and video store is located abroad, refusing means the upload features cannot be used. Keeping logs and figures without photos remains fully available, and that data is stored in Korea. No overseas transfer takes place through the Habit Coach chat unless you use <code>!</code> commands there. If you have already linked, type <strong><code>!연결 해제</code></strong> in the chat to erase the linking data at once. You can use every feature of the app without the chat.</p>
 
     <h2>6. How long we keep it</h2>
     <p>Personal information is retained while the account is active and <strong>destroyed without delay on account deletion.</strong> <strong>Only if you choose "Keep for 30 days, then delete" when deleting your account</strong>, we keep it for 30 days from the request and then destroy it without delay (6-b). This lets you change your mind and restore the account; choosing "Delete everything now" keeps nothing. The Service handles no cash payments and so is not subject to the payment and goods-supply record retention duties of the E-Commerce Act; apart from this optional hold, nothing is kept after deletion.</p>
@@ -196,10 +222,11 @@
         <li>Bug reports and content reports you sent, and messages and feedback you received from the operator</li>
         <li>Comments and reactions left on other users’ posts</li>
         <li>Our copies of the blockchain transaction records and point redemption records</li>
-        <li>KakaoTalk group-chat linking data (sender identifier, nickname)</li>
+        <li>KakaoTalk group-chat linking data (nickname, email address, app account identifier, time of linking)</li>
+        <li>Share links created in the chat (<code>!해빛기록</code>, <code>!하루영상</code>)</li>
         <li>The authentication account itself</li>
     </ul>
-    <p style="font-size:14px; color:#666;">The KakaoTalk identifier and nickname do not wait for account deletion — they are <strong>removed once the link is made, or after 30 days if it is not</strong>.</p>
+    <p style="font-size:14px; color:#666;">Chat linking data does not wait for account deletion; it is <strong>erased as soon as you unlink</strong>. When you delete your account, a job that runs once a day erases the linking data and share links.</p>
 
     <h3>b. If you choose to keep it for 30 days</h3>
     <ul>

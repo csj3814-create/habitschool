@@ -2661,7 +2661,8 @@ window.logoutAndReset = async function () {
 // 계정 삭제(Firestore 데이터 + Storage 파일 + Auth 계정)
 // 동의 문서가 실질적으로 바뀌면 이 값을 올린다. 그래야 어느 판본에 동의했는지
 // 구분되고, 재동의를 받아야 하는 이용자를 골라낼 수 있다.
-const CONSENT_DOC_VERSION = '2026-08-15';
+// 개인정보처리방침의 「최근 변경」 날짜와 같다(tests/policy-documents-match-code.test.js).
+const CONSENT_DOC_VERSION = '2026-12-11';
 
 const CONSENT_IDS = ['consent-terms', 'consent-privacy', 'consent-age', 'consent-sensitive'];
 
