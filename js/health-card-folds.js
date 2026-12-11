@@ -25,10 +25,12 @@ const MED_LABELS_EN = {
 };
 
 /** 기본 정보 한 줄. 넣은 것만 적는다. 아무것도 없으면 ''. 약물은 여기 넣지 않는다(아래 joinBasicLine). */
-export function describeBasicInfo({ height, sex, smoking, secondhand } = {}, en = false) {
+export function describeBasicInfo({ height, age, sex, smoking, secondhand } = {}, en = false) {
     const parts = [];
     const cm = Number(height);
     if (Number.isFinite(cm) && cm > 0) parts.push(en ? `${cm} cm` : `키 ${cm}cm`);
+    const years = Number(age);
+    if (Number.isFinite(years) && years > 0) parts.push(en ? `Age ${years}` : `${years}세`);
     if (sex === 'male') parts.push(en ? 'Male' : '남성');
     if (sex === 'female') parts.push(en ? 'Female' : '여성');
     const smoke = SMOKING_LABELS[smoking];
@@ -66,6 +68,7 @@ function readInputs() {
     return {
         basic: {
             height: value('prof-height'),
+            age: value('prof-age'),
             sex: document.querySelector('input[name="prof-sex"]:checked')?.value || '',
             smoking: document.querySelector('input[name="smoking-status"]:checked')?.value || '',
             secondhand: !!document.getElementById('prof-secondhand')?.checked

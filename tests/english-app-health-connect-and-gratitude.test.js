@@ -62,7 +62,8 @@ describe('영어 앱의 Health Connect 문구에는 한글이 없다', () => {
             'steps from ${providerLabel}',
             'Synced from ${surfaceLabel}',
             // 2026-11-27: 한 줄 글 대신 카드(js/health-cards.js) — english 를 넘긴다.
-            'buildHealthExerciseCardHtml(item, { english, formatClock: formatKstClock, offerDetail: canOfferWorkoutDetail() })',
+            // 2026-12-11: 본인 카드는 누르면 펼쳐진다(js/workout-detail.js). 영어 글자는 tests/heart-zones.test.js.
+            'english, formatClock: formatKstClock, offerDetail: canOfferWorkoutDetail(),',
             'buildHealthSleepCardHtml(night, { english, formatClock: formatKstClock })',
             'describeHealthConnectAutoSave(result.applied, { english: isEnglishLocale() })',
             "new Intl.DateTimeFormat(isEnglishLocale() ? 'en-US' : 'ko-KR'",

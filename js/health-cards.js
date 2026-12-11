@@ -269,8 +269,11 @@ export function buildHealthSleepCardHtml(night, { english = false, formatClock =
     </div>`;
 }
 
-/** 운동 카드 하나. item 은 exercise.healthSessions 의 한 칸. */
-export function buildHealthExerciseCardHtml(item, { english = false, formatClock = null, label = '', compact = false, offerDetail = false } = {}) {
+/**
+ * 운동 카드 하나. item 은 exercise.healthSessions 의 한 칸.
+ * panel 은 누르면 펼쳐지는 자리의 HTML — 본인 기록 화면에서만 넣는다(js/workout-detail.js).
+ */
+export function buildHealthExerciseCardHtml(item, { english = false, formatClock = null, label = '', compact = false, offerDetail = false, panel = '', panelKey = 0, panelOpen = false } = {}) {
     if (!item || typeof item !== 'object') return '';
     const minutes = num(item.minutes, 600);
     if (!(minutes > 0)) return '';
@@ -299,7 +302,7 @@ export function buildHealthExerciseCardHtml(item, { english = false, formatClock
     const hrSvg = buildSeriesSvg(item.hr, { cls: 'hc-series-hr' });
     const paceSvg = buildSeriesSvg(item.pace, { invert: true, cls: 'hc-series-pace' });
     const series = [
-        hrSvg ? `<div class="hc-series-row"><em>${english ? 'Heart rate' : '심박'}</em>${hrSvg}</div>` : '',
+        hrSvg ? `<div class="hc-series-row hc-series-row-hr"><em>${english ? 'Heart rate' : '심박'}</em>${hrSvg}</div>` : '',
         paceSvg ? `<div class="hc-series-row"><em>${english ? 'Pace' : '페이스'}</em>${paceSvg}</div>` : ''
     ].join('');
     // 심박 권한은 앱을 열 때 묻지 않는다(시작이 느려지면 안 된다). 여기서 한 번 권한다.
@@ -309,7 +312,7 @@ export function buildHealthExerciseCardHtml(item, { english = false, formatClock
         ? `<button type="button" class="hc-detail-btn" data-hc-detail="1">💓 ${english ? 'Show my heart rate' : '심박도 가져오기'}</button>`
         : '';
 
-    return `<div class="hc-card hc-exercise-card${compact ? ' hc-card-compact' : ''}${routeSvg ? ' has-route' : ''}">
+    return `<div class="hc-card hc-exercise-card${compact ? ' hc-card-compact' : ''}${routeSvg ? ' has-route' : ''}${panel ? ' has-panel' : ''}${panel && panelOpen ? ' is-open' : ''}"${panel ? ` data-hc-card="${Number(panelKey) || 0}"` : ''}>
         <div class="hc-card-head"><span class="hc-card-kind">${emoji} ${esc(name)}</span><span class="hc-card-src">${esc(provider)}</span></div>
         <div class="hc-card-body">
             <div class="hc-card-text">
@@ -318,6 +321,6 @@ export function buildHealthExerciseCardHtml(item, { english = false, formatClock
             </div>
             ${routeSvg}
         </div>
-        ${series}${detailButton}
+        ${series}${detailButton}${panel}
     </div>`;
 }

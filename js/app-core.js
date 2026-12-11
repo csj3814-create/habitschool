@@ -169,9 +169,11 @@ import { parseHealthConnectBodyPayload, describeHealthConnectBody, supportsHealt
 import { buildPlayStoreIntentUrl, maybePromptPlayReview } from './play-review.js?v=639';
 import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=639';
 import { createSharedImportTimeline } from './shared-import-timing.js?v=639';
-import { buildHealthConnectAutoSavePatch, describeHealthConnectAutoSave } from './health-connect-autosave.js?v=639';
+import { buildHealthConnectAutoSavePatch, carryAiAnalysis, describeHealthConnectAutoSave } from './health-connect-autosave.js?v=639';
 import { resolveHealthHelperCard } from './health-helper-card.js?v=639';
 import { buildHealthSleepCardHtml, buildHealthExerciseCardHtml } from './health-cards.js?v=639';
+import { AGE_MAX, AGE_MIN, buildAgePatch, currentAge, maxHeartRate, parseAge } from './heart-zones.js?v=639';
+import { bindHeartRateReadout, buildWorkoutCardHtml, toggleWorkoutCard } from './workout-detail.js?v=639';
 import { buildSleepTileModel, buildWorkoutTileModel, drawSleepTile, drawWorkoutTile } from './health-share-tiles.js?v=639';
 import { parseHealthConnectActivity, buildSleepSyncRecord, formatKstClock, supportsHealthConnectActivity, hasHealthConnectSleepCredit, hasHealthConnectExerciseCredit, sanitizeWorkoutDetail } from './health-connect-activity.js?v=639';
 import { DIET_CHECK_KEYS, summarizeDietChecks, bestDietCheckImprovement } from './diet-checks.js?v=639';
@@ -4896,6 +4898,8 @@ let _pendingHealthActivityImport = null;
 // 지금 #sleep-hours 에 들어 있는 값이 Health Connect 에서 왔으면 그 밤의 원본.
 let _healthSleepSync = null;
 let _healthExerciseSessions = [];
+// 펼쳐 둔 운동 카드(시작 시각). AI 분석이 붙거나 워치 기록이 새로 와서 다시 그려도 열린 채로 둔다.
+const _openWorkoutCards = new Set();
 
 function isSelectedRecordDateToday() {
     const selectedDateStr = String(document.getElementById('selected-date')?.value || '').trim();
@@ -4920,13 +4924,27 @@ function renderHealthSleepNote({ night = null, kept = false, message = '' } = {}
     note.hidden = !card;
 }
 
+// 최대 심박수(220-나이). 저장된 나이만 쓴다 — 고치다 만 칸으로 존이 바뀌면 안 된다.
+function getMemberMaxHeartRate() {
+    return maxHeartRate(document.getElementById('prof-age')?.dataset.savedAge);
+}
+
+function findHealthExerciseSession(start) {
+    return (Array.isArray(_healthExerciseSessions) ? _healthExerciseSessions : [])
+        .find((item) => Number(item?.startEpochMillis) === start);
+}
+
 function renderHealthExerciseList() {
     const box = document.getElementById('health-exercise-list');
     if (!box) return;
     const sessions = Array.isArray(_healthExerciseSessions) ? _healthExerciseSessions : [];
     const english = isEnglishLocale();
+    const maxHr = getMemberMaxHeartRate();
     const cards = sessions
-        .map((item) => buildHealthExerciseCardHtml(item, { english, formatClock: formatKstClock, offerDetail: canOfferWorkoutDetail() }))
+        .map((item) => buildWorkoutCardHtml(item, {
+            english, formatClock: formatKstClock, offerDetail: canOfferWorkoutDetail(),
+            maxHr, open: _openWorkoutCards.has(Number(item.startEpochMillis))
+        }))
         .filter(Boolean);
     if (!cards.length) {
         box.hidden = true;
@@ -4935,6 +4953,15 @@ function renderHealthExerciseList() {
     }
     box.innerHTML = cards.join('');
     box.hidden = false;
+    // 사진 분석과 같은 그리기 — 펼친 자리의 맨 아래에 붙는다.
+    box.querySelectorAll('[data-hc-ai]').forEach((slot) => {
+        const session = findHealthExerciseSession(Number(slot.closest('[data-hc-card]')?.dataset.hcCard));
+        try {
+            renderExerciseAnalysisResult(session?.aiAnalysis, slot);
+        } catch (error) {
+            console.warn('[운동 카드] 분석을 그리지 못했어요:', error?.message || error);
+        }
+    });
     if (!box.dataset.shareBound) {
         box.dataset.shareBound = '1';
         box.addEventListener('click', (event) => {
@@ -4943,9 +4970,22 @@ function renderHealthExerciseList() {
                 startNativeHealthConnectSync({ source: 'workout-detail', returnTab: 'exercise' });
                 return;
             }
+            if (event.target.closest('[data-hc-age]')) {
+                window.focusLE8Field?.('dashboard', 'prof-age');
+                return;
+            }
+            // 펼친 자리 안을 눌러서는 접히지 않는다 — 그래프를 짚어 보는 자리다.
+            if (event.target.closest('.hc-panel')) return;
+            toggleWorkoutCard(event.target.closest('[data-hc-card]'), _openWorkoutCards, isEnglishLocale());
+        });
+        bindHeartRateReadout(box, {
+            findItem: findHealthExerciseSession,
+            options: () => ({ maxHr: getMemberMaxHeartRate(), formatClock: formatKstClock, english: isEnglishLocale() })
         });
     }
 }
+// 로그인 뒤 저장된 나이를 칸에 채운 다음에 부른다 (js/auth.js).
+window.refreshWorkoutCards = renderHealthExerciseList;
 
 // 1.0.16(19)부터 운동 동선·심박·속도를 읽는다. 권한은 앱을 열 때 묻지 않으니 운동 카드에서 한 번 권한다.
 // 한 번 누르면 다시 보이지 않는다 — 허락했는데도 워치 앱이 동선을 안 쓰면 단추가 계속 남으면 안 된다.
@@ -4993,7 +5033,8 @@ function applyHealthActivityImport(payload, { explainSleep = false } = {}) {
 
     if (payload.exercisePermitted) {
         // 오늘 운동은 Health Connect 가 가진 것이 전부다. 새로 읽은 목록으로 바꾼다.
-        _healthExerciseSessions = payload.exercises;
+        // 이미 받은 AI 분석은 이어 붙인다 — 펼친 카드에서 분석이 사라지지 않게.
+        _healthExerciseSessions = carryAiAnalysis(payload.exercises, _healthExerciseSessions);
         applied.exercises = payload.exercises.length;
         renderHealthExerciseList();
     }
@@ -18406,8 +18447,16 @@ window.saveHealthProfile = async function () {
     // 건강습관 점수(LE8)용 기본 정보. 한 번 넣으면 거의 바뀌지 않는 값이라
     // 비워둔 채 저장했다고 해서 이미 넣은 값을 지우지는 않는다.
     const heightRaw = document.getElementById('prof-height')?.value;
+    const ageEl = document.getElementById('prof-age');
     const smokingEl = document.querySelector('input[name="smoking-status"]:checked');
     const secondhandEl = document.getElementById('prof-secondhand');
+    if (ageEl && (ageEl.validity?.badInput || (ageEl.value && parseAge(ageEl.value) === null))) {
+        showToast(isEnglishLocale()
+            ? `Please enter an age between ${AGE_MIN} and ${AGE_MAX}.`
+            : `나이는 ${AGE_MIN}~${AGE_MAX} 사이로 넣어 주세요.`);
+        focusElementWithHighlight(ageEl);
+        return;
+    }
 
     const now = new Date();
     const dateStr = getKstDateString();
@@ -18417,6 +18466,11 @@ window.saveHealthProfile = async function () {
     if (Number.isFinite(heightCm) && heightCm >= 100 && heightCm <= 250) {
         profileData.heightCm = heightCm;
     }
+    // 나이는 심박 존(220-나이)에만 쓴다. 채워 준 나이를 지우고 저장하면 저장된 나이도 지운다 —
+    // 존에 쓰는 것 말고는 쓸 데가 없는 값이라, 그만 쓰겠다는 뜻으로 본다.
+    const agePatch = buildAgePatch(ageEl?.value, ageEl?.dataset.savedAge, dateStr);
+    const ageCleared = !!ageEl && ageEl.value === '' && !!ageEl.dataset.savedAge;
+    Object.assign(profileData, ageCleared ? { age: deleteField(), ageDate: deleteField() } : agePatch);
 
     // 대사건강 점수의 체지방·근육 칸이 쓰는 값 (js/metabolic-score.js).
     // 성별은 기준을 가르는 값이라 기본 정보처럼 한 번 고르면 남긴다.
@@ -18510,6 +18564,10 @@ window.saveHealthProfile = async function () {
         _healthConnectHeightOffer = null;
         document.querySelector('#hc-height-note button')?.remove();
         clearHealthProfileDraft();
+        if (ageEl && (ageCleared || agePatch.age)) {
+            ageEl.dataset.savedAge = ageCleared ? '' : String(currentAge(agePatch, dateStr));
+            renderHealthExerciseList();
+        }
         // 저장했으니 따라붙던 저장 버튼은 제자리로, 고친 카드는 다시 한 줄로.
         window.setHealthProfileDirty?.(false);
         window.applyHealthCardFoldDefaults?.();
@@ -18566,7 +18624,7 @@ const HEALTH_PROFILE_DRAFT_KEY = 'habitschool:healthProfileDraft';
 const HEALTH_PROFILE_DRAFT_TTL_MS = 10 * 60 * 1000;
 const HEALTH_PROFILE_DRAFT_FIELD_IDS = [
     'prof-weight', 'prof-body-fat-pct', 'prof-smm', 'prof-waist', 'prof-fat', 'prof-bmr',
-    'prof-visceral', 'prof-height', 'prof-med-other', 'prof-total-chol', 'prof-hdl'
+    'prof-visceral', 'prof-height', 'prof-age', 'prof-med-other', 'prof-total-chol', 'prof-hdl'
 ];
 
 function readHealthProfileDraft() {

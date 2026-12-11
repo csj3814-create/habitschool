@@ -286,11 +286,31 @@ function overlapsWatchRun(window, run) {
     return window.start <= run.endMs + SAME_RUN_SLACK_MS && run.startMs <= window.end + SAME_RUN_SLACK_MS;
 }
 
+// 워치와 캡처가 같은 달리기일 때의 시간 (2026-12-11 대표: "시간까지 고쳐서").
+// 삼성 헬스는 멈춰 서면 스스로 시간을 멈추고, 워치는 시작~끝을 그대로 잰다(12/11 은 25분 43초 대 32분 18초).
+// 그래서 캡처 시간이 더 짧으면 그쪽이 실제로 달린 시간이다. 다만 달린 도중에 찍은 캡처도 시간이 짧으므로
+// 거리가 워치와 5%(짧은 달리기는 150m) 안에서 같을 때만 바꾼다. 같은 달리기인지는 여전히 시각으로만 가린다.
+function movingMinutesOf(watchRun, captureRun) {
+    const gap = Math.abs(captureRun.distanceKm - watchRun.distanceKm);
+    const wholeRun = gap <= Math.max(0.15, watchRun.distanceKm * 0.05);
+    const minutes = captureRun.durationMinutes;
+    if (!wholeRun || !(minutes < watchRun.durationMinutes)) return watchRun.durationMinutes;
+    return minutes / watchRun.distanceKm >= MIN_READABLE_PACE ? minutes : watchRun.durationMinutes;
+}
+
+// 이미 짝지은 워치 달리기와 절반 넘게 겹치는 캡처. 한 달리기를 도중과 끝에 두 번 찍은 것이다.
+// 앞뒤 2분 여유로만 닿은 캡처는 바로 이어 뛴 다른 달리기일 수 있어 여기 들지 않는다.
+function sitsInsideWatchRun(window, run) {
+    if (!window || !(run.startMs > 0) || !(run.endMs > run.startMs)) return false;
+    const shared = Math.min(window.end, run.endMs) - Math.max(window.start, run.startMs);
+    return shared > (window.end - window.start) / 2;
+}
+
 /**
  * 하루 기록에서 달린 거리·시간을 더한다(러닝 마일리지, 2026-11-21 대표).
  * 모임 인증 기준(1km·12분/km)과 상관없이, AI 가 러닝 앱 캡처에서 읽은 달리기와 워치 달리기를 모두 센다.
  * 거리·시간을 못 읽었거나 사람이 달릴 수 없는 속도(2.5분/km 보다 빠름)는 빼고 센다.
- * 워치가 잰 시간과 겹치는 캡처는 같은 달리기로 보고 워치 쪽만 센다.
+ * 워치가 잰 시간과 겹치는 캡처는 같은 달리기로 보고 한 번만 센다 — 거리는 워치, 시간은 쉰 시간을 뺀 쪽(movingMinutesOf).
  */
 export function sumDailyRunning(dailyLog = {}) {
     const items = Array.isArray(dailyLog?.exercise?.cardioList) ? dailyLog.exercise.cardioList : [];
@@ -298,12 +318,12 @@ export function sumDailyRunning(dailyLog = {}) {
         && durationMinutes / distanceKm >= MIN_READABLE_PACE;
     const watchRuns = watchRunsOf(dailyLog?.exercise).filter(readable);
     const unmatched = [...watchRuns];
+    const movingMinutes = new Map(); // 짝지은 워치 달리기 → 쉰 시간을 뺀 시간
     let km = 0;
     let minutes = 0;
     let runs = 0;
     watchRuns.forEach((run) => {
         km += run.distanceKm;
-        minutes += run.durationMinutes;
         runs += 1;
     });
     for (const item of items) {
@@ -316,15 +336,20 @@ export function sumDailyRunning(dailyLog = {}) {
         if (!readable(run)) continue;
         const window = captureWindowMs(dailyLog?.date, analysis.startTime, run.durationMinutes);
         const twin = unmatched.findIndex((watchRun) => overlapsWatchRun(window, watchRun));
-        if (twin >= 0) {
-            unmatched.splice(twin, 1);
+        const watchRun = twin >= 0
+            ? unmatched.splice(twin, 1)[0]
+            : [...movingMinutes.keys()].find((matched) => sitsInsideWatchRun(window, matched));
+        if (watchRun) {
+            const known = movingMinutes.get(watchRun) ?? watchRun.durationMinutes;
+            movingMinutes.set(watchRun, Math.min(known, movingMinutesOf(watchRun, run)));
             continue;
         }
         km += run.distanceKm;
         minutes += run.durationMinutes;
         runs += 1;
     }
-    return { km, minutes, runs };
+    watchRuns.forEach((run) => { minutes += movingMinutes.get(run) ?? run.durationMinutes; });
+    return { km, minutes: Math.round(minutes * 100) / 100, runs };
 }
 
 /** 이번 주(월~일) 러닝 마일리지: 거리(주)·시간(덧붙임)·달린 횟수와 요일별 거리. */

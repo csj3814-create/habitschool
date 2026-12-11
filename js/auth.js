@@ -26,6 +26,7 @@ import {
 import { getAllowedTabsForMode, getDefaultTabForMode, getAppModeFromPath, getRouteContext, normalizeTabForRoute, rememberLocaleChoice } from './app-mode.js?v=639';
 import { trackProductEvent } from './product-events.js?v=639';
 import { getFirestoreDocViaRest } from './firestore-rest.js?v=639';
+import { currentAge } from './heart-zones.js?v=639';
 import {
     clearPendingClinic,
     decideClinicLink,
@@ -2525,6 +2526,15 @@ export function setupAuthListener(callbacks) {
                     }
                 }
 
+                // 심박 존에 쓰는 나이. 저장된 나이를 칸에 적어 두고(savedAge), 그사이 그려진 운동 카드를 다시 그린다.
+                // 건강 정보가 없는 회원이면 비운다 — 같은 기기에서 앞사람의 나이로 존을 나누면 안 된다.
+                const ageInput = document.getElementById('prof-age');
+                if (ageInput) {
+                    const age = currentAge(ud.healthProfile, getDatesInfo().todayStr) ?? '';
+                    ageInput.value = age;
+                    ageInput.dataset.savedAge = age;
+                    window.refreshWorkoutCards?.();
+                }
                 if (ud.healthProfile) {
                     const prof = ud.healthProfile;
                     const el = (id) => document.getElementById(id);

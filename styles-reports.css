@@ -2102,6 +2102,134 @@ body.dark-mode .hc-hyp-light { fill: #B3BFF0; }
     cursor: pointer;
 }
 body.dark-mode .hc-detail-btn { color: #A5D6A7; border-color: rgba(165, 214, 167, 0.45); }
+/* 누르면 펼쳐지는 자세한 분석과 심박 존 1~5 (js/workout-detail.js, 2026-12-11).
+   존은 차례가 있는 값이라 한 색의 짙기로만 나눈다. 색만으로 읽지 않게 이름·숫자를 늘 함께 적는다. */
+.hc-card {
+    --hc-zone-1: #EE958A;
+    --hc-zone-2: #E37064;
+    --hc-zone-3: #CB4F42;
+    --hc-zone-4: #A3362B;
+    --hc-zone-5: #741F17;
+    --hc-zone-ink: #24332B;
+    --hc-zone-tint: 0.42;
+}
+body.dark-mode .hc-card {
+    --hc-zone-1: #8C423A;
+    --hc-zone-2: #AC5148;
+    --hc-zone-3: #CC6A60;
+    --hc-zone-4: #E68C82;
+    --hc-zone-5: #F8B9B1;
+    --hc-zone-ink: #F2F7F4;
+    --hc-zone-tint: 0.42;
+}
+.hc-zone-band.hc-zone-1, .hc-dot.hc-zone-1, .hc-zone-bar .hc-zone-1 { background: var(--hc-zone-1); }
+.hc-zone-band.hc-zone-2, .hc-dot.hc-zone-2, .hc-zone-bar .hc-zone-2 { background: var(--hc-zone-2); }
+.hc-zone-band.hc-zone-3, .hc-dot.hc-zone-3, .hc-zone-bar .hc-zone-3 { background: var(--hc-zone-3); }
+.hc-zone-band.hc-zone-4, .hc-dot.hc-zone-4, .hc-zone-bar .hc-zone-4 { background: var(--hc-zone-4); }
+.hc-zone-band.hc-zone-5, .hc-dot.hc-zone-5, .hc-zone-bar .hc-zone-5 { background: var(--hc-zone-5); }
+.hc-card.has-panel { cursor: pointer; }
+.hc-card.is-open .hc-series-row-hr, .hc-card.is-open .hc-zone-note { display: none; }
+.hc-zone-note { margin: 8px 0 0; font-size: 13px; line-height: 1.5; word-break: keep-all; }
+.hc-more-btn {
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    margin-top: 10px;
+    padding: 8px 10px;
+    border: 1px solid rgba(46, 125, 50, 0.3);
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.hc-panel { margin-top: 14px; cursor: auto; }
+.hc-panel[hidden] { display: none; }
+.hc-zone-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 13px;
+}
+.hc-zone-head span { font-size: 12.5px; }
+.hc-zone-plot {
+    position: relative;
+    height: 170px;
+    margin: 12px 34px 0 30px;
+    touch-action: pan-y;
+}
+.hc-zone-band { position: absolute; left: 0; right: 0; opacity: var(--hc-zone-tint); box-sizing: border-box; border-bottom: 1px solid transparent; background-clip: padding-box !important; }
+.hc-zone-name, .hc-zone-mark {
+    position: absolute;
+    font-size: 11px;
+    font-style: normal;
+    line-height: 1;
+    transform: translateY(50%);
+    white-space: nowrap;
+}
+.hc-zone-name { left: calc(100% + 6px); font-weight: 600; }
+.hc-zone-mark { right: calc(100% + 6px); opacity: 0.8; font-variant-numeric: tabular-nums; }
+.hc-zone-line { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.hc-zone-line path {
+    fill: none;
+    stroke: var(--hc-zone-ink);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+.hc-zone-avg { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--hc-zone-ink); opacity: 0.6; }
+.hc-zone-cursor { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--hc-zone-ink); pointer-events: none; }
+.hc-zone-cursor[hidden] { display: none; }
+.hc-zone-axis {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 6px 34px 0 30px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+.hc-zone-readout { font-weight: 600; text-align: center; }
+.hc-zone-advice {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(46, 125, 50, 0.09);
+    font-size: 13.5px;
+    line-height: 1.55;
+    word-break: keep-all;
+}
+.hc-zone-advice.hc-zone-high { background: rgba(203, 79, 66, 0.13); }
+.hc-zone-age {
+    align-self: flex-start;
+    min-height: 40px;
+    margin-top: 6px;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 10px;
+    background: #2E7D32;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.hc-zone-list { display: grid; gap: 7px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 12.5px; }
+.hc-zone-list li { display: grid; grid-template-columns: 46px 60px 1fr 46px; align-items: center; gap: 6px; }
+.hc-zone-list b { font-weight: 600; white-space: nowrap; }
+.hc-zone-range, .hc-zone-min { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hc-zone-min { text-align: right; }
+.hc-zone-bar { height: 8px; align-self: center; }
+.hc-zone-bar i { display: block; height: 100%; border-radius: 0 4px 4px 0; }
+.hc-zone-foot { margin: 8px 0 0; font-size: 11.5px; line-height: 1.5; opacity: 0.8; word-break: keep-all; }
+.hc-panel .hc-ai-analysis { margin-top: 14px; }
+body.dark-mode .hc-more-btn { border-color: rgba(165, 214, 167, 0.35); }
+body.dark-mode .hc-zone-advice { background: rgba(165, 214, 167, 0.12); }
+body.dark-mode .hc-zone-advice.hc-zone-high { background: rgba(230, 140, 130, 0.18); }
 body.dark-mode .hc-route-line { stroke: #81C784; }
 body.dark-mode .hc-route-start, body.dark-mode .hc-route-end { stroke: #1E2A22; }
 .gallery-health-cards {

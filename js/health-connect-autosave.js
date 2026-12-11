@@ -46,7 +46,7 @@ function sessionsForStorage(sessions = []) {
 
 // 같은 운동이 다시 오면 이미 받은 AI 분석을 이어 붙인다 — 앱을 열 때마다 운동 목록을 새로 쓰므로
 // 이어 붙이지 않으면 분석이 매번 사라진다. 기록이 바뀌었으면(basis) 분석이 다시 붙는다.
-function carryAiAnalysis(next = [], saved = []) {
+export function carryAiAnalysis(next = [], saved = []) {
     return next.map((item) => {
         if (item.aiAnalysis) return item;
         const match = saved.find((s) => s && Number(s.startEpochMillis) === Number(item.startEpochMillis)

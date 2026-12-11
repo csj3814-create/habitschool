@@ -28,7 +28,7 @@ export const FEATURE_BADGES = Object.freeze([
 export const LOCKABLE_FEATURES = Object.freeze(FEATURE_BADGES.flatMap((badge) => badge.features));
 
 // 점수와 상관없는 칸. 이것만 있으면 "건강 수치를 넣었다" 고 보지 않는다.
-const NON_MEASUREMENT_PROFILE_KEYS = new Set(['updatedAt', 'sex', 'meds', 'medOther', 'secondhandSmoke']);
+const NON_MEASUREMENT_PROFILE_KEYS = new Set(['updatedAt', 'sex', 'age', 'ageDate', 'meds', 'medOther', 'secondhandSmoke']);
 
 function hasValue(value) {
     if (value === null || value === undefined) return false;

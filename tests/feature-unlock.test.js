@@ -97,6 +97,8 @@ describe('건강 정보를 늦게 보여 주지 않는다', () => {
     it('성별·복용약만 있으면 잰 값이 아니다', () => {
         expect(hasHealthProfileData({ healthProfile: { sex: 'male', meds: [], updatedAt: '2026-11-01' } })).toBe(false);
         expect(hasHealthProfileData({ healthProfile: { sex: 'male', meds: ['bp'] } })).toBe(false);
+        // 나이는 심박 존에만 쓴다(2026-12-11). 나이만 넣었다고 빈 점수를 열지 않는다.
+        expect(hasHealthProfileData({ healthProfile: { age: 48, ageDate: '2026-12-11' } })).toBe(false);
         expect(hasHealthProfileData({ healthProfile: { heightCm: 170 } })).toBe(true);
         expect(hasHealthProfileData({ healthProfile: { smokingStatus: 'never' } })).toBe(true);
         expect(hasHealthProfileData({ healthProfile: { weight: '' } })).toBe(false);
