@@ -240,6 +240,9 @@ describe('the documents stay in step with each other', () => {
     });
 
     it('lists what the app itself sends to Gemini, not only photos', () => {
+        // 2항(목적)이 5항(보내는 항목)보다 좁으면 같은 문서 안에서 말이 어긋난다.
+        expect(KO_PRIVACY).toContain('AI를 이용한 식단·운동·수면·마음·체성분·혈액검사 분석 결과와 4주 코칭, 갤러리 글 번역 제공');
+        expect(EN_PRIVACY).toContain('AI analysis of meals, exercise, sleep, mind entries, body composition, and blood test results');
         for (const text of ['수면·마음 기록 글', '체성분 사진', '4주 코칭을 신청하신 경우', '갤러리에서 번역해 보여 주는 글']) {
             expect(KO_PRIVACY).toContain(text);
         }
