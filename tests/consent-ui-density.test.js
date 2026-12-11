@@ -10,7 +10,7 @@ const I18N = readI18nSource();
 // 버튼을 못 보고 지나칠 수 있어, 읽고 눌렀다고 보기 어려워진다.
 describe('the re-consent notice fits without scrolling', () => {
     const bullets = INDEX
-        .split('<ul class="reconsent-changes">')[1]
+        .split(/<ul class="reconsent-changes"[^>]*>/)[1]
         .split('</ul>')[0]
         .split('</li>')
         .filter((chunk) => chunk.includes('<li'));

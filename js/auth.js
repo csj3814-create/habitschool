@@ -2924,6 +2924,29 @@ function bindReconsentListeners() {
     });
 }
 
+// 화면(index.html)은 휴대폰에 남은 옛것인데 이 파일만 새것일 수 있다. 그러면 지난번 바뀐 점을 보여 주고
+// 새 판본에 동의한 것으로 적는다(2026-12-11 스테이징에서 실제로 봤다). 화면에 적힌 판본이 다르면 옛 목록을
+// 먼저 감추고, 새 화면에서 그 자리만 가져온다. 못 가져오면 옛 목록 대신 방침 링크만 남는다.
+const hasCurrentReconsentNotice = (root) =>
+    root?.querySelector('.reconsent-changes')?.getAttribute('data-doc-version') === CONSENT_DOC_VERSION;
+
+async function refreshStaleReconsentNotice(modal) {
+    if (hasCurrentReconsentNotice(modal)) return;
+    const changes = modal.querySelector('.reconsent-changes');
+    if (changes) changes.hidden = true;
+    try {
+        const response = await fetch(isEnglishLocale() ? '/en' : '/', { cache: 'reload' });
+        const fresh = new DOMParser().parseFromString(await response.text(), 'text/html').getElementById('reconsent-modal');
+        if (!hasCurrentReconsentNotice(fresh)) throw new Error('받은 화면도 옛 판본이다');
+        for (const selector of ['#reconsent-head-refresh', '.reconsent-changes']) {
+            modal.querySelector(selector)?.replaceWith(document.importNode(fresh.querySelector(selector), true));
+        }
+        applyDomTranslations();
+    } catch (error) {
+        console.warn('[동의] 바뀐 점을 새로 읽지 못해 목록을 감췄다:', error?.message || error);
+    }
+}
+
 function openReconsentModal(user, userData = {}, { firstTime = false } = {}) {
     const modal = document.getElementById('reconsent-modal');
     if (!modal || modal.style.display === 'flex') return;
@@ -2942,6 +2965,7 @@ function openReconsentModal(user, userData = {}, { firstTime = false } = {}) {
     if (signupHead) signupHead.hidden = !firstTime;
     if (refreshHead) refreshHead.hidden = !!firstTime;
     if (changes) changes.hidden = !!firstTime;
+    if (!firstTime) refreshStaleReconsentNotice(modal);
     // 첫 가입이면 나가는 버튼 문구도 "로그아웃"이 아니라 그만두기에 가깝다.
     const declineBtn = modal.querySelector('.reconsent-actions .cancel');
     if (declineBtn) {

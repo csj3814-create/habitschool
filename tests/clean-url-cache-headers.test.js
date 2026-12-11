@@ -37,6 +37,21 @@ describe('확장자 없는 경로도 캐시하지 않는다', () => {
             .toBe('no-cache, no-store, must-revalidate');
     });
 
+    // 2026-12-11: /app·/jos·/csr 이 빠져 있었다. 옛 화면과 새 코드가 섞여, 지난번 바뀐 점을 보여 주면서
+    // 새 방침에 동의한 것으로 적히는 화면이 스테이징에서 실제로 떴다.
+    it('html 을 주는 rewrite 주소는 모두 캐시하지 않는다', () => {
+        const matches = (pattern, path) => new RegExp(`^${pattern
+            .replace(/@\(([^)]*)\)/g, '(?:$1)')
+            .replace(/\*\*/g, '.*')}$`).test(path);
+        const pages = HOSTING.rewrites.filter(rule => rule.destination?.endsWith('.html')).map(rule => rule.source);
+        expect(pages).toContain('/app');
+        for (const source of pages) {
+            const rule = HOSTING.headers.find(entry => matches(entry.source, source.replace('/**', '/x')));
+            expect(rule?.headers.find(header => header.key === 'Cache-Control')?.value, source)
+                .toBe('no-cache, no-store, must-revalidate');
+        }
+    });
+
     it('루트 html 파일이 늘면 규칙에도 들어가야 한다', () => {
         // 새 페이지를 추가하고 여기를 잊으면 그 페이지만 조용히 한 시간 낡는다.
         const covered = new Set([

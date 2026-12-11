@@ -267,6 +267,24 @@
           ]
         },
         {
+          "source": "/@(app|welcome|simple|jos|csr)",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache, no-store, must-revalidate"
+            }
+          ]
+        },
+        {
+          "source": "/en/welcome",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache, no-store, must-revalidate"
+            }
+          ]
+        },
+        {
           "source": "/clinic/**",
           "headers": [
             {
