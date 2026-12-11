@@ -71,15 +71,15 @@ describe('the record it writes matches the one signup writes', () => {
 });
 
 describe('an optional refusal survives the re-consent', () => {
-    it('restores the previous health-data choice rather than defaulting to yes', () => {
+    it('asks only those who have not agreed, with an empty box', () => {
         const fn = AUTH.split('function openReconsentModal(user, userData = {}, { firstTime = false } = {}) {')[1].split('\n}')[0];
-        expect(fn).toContain('sensitiveBox.checked = userData?.consents?.sensitive?.agreed === true;');
+        expect(fn).toContain('sensitiveBox.checked = keepSensitive;');
         // 필수 항목은 반대로 매번 새로 받아야 한다.
         expect(fn).toContain("['reconsent-terms', 'reconsent-privacy', 'reconsent-age', 'reconsent-all'].forEach");
     });
 
     it('applies the resulting gate immediately', () => {
-        expect(AUTH).toContain('window._sensitiveConsentAgreed = record.sensitive.agreed === true;');
+        expect(AUTH).toContain('window._sensitiveConsentAgreed = keepSensitive || record.sensitive.agreed === true;');
         expect(AUTH).toContain('window.applySensitiveConsentGate?.();');
     });
 });

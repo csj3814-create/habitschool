@@ -42,6 +42,7 @@ function createSubmitHarness({ writeBehaviour }) {
         'collectReconsentSelection', 'setDoc', 'doc', 'db', 'withAsyncTimeout',
         'CONSENT_SAVE_TIMEOUT_MS', 'showToast', 'closeReconsentModal', 'window',
         'console', 'setTimeout', '_reconsentUser', '_reconsentPriorConsents', 'isEnglishLocale',
+        'keepsSensitiveConsent',
         `return (async function submitReconsent() {${body}});`
     )(
         () => false,
@@ -61,6 +62,7 @@ function createSubmitHarness({ writeBehaviour }) {
         (fn) => fn(),
         null,
         {},
+        () => false,
         () => false
     );
 

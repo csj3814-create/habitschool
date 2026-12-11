@@ -2732,6 +2732,9 @@ const RECONSENT_ID_BY_KEY = {
 let _reconsentUser = null;
 // 창을 열 때 보고 있던 동의 기록. 제출할 때 처음 동의한 시각을 지키는 데 쓴다.
 let _reconsentPriorConsents = {};
+// 건강정보에 이미 동의한 회원에게는 그 칸을 묻지 않고, 기록도 건드리지 않는다(2026-12-11 대표 결정).
+// 미리 체크해 두고 묻던 때는 누르지 않은 칸에 새 시각과 새 판본이 찍혔고, 실수로 풀면 혈액검사가 잠겼다.
+const keepsSensitiveConsent = () => _reconsentPriorConsents.sensitive?.agreed === true;
 
 // 서버가 답하지 않아 동의 확인을 미뤘을 때, 연결을 다시 세우고 한 번 더 묻는다.
 //
@@ -2853,7 +2856,7 @@ function syncReconsentState() {
     const box = document.getElementById('reconsent-box');
     const submit = document.getElementById('reconsent-submit');
     if (!box || !submit) return;
-    const all = [...box.querySelectorAll('input[type="checkbox"]')].filter(el => el.id !== 'reconsent-all');
+    const all = [...box.querySelectorAll('input[type="checkbox"]')].filter(el => el.id !== 'reconsent-all' && !el.disabled);
     const required = [...box.querySelectorAll('input[data-consent-required="true"]')];
     const allBox = document.getElementById('reconsent-all');
     if (allBox) allBox.checked = all.length > 0 && all.every(el => el.checked);
@@ -2913,7 +2916,7 @@ function bindReconsentListeners() {
     if (allBox) {
         allBox.addEventListener('change', () => {
             box.querySelectorAll('input[type="checkbox"]').forEach(el => {
-                if (el.id !== 'reconsent-all') el.checked = allBox.checked;
+                if (el.id !== 'reconsent-all' && !el.disabled) el.checked = allBox.checked;
             });
             syncReconsentState();
         });
@@ -2971,10 +2974,18 @@ function openReconsentModal(user, userData = {}, { firstTime = false } = {}) {
     if (declineBtn) {
         declineBtn.textContent = firstTime ? t('reconsent.signup.later') : t('common.logout');
     }
-    // 건강정보는 이미 받아 둔 선택이 있으면 그대로 되살린다. 개정을 빌미로 거부를
+    // 건강정보는 아직 동의하지 않은 사람에게만 빈칸으로 묻는다. 개정을 빌미로 거부를
     // 동의로 바꾸면 안 된다.
+    const keepSensitive = keepsSensitiveConsent();
     const sensitiveBox = document.getElementById('reconsent-sensitive');
-    if (sensitiveBox) sensitiveBox.checked = userData?.consents?.sensitive?.agreed === true;
+    if (sensitiveBox) {
+        sensitiveBox.checked = keepSensitive;
+        sensitiveBox.disabled = keepSensitive;
+        const row = sensitiveBox.closest('.consent-row');
+        if (row) row.hidden = keepSensitive;
+    }
+    const optionalNote = modal.querySelector('.consent-note');
+    if (optionalNote) optionalNote.hidden = keepSensitive;
     ['reconsent-terms', 'reconsent-privacy', 'reconsent-age', 'reconsent-all'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.checked = false;
@@ -2999,6 +3010,9 @@ window.submitReconsent = async function submitReconsent() {
     if (submit) submit.disabled = true;
 
     const record = buildConsentRecordFromSelection(collectReconsentSelection(), _reconsentPriorConsents);
+    // 묻지 않은 것은 적지 않는다. merge 로 쓰므로 예전 건강정보 동의가 그대로 남는다.
+    const keepSensitive = keepsSensitiveConsent();
+    if (keepSensitive) delete record.sensitive;
     try {
         // 2026-09-18 제보: "동의 화면이 왜 계속 뜨지? 업데이트마다 다시 받나?"
         //
@@ -3032,7 +3046,7 @@ window.submitReconsent = async function submitReconsent() {
         return;
     }
 
-    window._sensitiveConsentAgreed = record.sensitive.agreed === true;
+    window._sensitiveConsentAgreed = keepSensitive || record.sensitive.agreed === true;
     window.applySensitiveConsentGate?.();
     closeReconsentModal();
     showToast(isEnglishLocale() ? '✅ Thank you for agreeing.' : '✅ 동의해 주셔서 감사합니다.');
