@@ -5378,7 +5378,8 @@ async function refreshMilestoneStateForUser(userId) {
             if (!previous.achieved) newMilestones.push(definition.id);
         });
         tx.set(userRef, {
-            milestones,
+            // 빈 맵을 merge 로 쓰면 저장된 달성 기록이 통째로 지워진다(2026-12-11 에뮬레이터 확인).
+            ...(Object.keys(milestones).length > 0 ? { milestones } : {}),
             currentStreak: stats.streak,
         }, { merge: true });
         return { stats, milestones, newMilestones };
