@@ -23,6 +23,8 @@
         .callout { background: #FFF3E0; border-left: 4px solid #FF9800; padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
         .callout p:last-child { margin-bottom: 0; }
         a { color: #FF9800; }
+        /* 국외 이전 표는 다섯 칸이라 폰에서 한 글자씩 접힌다. 좁으면 옆으로 민다(.wrap). */
+        table.wide { min-width: 760px; word-break: keep-all; }
     </style>
 </head>
 <body>
@@ -153,7 +155,7 @@
     <h2>5. 개인정보의 저장 위치 및 국외 이전</h2>
     <p>저장 위치는 자료의 종류에 따라 다릅니다. <strong>기록·수치 등 텍스트 자료는 대한민국(서울)에 저장되지만, 업로드하신 사진과 영상은 미국에 저장됩니다.</strong> 해빛코치 채팅을 쓰시면 연결 정보는 싱가포르에 저장되고, 답을 만드는 데 필요한 기록이 국외 서버에서 처리됩니다. 아래 표에서 어떤 자료가 어디에 있는지 확인하실 수 있습니다.</p>
     <div class="wrap">
-        <table>
+        <table class="wide">
             <tr><th>구분</th><th>처리 위치</th><th>대상 항목</th><th>이전 일시 및 방법</th><th>이용 목적 및 보유 기간</th></tr>
             <tr>
                 <td>Google LLC<br>(Firebase Firestore)</td>

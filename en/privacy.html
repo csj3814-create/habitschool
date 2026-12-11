@@ -27,6 +27,8 @@
         .callout { background: #FFF3E0; border-left: 4px solid #FF9800; padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
         .callout p:last-child { margin-bottom: 0; }
         a { color: #FF9800; }
+        /* 국외 이전 표는 다섯 칸이라 폰에서 한 글자씩 접힌다. 좁으면 옆으로 민다(.wrap). */
+        table.wide { min-width: 760px; word-break: keep-all; }
     </style>
 </head>
 <body>
@@ -157,7 +159,7 @@
     <h2>5. Where your data is stored, and transfers overseas</h2>
     <p>Where your data lives depends on what kind it is. <strong>Text — your logs, health figures and journal entries — is stored in Seoul, Republic of Korea, but the photos and videos you upload are stored in the United States.</strong> If you use the Habit Coach chat, the linking data is stored in Singapore, and the records needed to answer you are processed on servers outside Korea. The table below sets out which is which.</p>
     <div class="wrap">
-        <table>
+        <table class="wide">
             <tr><th>Party</th><th>Processing location</th><th>Items</th><th>Time and method</th><th>Purpose and retention</th></tr>
             <tr>
                 <td>Google LLC<br>(Firebase Firestore)</td>
