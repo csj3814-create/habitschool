@@ -8677,9 +8677,10 @@ function getMissionLevelName(level) {
 
 // 프로그레시브 마일스톤 체크 (자동 감지, 보너스는 클릭 시 지급)
 
+// 돌려주는 값: 서버에 물어보는 데 성공했는가.
 async function checkMilestones(userId) {
     try {
-        if (!auth.currentUser || auth.currentUser.uid !== userId) return;
+        if (!auth.currentUser || auth.currentUser.uid !== userId) return false;
         const refreshFn = httpsCallable(functions, 'refreshMilestones');
         const result = await refreshFn({});
         const newMilestoneIds = Array.isArray(result.data?.newMilestones)
@@ -8695,8 +8696,10 @@ async function checkMilestones(userId) {
             if (!m) return;
             showToast(t('milestone.reachedToast', { emoji: m.emoji, name: localizeDefinitionText('milestone', m), reward: m.reward }));
         });
+        return true;
     } catch (error) {
         console.warn('마일스톤 확인 스킵:', error.code || error.message);
+        return false;
     }
 }
 
@@ -11934,6 +11937,26 @@ async function applySettlement(uid, docId, dateStr, data, options = {}, supersed
     return true;
 }
 
+// 마일스톤은 포인트가 붙은 날로 센다(서버 refreshMilestones). 저장 직후에 물으면 정산(awardPoints)이 아직이라
+// 오늘이 빠져, 달성한 날 「받기」가 안 뜨고 다음 저장 때 떴다(2026-12-11 대표 결정으로 고침). 그래서 정산을 확인한
+// 뒤에 묻는다. 날짜별로 점수 받은 분야가 그대로면 개수도 그대로라 다시 묻지 않는다 — 한 번에 기록을 400개까지 읽는다.
+const _milestoneCheckedCategories = new Map();
+
+// settledLog 가 없으면(정산을 끝내 확인하지 못함) 예전처럼 그냥 한 번 묻는다.
+async function refreshMilestonesAfterSettlement(uid, docId, settledLog = null) {
+    const categories = settledLog
+        ? SETTLEMENT_POINT_KEYS.filter((key) => Number(settledLog.awardedPoints?.[key] || 0) > 0).join(',')
+        : null;
+    if (categories !== null && _milestoneCheckedCategories.get(docId) === categories) return;
+    try {
+        if (!await checkMilestones(uid)) return;
+        if (categories !== null) _milestoneCheckedCategories.set(docId, categories);
+        await renderMilestones(uid);
+    } catch (error) {
+        console.warn('[저장 후] 마일스톤 갱신 실패:', error?.message || error);
+    }
+}
+
 /**
  * options.expected — 이번 저장으로 받을 점수. 이미 있는 문서는 처음 정산 때부터 줄곧 rewardLedgerVersion 3 이라
  *   버전만 보면 이번 저장의 정산을 기다리지 않고 2.5초에 본 값(정산 전)을 그대로 그렸다. 기대에 못 미치면 정산이
@@ -11984,10 +12007,15 @@ async function reconcileSettlementAfterSave(uid, docId, dateStr, options = {}) {
             if (data.rewardLedgerVersion !== 3) continue; // 아직 서버 정산 전 → 재시도
             lastSettled = data;
             if (isSettlementBelowExpected(data.awardedPoints, options.expected)) continue;
-            await applySettlement(uid, docId, dateStr, data, options, superseded);
+            if (await applySettlement(uid, docId, dateStr, data, options, superseded)) {
+                refreshMilestonesAfterSettlement(uid, docId, data);
+            }
             return;
         }
-        if (lastSettled && !superseded()) await applySettlement(uid, docId, dateStr, lastSettled, options, superseded);
+        if (superseded()) return;
+        if (!lastSettled || await applySettlement(uid, docId, dateStr, lastSettled, options, superseded)) {
+            refreshMilestonesAfterSettlement(uid, docId, lastSettled);
+        }
     } finally {
         _settlementReconcileInFlight.delete(docId);
         const queued = _settlementReconcileQueued.get(docId);
@@ -26987,14 +27015,9 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                 // settleExpiredChallenges 가 돌 때까지 — 즉 앱을 껐다 켤 때까지 —
                 // 풀리지 않는다. 그리고 로그가 없어서 왜 그런지도 남지 않았다.
                 //
-                // 마일스톤이 실패해도 챌린지 정산은 따로 간다. 그리고 삼키지 않는다.
-                try {
-                    renderSocialChallenges(user).catch(onRefreshFailure('소셜 챌린지'));
-                    await checkMilestones(user.uid);
-                    await renderMilestones(user.uid);
-                } catch (error) {
-                    console.warn('[저장 후] 마일스톤 갱신 실패:', error?.message || error);
-                }
+                // 마일스톤은 여기서 묻지 않는다. 포인트가 붙은 뒤라야 오늘이 세어져서, 정산을 확인한 자리에서
+                // 따로 묻는다(refreshMilestonesAfterSettlement). 실패해도 챌린지 정산을 막지 않는다.
+                renderSocialChallenges(user).catch(onRefreshFailure('소셜 챌린지'));
                 try {
                     await updateChallengeProgress({
                         dateStr: selectedDateStr,

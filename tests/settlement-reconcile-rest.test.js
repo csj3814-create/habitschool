@@ -41,7 +41,8 @@ function loadReconcile({
     appEnv = 'staging',
     cachedLog = { userId: 'u1', date: DATE, sleepAndMind: { gratitude: '저장한 글' }, awardedPoints: {} },
     syncState = { dateStr: DATE, state: 'ok' },
-    hiddenGratitudeUnreadDocId = ''
+    hiddenGratitudeUnreadDocId = '',
+    milestoneCheckOk = () => true
 } = {}) {
     const source = slice('const SETTLEMENT_READ_TIMEOUT_MS', '\nfunction reconcileSettlementAfterBackgroundSave(');
     const elements = {
@@ -53,7 +54,7 @@ function loadReconcile({
         // 저장하지 않고 적고 있던 감사 일기
         'gratitude-journal': element({ value: '아직 저장 안 한 감사' })
     };
-    const calls = { rest: [], sdkReads: 0, reload: 0, cache: [], info: [], dashboard: 0, profile: [] };
+    const calls = { milestoneChecks: [], milestoneRenders: 0, rest: [], sdkReads: 0, reload: 0, cache: [], info: [], dashboard: 0, profile: [] };
     const responses = [...dailyLogResponses];
     const env = {
         APP_ENV: appEnv,
@@ -83,6 +84,8 @@ function loadReconcile({
         renderDashboard: async () => { calls.dashboard += 1; },
         renderSimpleProfilePanel: async (payload) => { calls.profile.push(payload); },
         onRefreshFailure: () => () => {},
+        checkMilestones: async (uid) => { calls.milestoneChecks.push(uid); return milestoneCheckOk(); },
+        renderMilestones: async () => { calls.milestoneRenders += 1; },
         loadDataForSelectedDate: async () => { calls.reload += 1; },
         // 2.5초 기다림을 바로 넘긴다.
         setTimeout: (fn) => { fn(); return 0; },
@@ -239,6 +242,61 @@ describe('저장 뒤 정산 확인', () => {
         await background.reconcile('u1', DOC_ID, DATE, { expected: { mindPoints: 10 } });
         expect(background.calls.reload).toBe(0);
         expect(background.elements['gratitude-journal'].value).toBe('아직 저장 안 한 감사');
+    });
+
+    // 2026-12-11: 저장 직후에 물으면 포인트가 붙기 전이라 오늘이 빠져, 달성한 날 「받기」가 다음 저장 때야 떴다.
+    it('이번 저장의 포인트가 붙은 것을 본 뒤에 마일스톤을 묻는다', async () => {
+        const r = loadReconcile({
+            dailyLogResponses: [
+                (api) => {
+                    expect(api.calls.milestoneChecks).toHaveLength(0);
+                    return { rewardLedgerVersion: 3, awardedPoints: {} };
+                },
+                (api) => {
+                    expect(api.calls.milestoneChecks).toHaveLength(0);
+                    return { rewardLedgerVersion: 3, awardedPoints: { mind: true, mindPoints: 10 } };
+                }
+            ]
+        });
+        await r.reconcile('u1', DOC_ID, DATE, { expected: { mindPoints: 10 } });
+        await r.settle();
+        expect(r.calls.rest.filter((c) => c.path.startsWith('daily_logs/'))).toHaveLength(2);
+        expect(r.calls.milestoneChecks).toEqual(['u1']);
+        expect(r.calls.milestoneRenders).toBe(1);
+    });
+
+    it('점수 받은 분야가 그대로면 다시 묻지 않고, 늘면 다시 묻는다', async () => {
+        const mindOnly = { rewardLedgerVersion: 3, awardedPoints: { mind: true, mindPoints: 10 } };
+        const mindMore = { rewardLedgerVersion: 3, awardedPoints: { mind: true, mindPoints: 20 } };
+        const withDiet = { rewardLedgerVersion: 3, awardedPoints: { mind: true, mindPoints: 20, diet: true, dietPoints: 10 } };
+        const r = loadReconcile({ dailyLogResponses: [mindOnly, mindMore, withDiet] });
+        for (let i = 0; i < 2; i += 1) { await r.reconcile('u1', DOC_ID, DATE); await r.settle(); }
+        expect(r.calls.milestoneChecks).toHaveLength(1);
+        await r.reconcile('u1', DOC_ID, DATE);
+        await r.settle();
+        expect(r.calls.milestoneChecks).toHaveLength(2);
+    });
+
+    it('마일스톤을 묻지 못했으면 다음 저장에서 다시 묻는다', async () => {
+        const settled = { rewardLedgerVersion: 3, awardedPoints: { mind: true, mindPoints: 10 } };
+        let ok = false;
+        const r = loadReconcile({ dailyLogResponses: [settled, settled], milestoneCheckOk: () => ok });
+        await r.reconcile('u1', DOC_ID, DATE);
+        await r.settle();
+        expect(r.calls.milestoneRenders).toBe(0);
+        ok = true;
+        await r.reconcile('u1', DOC_ID, DATE);
+        await r.settle();
+        expect(r.calls.milestoneChecks).toHaveLength(2);
+        expect(r.calls.milestoneRenders).toBe(1);
+    });
+
+    it('정산을 끝내 확인하지 못해도 마일스톤은 한 번 묻는다', async () => {
+        const pending = { rewardLedgerVersion: 2, awardedPoints: {} };
+        const r = loadReconcile({ dailyLogResponses: [pending, pending, pending, pending] });
+        await r.reconcile('u1', DOC_ID, DATE);
+        await r.settle();
+        expect(r.calls.milestoneChecks).toEqual(['u1']);
     });
 
     it('로컬(에뮬레이터)에서는 REST 주소가 없어 SDK 로 읽는다', async () => {

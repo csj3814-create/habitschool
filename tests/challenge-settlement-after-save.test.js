@@ -17,28 +17,18 @@ const FOLLOW_UPS = APP
 // updateChallengeProgress 가 아예 실행되지 않는다. 서버 재계산이 안 되니 화면은
 // '정산 확인 중…' 에 머물고, 다음 로그인 때까지 풀리지 않았다.
 describe('a finished challenge settles without leaving the app', () => {
-    it('does not let a milestone failure skip the challenge refresh', () => {
-        // 둘이 같은 try 에 있으면 앞이 던질 때 뒤가 통째로 건너뛴다.
-        // 이름이 아니라 순서를 본다 — 이름만 세면 주석에 언급하는 순간 깨진다.
-        const milestoneCatch = FOLLOW_UPS.indexOf('마일스톤 갱신 실패');
-        const challengeCall = FOLLOW_UPS.indexOf('await updateChallengeProgress({');
-        expect(milestoneCatch).toBeGreaterThan(-1);
-        expect(challengeCall).toBeGreaterThan(-1);
-        // 마일스톤 try 가 먼저 닫히고, 그 뒤에 챌린지가 따로 선다.
-        expect(milestoneCatch).toBeLessThan(challengeCall);
-    });
-
-    it('still refreshes the challenge when milestones blow up', () => {
-        // 마일스톤 try 가 자기 자리에서 닫히고, 챌린지가 그 뒤에 따로 선다.
-        const afterMilestones = FOLLOW_UPS.split('마일스톤 갱신 실패')[1];
-        expect(afterMilestones).toContain('try {');
-        expect(afterMilestones).toContain('await updateChallengeProgress({');
+    // 2026-12-11: 마일스톤은 포인트가 붙은 뒤에 따로 묻는다(refreshMilestonesAfterSettlement). 여기서 기다리지 않으니
+    // 실패해도 챌린지를 막을 수 없다. 다시 이 자리로 돌아오면 안 된다.
+    it('does not wait for milestones before refreshing the challenge', () => {
+        expect(FOLLOW_UPS).not.toContain('await checkMilestones(');
+        expect(FOLLOW_UPS).not.toContain('await renderMilestones(');
+        expect(FOLLOW_UPS).toContain('await updateChallengeProgress({');
     });
 
     it('says why it failed instead of swallowing it', () => {
         // CLAUDE.md 2026-08-15: "오류를 삼키는 catch 는 이런 종류의 침묵을 만든다."
         // 이 제보의 consoleEntries 가 비어 있던 이유이기도 하다.
-        expect(FOLLOW_UPS).toContain("console.warn('[저장 후] 마일스톤 갱신 실패:'");
+        expect(APP).toContain("console.warn('[저장 후] 마일스톤 갱신 실패:'");
         expect(FOLLOW_UPS).toContain("console.warn('[저장 후] 챌린지 진행도 갱신 실패:'");
         expect(FOLLOW_UPS).not.toContain('} catch (_) {}');
     });

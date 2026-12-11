@@ -58,6 +58,7 @@ const {
 // 저장된 연속 기록은 마지막 기록일의 값이다. 읽는 자리에서 오늘의 값으로 환산한다.
 const { resolveStoredStreak } = require("./streak-freshness");
 const { createActiveDayReader, countActivityStreak } = require("./activity-streak");
+const { hasReachedMilestone } = require("./milestone-claim");
 const {
     shouldStartPartnerCover,
     shouldMarkPartnerCoverCompleted,
@@ -5501,9 +5502,6 @@ exports.claimMilestoneBonus = onCall(
         if (!definition) throw new HttpsError("invalid-argument", "유효하지 않은 마일스톤입니다.");
 
         const refreshed = await refreshMilestoneStateForUser(uid);
-        if (Number(refreshed.stats[definition.category] || 0) < definition.target) {
-            throw new HttpsError("failed-precondition", "아직 달성하지 못한 마일스톤입니다.");
-        }
 
         const userRef = db.doc(`users/${uid}`);
         const ledgerRoot = db.doc(`point_ledger/${uid}_milestones`);
@@ -5518,6 +5516,10 @@ exports.claimMilestoneBonus = onCall(
             const milestones = { ...(userData.milestones || {}) };
             if (ledgerSnapshot.exists || milestones[milestoneId]?.bonusClaimed === true) {
                 throw new HttpsError("already-exists", "이미 보너스를 수령했습니다.");
+            }
+            // 지금 연속이 끊겼어도 한 번 달성했으면 준다(functions/milestone-claim.js).
+            if (!hasReachedMilestone({ definition, definitions: MILESTONE_DEFINITIONS, stats: refreshed.stats, milestones })) {
+                throw new HttpsError("failed-precondition", "아직 달성하지 못한 마일스톤입니다.");
             }
             milestones[milestoneId] = {
                 achieved: true,
