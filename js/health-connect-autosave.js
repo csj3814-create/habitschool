@@ -19,9 +19,9 @@ import {
     HEALTH_CONNECT_SOURCE,
     buildHealthConnectStepData,
     buildPersistableStepData
-} from './health-connect-utils.js?v=639';
-import { buildSleepSyncRecord, sanitizeWorkoutDetail } from './health-connect-activity.js?v=639';
-import { withJosa } from './korean.js?v=639';
+} from './health-connect-utils.js?v=640';
+import { buildSleepSyncRecord, sanitizeWorkoutDetail } from './health-connect-activity.js?v=640';
+import { withJosa } from './korean.js?v=640';
 
 const MAX_HEALTH_SESSIONS = 12;
 
