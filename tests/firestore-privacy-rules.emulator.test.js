@@ -7,13 +7,18 @@ import {
     initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
+    collection,
     deleteDoc,
     deleteField,
     doc,
     getDoc,
+    getDocs,
+    limit,
+    query,
     serverTimestamp,
     setDoc,
     updateDoc,
+    where,
 } from 'firebase/firestore';
 
 const emulatorHost = process.env.FIRESTORE_EMULATOR_HOST || '';
@@ -300,6 +305,60 @@ describe.skipIf(!shouldRun)('Firestore privacy and economy boundaries', () => {
         const outsiderDb = testEnv.authenticatedContext('outsider').firestore();
         await assertSucceeds(getDoc(doc(ownerDb, 'reaction_point_ledger/post_owner')));
         await assertFails(getDoc(doc(outsiderDb, 'reaction_point_ledger/post_owner')));
+    });
+
+    // 앱 알림은 서버만 만든다. 회원은 자기 알림을 읽고, '봤음' 을 적고, 지울 수 있다(2026-12-11).
+    describe('notifications', () => {
+        const mine = () => ({ postOwnerId: 'owner', type: 'friend_request', fromUserId: 'other', preview: '안녕하세요', createdAt: new Date() });
+
+        beforeAll(async () => {
+            await testEnv.withSecurityRulesDisabled(async (context) => {
+                const db = context.firestore();
+                await setDoc(doc(db, 'notifications/for-owner'), mine());
+                await setDoc(doc(db, 'notifications/to-delete'), mine());
+            });
+        });
+
+        it('cannot be created by a member, for someone else or for themselves', async () => {
+            const db = testEnv.authenticatedContext('other').firestore();
+            for (const type of ['gallery_comment', 'gallery_reply', 'friend_request', 'mvp_reward']) {
+                await assertFails(setDoc(doc(db, `notifications/new-${type}`), { ...mine(), type }));
+                await assertFails(setDoc(doc(db, `notifications/self-${type}`), { ...mine(), type, postOwnerId: 'other' }));
+            }
+        });
+
+        it('lets the recipient mark it as seen exactly as the app does', async () => {
+            const db = testEnv.authenticatedContext('owner').firestore();
+            // js/app-core.js markChallengeNotificationClientSeen 과 같은 쓰기.
+            await assertSucceeds(updateDoc(doc(db, 'notifications/for-owner'), {
+                clientSeenAt: serverTimestamp(),
+                clientSeenBy: 'owner',
+                clientSeenReason: 'toast-shown',
+            }));
+        });
+
+        it('does not let the recipient hand it to someone else or rewrite it', async () => {
+            const db = testEnv.authenticatedContext('owner').firestore();
+            const ref = doc(db, 'notifications/for-owner');
+            await assertFails(updateDoc(ref, { postOwnerId: 'other' }));
+            await assertFails(updateDoc(ref, { type: 'gallery_comment' }));
+            await assertFails(updateDoc(ref, { preview: '바꾼 글' }));
+            await assertFails(updateDoc(ref, { clientSeenAt: serverTimestamp(), postOwnerId: 'other' }));
+        });
+
+        it('lets the app run its own queries, and nobody else\'s', async () => {
+            const db = testEnv.authenticatedContext('owner').firestore();
+            const outsider = testEnv.authenticatedContext('outsider').firestore();
+            const forOwner = (from) => query(collection(from, 'notifications'), where('postOwnerId', '==', 'owner'), limit(100));
+            await assertSucceeds(getDocs(forOwner(db)));
+            await assertFails(getDocs(forOwner(outsider)));
+            await assertFails(getDoc(doc(outsider, 'notifications/for-owner')));
+        });
+
+        it('lets only the recipient delete it', async () => {
+            await assertFails(deleteDoc(doc(testEnv.authenticatedContext('outsider').firestore(), 'notifications/to-delete')));
+            await assertSucceeds(deleteDoc(doc(testEnv.authenticatedContext('owner').firestore(), 'notifications/to-delete')));
+        });
     });
 
     // 2026-06-12 부터 일반 회원 인증이 한 건도 들어가지 않았다. 앱은 쓰기 전에 오늘 인증을 읽는데,

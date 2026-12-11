@@ -97,12 +97,13 @@ git diff --name-only <마지막_배포_커밋>..HEAD -- functions/ firestore.rul
 커밋이 배포 범위에 들어 있으면, hosting/functions 만 올리고 끝내지 말고 규칙 배포
 승인을 따로 받는다.
 
-배포된 규칙이 파일과 같은지는 이렇게 확인한다 (서비스 계정 자격증명 필요):
+배포된 규칙이 파일과 같은지는 이렇게 확인한다 (Firebase CLI 로그인 사용, 읽기만):
 
+```bash
+node scripts/check-deployed-rules.mjs        # 스테이징과 운영. prod 만 보려면 뒤에 prod
 ```
-firebaserules.googleapis.com/v1/projects/{project}/releases/cloud.firestore
-→ rulesetName → /v1/{rulesetName} 의 source.files[].content 를 로컬 파일과 비교
-```
+
+규칙을 고쳤으면 `npm run test:emulator` 를 먼저 통과시킨다.
 
 > 2026-08-15: `consents` 를 화이트리스트에 넣은 커밋(08-11)이 배포되지 않아,
 > 그 뒤 나흘간 모든 동의 기록 쓰기가 `permission-denied` 로 거부됐다.

@@ -108,7 +108,7 @@ function firebaseCli(command) {
     return execSync(`firebase ${command}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
-function accessToken() {
+export function accessToken() {
     // CLI 를 한 번 돌리면 만료된 토큰을 새로 받아 configstore 에 적는다.
     try {
         firebaseCli('projects:list --json');

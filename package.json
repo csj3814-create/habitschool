@@ -6,7 +6,7 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:emulator": "firebase emulators:exec --only firestore --project habitschool-staging \"npx vitest run tests/firestore-privacy-rules.emulator.test.js\"",
+    "test:emulator": "firebase emulators:exec --only firestore,storage --project habitschool-staging \"npx vitest run tests/firestore-privacy-rules.emulator.test.js tests/storage-owner-only-rules.emulator.test.js\"",
     "build:en": "node scripts/generate-en-entry.js",
     "check:en": "node scripts/generate-en-entry.js --check",
     "mainnet:config:check": "node scripts/sync-mainnet-config.js --check",
@@ -14,9 +14,9 @@
     "mainnet:config:enable": "node scripts/sync-mainnet-config.js --enable-prod-mainnet",
     "deploy": "firebase deploy --only hosting",
     "emulators": "firebase emulators:start --project staging",
-    "deploy:staging": "firebase deploy --project staging --only hosting,functions,firestore:rules,firestore:indexes,storage",
+    "deploy:staging": "firebase deploy --project staging --only hosting,functions",
     "deploy:staging:hosting": "firebase deploy --project staging --only hosting",
-    "deploy:prod": "firebase deploy --project prod --only hosting,functions,firestore:rules,firestore:indexes,storage",
+    "deploy:prod": "firebase deploy --project prod --only hosting,functions",
     "deploy:prod:hosting": "firebase deploy --project prod --only hosting"
   },
   "keywords": [],
