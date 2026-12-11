@@ -16,7 +16,7 @@ const DIET_CHECK_KEYS = Object.freeze(["vegetables", "protein", "ultraprocessed"
 
 const MEAL_TYPES = Object.freeze(["meal", "snack", "drink"]);
 const FOOD_CATEGORIES = Object.freeze(["natural", "processed", "ultraprocessed"]);
-// 채소는 비율이 아니라 양으로 본다(2026-11-21 대표: 봄동이 넉넉한데 "채소 부족"). enough = 합쳐서 두 주먹 이상.
+// 채소는 비율이 아니라 양으로 본다(2026-11-21 대표: 봄동이 넉넉한데 "채소 부족"). enough = 합쳐서 한 주먹(약 반 컵, 70g쯤) 이상.
 // 스테이징에 잠깐 쓰인 "half" 는 enough 로 읽는다.
 const VEGETABLE_LEVELS = Object.freeze(["enough", "some", "none"]);
 const PROTEIN_LEVELS = Object.freeze(["enough", "some", "none"]);
