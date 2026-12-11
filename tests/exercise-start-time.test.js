@@ -32,4 +32,23 @@ describe('운동 시작 시각', () => {
         expect(runtime).toContain('- startTime: the workout\'s start time as printed on a readout');
         expect(runtime).toContain('startTime: readClockTime(source.startTime),');
     });
+
+    // 2026-12-11 제보: 삼성 헬스 공유 그림에는 "12월 11일 오후 12:43" 만 있고 "시작" 이라는 말이 없어 시각을 비워 두었고,
+    // 같은 달리기가 러닝 마일리지에 두 번 들어갔다. 설명만 더하면 여섯 장 중 한 장이 흔들렸고(5번 중 3번 빈칸),
+    // 찍힌 글자를 먼저 옮겨 적게 하니 한국어 80번·영어 60번이 모두 맞았다.
+    it('찍힌 날짜·시각을 먼저 옮겨 적고, "시작" 이라는 말이 없어도 시작 시각으로 읽는다', () => {
+        const prompt = (name) => runtime.split(`const ${name} = `)[1].split('`;')[0];
+        const ko = prompt('EXERCISE_ANALYSIS_PROMPT');
+        const en = prompt('EXERCISE_ANALYSIS_PROMPT_EN');
+        for (const text of [ko, en]) {
+            const answer = text.slice(text.indexOf('"isExercise": true'));
+            expect(answer.indexOf('"clockText"')).toBeGreaterThan(-1);
+            expect(answer.indexOf('"clockText"')).toBeLessThan(answer.indexOf('"startTime"'));
+        }
+        expect(ko).toContain('**"시작" 이라는 말이 없어도 됩니다.**');
+        expect(en).toContain('**It does not need a "start" label**');
+        // 휴대폰 시계와 끝 시각을 시작으로 읽으면 다른 달리기가 마일리지에서 빠진다.
+        expect(ko).toContain('끝(종료) 시각만 있을 때, 휴대폰 맨 위 상태 표시줄의 시계뿐일 때');
+        expect(en).toContain("when the only clock is the phone's status bar");
+    });
 });

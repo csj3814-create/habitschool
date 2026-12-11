@@ -3320,8 +3320,14 @@ const EXERCISE_ANALYSIS_PROMPT = `당신은 운동 생리학에 밝은 피트니
 3. **시간·거리**: 사진에서 읽은 값. 없으면 null. **어림짐작으로 채우지 마세요** —
    시간을 모르면 null 이 정답입니다. 달성률 계산은 앱이 하므로 지어낸 숫자가
    그대로 점수가 됩니다.
-4. **시작 시각**(startTime): 기록 화면에 운동 시작 시각이 찍혀 있으면 24시간 "HH:MM" 으로.
-   "오후 5:55" 는 "17:55", "17:55 - 18:08" 이면 앞의 "17:55". 끝 시각만 있거나 안 보이면 null.
+4. **찍힌 날짜·시각**(clockText): 기록 화면에 찍힌 날짜와 시각을 글자 그대로 옮겨 적습니다. 네 모서리까지 봅니다.
+   예) "12월 4일 오후 3:07". 없으면 null.
+   **시작 시각**(startTime): clockText 의 시각을 24시간 "HH:MM" 으로.
+   "오후 5:55" 는 "17:55", "17:55 - 18:08" 이면 앞의 "17:55".
+   **"시작" 이라는 말이 없어도 됩니다.** 운동 앱의 기록·공유 그림에 날짜와 함께 찍힌 시각 하나는 시작 시각입니다.
+   예) 삼성 헬스 오른쪽 위의 "12월 4일 오후 3:07" → "15:07".
+   null 로 둘 때: 끝(종료) 시각만 있을 때, 휴대폰 맨 위 상태 표시줄의 시계뿐일 때, 안 보일 때.
+   운동 시간("25:43")·페이스("06'24\"")는 시각이 아닙니다.
    워치 기록과 같은 운동인지 시각으로 맞춰 보는 데 씁니다. 지어내지 마세요.
 
 ## 문장 쓰기
@@ -3337,6 +3343,7 @@ const EXERCISE_ANALYSIS_PROMPT = `당신은 운동 생리학에 밝은 피트니
   "durationMinutes": 30,
   "distanceKm": 4.2,
   "estimatedCalories": 320,
+  "clockText": "12월 4일 오후 5:55",
   "startTime": "17:55",
   "timeAnalysis": "30분 · 4.2km · 320kcal",
   "feedback": "격려 한두 문장",
@@ -3368,7 +3375,8 @@ Rules:
 - intensity must be exactly one of the Korean words "저강도", "중강도", "고강도", "초고강도" (light / moderate / hard / very hard), or null when isExercise is false. The app maps these to labels itself.
 - Walking, jogging and running are judged by speed. Walking: under 4.8 km/h 저강도, 4.8–7.2 km/h 중강도, 7.2 km/h and up 고강도. Jogging/running: under 6.4 km/h 중강도, 6.4 km/h and up 고강도; 초고강도 only for sprints or intervals. Incline walking, hiking, stairs and trails are harder than their speed suggests — do not use the speed rule for them, and say so in exerciseType (e.g. "incline walking").
 - durationMinutes: only what you actually read. **Never guess** — null is the right answer when no time is shown. The app does the goal arithmetic, so an invented number becomes an invented score.
-- startTime: the workout's start time as printed on a readout, 24-hour "HH:MM" ("5:55 PM" → "17:55"; "17:55 - 18:08" → "17:55"). Null when only an end time or no time is shown. Never invent it — it is used to match the photo to a watch recording of the same workout.
+- clockText: copy the date and clock time printed on the readout exactly as written, checking all four corners (e.g. "Dec 4, 3:07 PM" or "12월 4일 오후 3:07"). Null when there is none.
+- startTime: the workout's start time as printed on a readout (the time in clockText), 24-hour "HH:MM" ("5:55 PM" → "17:55"; "17:55 - 18:08" → "17:55"). **It does not need a "start" label**: a single clock time printed next to the date on a workout app's summary or share image is the start time (Samsung Health, top right: "Dec 4, 3:07 PM" → "15:07"). Null when only an end time is shown, when the only clock is the phone's status bar, or when no time is shown. A duration ("25:43") or a pace ("06'24\"") is not a clock time. Never invent it — it is used to match the photo to a watch recording of the same workout.
 - timeAnalysis: one line stating what you read; include the numbers when you have them.
 - Write feedback and formTip in natural English.
 
@@ -3380,6 +3388,7 @@ Return only valid JSON:
   "durationMinutes": 30,
   "distanceKm": 4.2,
   "estimatedCalories": 320,
+  "clockText": "Dec 4, 5:55 PM",
   "startTime": "17:55",
   "timeAnalysis": "30 min · 4.2 km · 320 kcal",
   "feedback": "one or two encouraging sentences",

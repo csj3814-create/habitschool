@@ -308,6 +308,18 @@ describe('러닝 마일리지 (2026-11-21 대표)', async () => {
         expect(sumDailyRunning(log)).toEqual({ km: 2, minutes: 13, runs: 1 });
     });
 
+    // 12/11 제보: "4키로만 뛰었는데 마일리지에는 8키로로 찍혔어". 워치 12:43:47~13:16:05 4km, 같은 달리기의
+    // 삼성 헬스 공유 그림 4.01km·25분 43초. 그림의 "12월 11일 오후 12:43" 을 AI 가 읽지 못해 두 번 셌다.
+    it('12/11 제보: 시작 시각을 읽으면 4km 달리기는 4km 다', () => {
+        const at = (hhmmss) => Date.parse(`2026-12-11T${hhmmss}+09:00`);
+        const day = (startTime) => ({ date: '2026-12-11', exercise: {
+            healthSessions: [{ type: 'running', distanceKm: 4, startEpochMillis: at('12:43:47'), endEpochMillis: at('13:16:05') }],
+            cardioList: [capture('달리기', 4.01, 25, startTime)]
+        } });
+        expect(sumDailyRunning(day('12:43'))).toMatchObject({ km: 4, runs: 1 });
+        expect(sumDailyRunning(day(null)).km).toBeCloseTo(8.01);
+    });
+
     it('기기마다 시작을 누른 때가 1~2분 달라도 같은 달리기', () => {
         const log = { date: '2026-12-06', exercise: {
             healthSessions: [watch(2, '17:55:00', '18:08:00')],
