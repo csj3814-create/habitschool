@@ -118,6 +118,12 @@
             android:exported="false"
             android:theme="@style/Theme.Habitschool.TransparentLauncher" />
 
+        <!-- 1.0.20: 오늘의 명상 카드의 워치 심박 변화. 권한은 운동 심박(READ_HEART_RATE) 그대로. -->
+        <activity
+            android:name=".HealthConnectMeditationHrActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Habitschool.TransparentLauncher" />
+
         <activity
             android:name=".NativeEntryActivity"
             android:exported="true"
@@ -135,6 +141,10 @@
                     android:scheme="habitschool"
                     android:host="health-connect"
                     android:path="/body" />
+                <data
+                    android:scheme="habitschool"
+                    android:host="health-connect"
+                    android:path="/meditation-hr" />
             </intent-filter>
             <!-- 1.0.12(15): 앱 안 평점 창 (ReviewActivity). intent-filter 안의 data 는 서로 섞여
                  맞춰지므로(scheme×host×path) 호스트가 다른 주소는 따로 둔다. -->

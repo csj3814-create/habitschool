@@ -94,6 +94,41 @@ class HealthConnectManager(private val context: Context) {
         return client.permissionController.getGrantedPermissions().any { it in bodyPermissions }
     }
 
+    suspend fun hasHeartRatePermission(): Boolean {
+        val client = getClientOrNull() ?: return false
+        return client.permissionController.getGrantedPermissions().containsAll(meditationHeartRatePermissions)
+    }
+
+    /**
+     * 명상 앞뒤 창의 심박 표본 전부 (1.0.20). 운동 심박과 같은 권한이다 — 새 권한을 더하지 않는다.
+     * 어느 출처를 쓸지는 [MeditationHeartRateCodec.summarize] 가 고른다.
+     */
+    suspend fun readHeartRateSamples(windowStartMillis: Long, windowEndMillis: Long): List<MeditationHeartRateCodec.Sample> {
+        val client = getClientOrNull() ?: return emptyList()
+        val range = TimeRangeFilter.between(Instant.ofEpochMilli(windowStartMillis), Instant.ofEpochMilli(windowEndMillis))
+        val out = mutableListOf<MeditationHeartRateCodec.Sample>()
+        var pageToken: String? = null
+        var pages = 0
+        do {
+            val response = client.readRecords(
+                ReadRecordsRequest(
+                    recordType = HeartRateRecord::class,
+                    timeRangeFilter = range,
+                    pageToken = pageToken
+                )
+            )
+            response.records.forEach { record ->
+                val origin = record.metadata.dataOrigin.packageName
+                record.samples.forEach { sample ->
+                    out += MeditationHeartRateCodec.Sample(origin, sample.time.toEpochMilli(), sample.beatsPerMinute.toDouble())
+                }
+            }
+            pageToken = response.pageToken
+            pages += 1
+        } while (!pageToken.isNullOrBlank() && pages < MAX_HEART_RATE_PAGES)
+        return out
+    }
+
     /**
      * 최근 180일 안의 가장 최근 측정 하나.
      *
@@ -442,6 +477,12 @@ class HealthConnectManager(private val context: Context) {
         val workoutDetailPermissions: Set<String> = setOf(
             HealthPermission.getReadPermission(HeartRateRecord::class)
         )
+
+        // 1.0.20: 명상 심박 변화(2026-12-15). 운동 심박과 같은 권한 하나만 쓴다 — 새로 늘리지 않는다.
+        val meditationHeartRatePermissions: Set<String> = workoutDetailPermissions
+
+        // 8분 창이라 한 쪽이면 끝난다. 혹시 잘게 나뉜 기록이 와도 무한히 넘기지 않는다.
+        private const val MAX_HEART_RATE_PAGES = 5
 
         // 심박이 뜻이 있는 운동만 자세히 읽는다.
         private val DETAIL_EXERCISE_TYPES = setOf("walking", "running", "running_treadmill", "hiking", "biking")

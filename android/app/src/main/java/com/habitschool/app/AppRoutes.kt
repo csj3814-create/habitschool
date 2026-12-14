@@ -123,6 +123,45 @@ object AppRoutes {
             )
         )
 
+    fun sleepUri(nativeSource: String = "android-shell"): Uri =
+        buildUri("/", mapOf("tab" to "sleep", "native" to nativeSource))
+
+    /**
+     * 명상 앞뒤 심박(15초 칸)을 웹의 오늘의 명상 카드로 넘긴다 (1.0.20, HealthConnectMeditationHrActivity).
+     * 이름을 mh* 로 따로 둔다 — hcStatus 는 웹이 체성분 복귀로 알아보는 표시다.
+     * mhFor 는 웹이 준 명상 표시(마친 시각)를 그대로 돌려준다. 그 사이 명상을 다시 했으면 웹이 버린다.
+     */
+    fun withMeditationHeartRate(
+        baseUri: Uri,
+        nativeSource: String,
+        status: String,
+        forKey: String? = null,
+        windowStartEpochMillis: Long? = null,
+        bucketSeconds: Long? = null,
+        bins: IntArray? = null,
+        sampleCount: Int? = null,
+        originPackage: String? = null
+    ): Uri =
+        mergeQueryParameters(
+            baseUri,
+            mapOf(
+                "native" to (
+                    baseUri.getQueryParameter("native")
+                        ?.takeUnless { it.isBlank() }
+                        ?: nativeSource
+                    ),
+                "tab" to "sleep",
+                "focus" to "health-connect-meditation-hr",
+                "mhStatus" to status,
+                "mhFor" to forKey,
+                "mhStart" to windowStartEpochMillis?.toString(),
+                "mhStep" to bucketSeconds?.takeIf { bins != null }?.toString(),
+                "mhHr" to bins?.joinToString(","),
+                "mhCount" to sampleCount?.toString(),
+                "mhOrigin" to originPackage
+            )
+        )
+
     /**
      * 웹이 지금 어느 셸 안에서 열렸는지 알게 한다. 웹은 이 번호로 이 셸에 있는 기능만
      * 보여 준다 — 예전 셸에서 Health Connect 체성분 버튼을 누르면 아무 일도 안 일어난다.

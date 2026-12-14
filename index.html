@@ -455,6 +455,22 @@
             font-weight: 800;
         }
 
+        /* 워치 심박 변화(2026-12-15, js/meditation-hr.js). 명상을 마친 뒤 1.0.20 앱에서만 보인다. */
+        .meditation-hr-line {
+            margin-top: 8px;
+            padding: 9px 12px;
+            border-radius: 12px;
+            background: #F6F8FB;
+            border: 1px solid rgba(90, 110, 140, 0.16);
+            color: #3D4B5C;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+
+        .meditation-hr-btn {
+            margin-top: 8px;
+        }
+
         .meditation-common-note {
             margin-top: 10px;
             font-size: 12px;
@@ -996,6 +1012,12 @@
             background: linear-gradient(135deg, rgba(34, 73, 42, 0.88) 0%, rgba(20, 51, 59, 0.88) 100%);
             border-color: rgba(122, 224, 146, 0.18);
             color: #D9F3DF;
+        }
+
+        body.dark-mode .meditation-hr-line {
+            background: rgba(40, 52, 68, 0.88);
+            border-color: rgba(160, 185, 220, 0.18);
+            color: #DCE6F2;
         }
 
         @media (max-width: 480px) {
@@ -3379,6 +3401,8 @@
                             <button type="button" class="meditation-sound-toggle" id="meditation-sound-toggle" aria-pressed="false" onclick="toggleMeditationSound()" data-i18n-initial="meditation.initial.soundOff">안내 끔</button>
                         </div>
                         <div class="meditation-completion-line" id="meditation-completion-line" hidden></div>
+                        <div class="meditation-hr-line" id="meditation-hr-line" aria-live="polite" hidden></div>
+                        <button type="button" class="record-flow-btn meditation-hr-btn" id="meditation-hr-btn" onclick="requestMeditationHeartRate()" hidden></button>
                         <div class="meditation-practice-actions">
                             <button type="button" class="record-flow-btn tone-accent" id="meditation-start-btn" data-i18n-initial="meditation.start" onclick="startMeditationSession()">시작</button>
                             <button type="button" class="record-flow-btn" id="meditation-picker-toggle" aria-expanded="false" aria-controls="meditation-method-picker" data-i18n-initial="meditation.change" onclick="toggleMeditationPicker()">바꾸기</button>

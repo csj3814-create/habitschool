@@ -303,6 +303,7 @@ const STATIC_ASSETS = [
     './js/mission-gate.js?v=640',
     './js/feature-unlock.js?v=640',
     './js/health-connect-body.js?v=640',
+    './js/meditation-hr.js?v=640',
     './js/play-review.js?v=640',
     './js/profile-entry-hint.js?v=640',
     './js/profile-groups.js?v=640',
