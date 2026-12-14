@@ -1703,3 +1703,8 @@ body.dark-mode .monthly-coaching-caution {
 body.dark-mode .monthly-coaching-doctor {
     border-top-color: #4A3A2A;
 }
+
+/* HBT 전환 진행 띠 다크모드 */
+body.dark-mode .hbt-conversion-band { background: rgba(245, 124, 0, 0.12); border-color: rgba(245, 124, 0, 0.3); color: #FFD8A8; }
+body.dark-mode .hbt-conversion-band[data-phase="done"] { background: rgba(76, 175, 80, 0.14); color: #C8E6C9; }
+body.dark-mode .hbt-conversion-band[data-phase="unconfirmed"] { background: rgba(249, 168, 37, 0.14); color: #FFE082; }

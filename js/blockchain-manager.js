@@ -49,6 +49,14 @@ import { showToast, hideToast } from './ui-helpers.js?v=640';
 import { getLocale, serverErrorText, t } from './i18n.js?v=640';
 import { getKstDateString } from './ui-helpers.js?v=640';
 import { checkRateLimit } from './security.js?v=640';
+import {
+    HBT_CONVERSION_BAND_ID,
+    HBT_CONVERSION_JOB_MAX_AGE_MS,
+    clearPendingConversionJob,
+    readPendingConversionJob,
+    renderConversionBand,
+    savePendingConversionJob
+} from './hbt-conversion-job.js?v=640';
 
 // Cloud Function 참조 (lazy 초기화 — import 실패해도 모듈 로드에 영향 없음)
 let mintHBTFunction = null;
@@ -66,7 +74,8 @@ let _functionsInitialized = false;
 async function ensureFunctions() {
     if (_functionsInitialized) return;
     try {
-        mintHBTFunction = httpsCallable(functions, 'mintHBT');
+        // 온체인 기록(tx.wait)이 길면 2분을 넘는다. 서버 제한 시간(180초)보다 조금 더 기다린다.
+        mintHBTFunction = httpsCallable(functions, 'mintHBT', { timeout: 190000 });
         getOnchainBalanceFunction = httpsCallable(functions, 'getOnchainBalance');
         getTokenStatsFunction = httpsCallable(functions, 'getTokenStats');
         getHbtTransferHistoryFunction = httpsCallable(functions, 'getHbtTransferHistory');
@@ -1387,9 +1396,116 @@ async function confirmRecentConversionAttempt(uid, {
     return null;
 }
 
+function scheduleAssetRefresh() {
+    if (!window.updateAssetDisplay) return;
+    setTimeout(() => {
+        window.updateAssetDisplay?.(true).catch(() => { });
+    }, 1500);
+    setTimeout(() => {
+        window.updateAssetDisplay?.(true).catch(() => { });
+    }, 5000);
+}
+
+async function applyConfirmedConversion(record, { pointAmount = 0, source = 'callable' } = {}) {
+    const pointsUsed = Number(record?.pointsUsed || pointAmount || 0);
+    const hbtReceived = Number(record?.hbtReceived || 0);
+
+    if (window.applyOptimisticConversionResult) {
+        window.applyOptimisticConversionResult({
+            pointsUsed,
+            hbtReceived
+        });
+    }
+
+    showToast(t('hbt.convert.done', { points: pointsUsed, hbt: hbtReceived }));
+    renderConversionBand({ phase: 'done', pointAmount: pointsUsed, hbtReceived }, t);
+
+    const explorerUrl = record?.explorerUrl
+        || (record?.txHash ? `${ACTIVE_BSC_NETWORK.explorer}/tx/${record.txHash}` : '');
+    if (explorerUrl) {
+        console.log(`🔍 TX (${source}): ${explorerUrl}`);
+    }
+
+    if (window.updateAssetDisplay) {
+        await window.updateAssetDisplay(true);
+        scheduleAssetRefresh();
+    }
+}
+
+function conversionJobStorage() {
+    try {
+        return typeof localStorage !== 'undefined' ? localStorage : null;
+    } catch (_) {
+        return null;
+    }
+}
+
+// 응답이 끊긴 전환(앱을 닫았거나 응답 시간이 지났다)의 결과를 서버 거래 기록에서 찾는다.
+// 10초마다 보고, 기록의 나이가 HBT_CONVERSION_JOB_MAX_AGE_MS 를 넘으면 그만 본다.
+const PENDING_CONVERSION_POLL_MS = 10000;
+let _pendingConversionWatch = null;
+
+function watchPendingConversion(job) {
+    if (!job) return null;
+    if (_pendingConversionWatch?.attemptId === job.attemptId) return _pendingConversionWatch.promise;
+    renderConversionBand({ phase: 'running', pointAmount: job.pointAmount, startedAt: job.startedAt }, t);
+    const promise = (async () => {
+        while (Date.now() - job.startedAt <= HBT_CONVERSION_JOB_MAX_AGE_MS) {
+            const confirmedRecord = await confirmRecentConversionAttempt(job.uid, {
+                attemptId: job.attemptId,
+                pointAmount: job.pointAmount,
+                maxAttempts: 1
+            });
+            if (confirmedRecord) {
+                clearPendingConversionJob(conversionJobStorage());
+                console.warn('[mintHBT] background conversion confirmed', {
+                    attemptId: job.attemptId,
+                    txHash: confirmedRecord.txHash || ''
+                });
+                await applyConfirmedConversion(confirmedRecord, { pointAmount: job.pointAmount, source: 'server-confirmed' });
+                return true;
+            }
+            await new Promise((resolve) => setTimeout(resolve, PENDING_CONVERSION_POLL_MS));
+        }
+        // 시간이 지나도 기록이 없으면 서버가 포인트를 되돌렸거나 실패한 것이다. 자산을 새로 읽어 보여 준다.
+        clearPendingConversionJob(conversionJobStorage());
+        renderConversionBand({ phase: 'unconfirmed', pointAmount: job.pointAmount }, t);
+        showToast(t('hbt.convert.unconfirmed'));
+        window.updateAssetDisplay?.(true).catch?.(() => { });
+        return false;
+    })().finally(() => {
+        if (_pendingConversionWatch?.attemptId === job.attemptId) _pendingConversionWatch = null;
+    });
+    _pendingConversionWatch = { attemptId: job.attemptId, promise };
+    return promise;
+}
+
+/**
+ * 앱을 다시 열었을 때, 끝을 못 본 전환이 있으면 띠를 다시 띄우고 결과를 찾는다.
+ * 로그인 뒤 블록체인 모듈을 실을 때 부른다(js/auth.js).
+ */
+export async function resumePendingHbtConversion() {
+    try {
+        if (typeof auth.authStateReady === 'function') await auth.authStateReady();
+        const uid = auth.currentUser?.uid;
+        if (!uid) return false;
+        const job = readPendingConversionJob(conversionJobStorage(), uid);
+        if (!job) {
+            clearPendingConversionJob(conversionJobStorage());
+            return false;
+        }
+        return await watchPendingConversion(job);
+    } catch (error) {
+        console.warn('[mintHBT] resume pending conversion failed:', error?.message || error);
+        return false;
+    }
+}
+
 /**
  * 포인트를 HBT 토큰으로 변환 (Cloud Function 경유 온체인 민팅)
  * A구간 기준: 100P → 100 HBT (주간 난이도 조절에 따라 변동)
+ * 온체인 기록에 1~3분 걸릴 수 있어 뒤에서 돌린다 — 회원은 다른 화면으로 가도 되고,
+ * 자산 탭 위 띠가 진행을 보여 준다(js/hbt-conversion-job.js).
  * @param {number} [pointAmount] - 변환할 포인트 (미입력 시 기존 input에서 읽음)
  */
 export async function convertPointsToHBT(pointAmount) {
@@ -1400,6 +1516,14 @@ export async function convertPointsToHBT(pointAmount) {
     const currentUser = auth.currentUser;
     if (!currentUser) {
         showToast(t('hbt.loginRequired'));
+        return false;
+    }
+
+    // 끝나지 않은 전환이 있으면 새로 받지 않는다 — 두 번 눌러 두 번 빠지지 않게.
+    const runningJob = readPendingConversionJob(conversionJobStorage(), currentUser.uid);
+    if (runningJob) {
+        showToast(t('hbt.convert.previousPending'));
+        watchPendingConversion(runningJob);
         return false;
     }
 
@@ -1427,39 +1551,8 @@ export async function convertPointsToHBT(pointAmount) {
 
     // Cloud Function 경유 온체인 민팅
     const attemptId = buildMintAttemptId(currentUser.uid);
-    const scheduleAssetRefresh = () => {
-        if (!window.updateAssetDisplay) return;
-        setTimeout(() => {
-            window.updateAssetDisplay?.(true).catch(() => { });
-        }, 1500);
-        setTimeout(() => {
-            window.updateAssetDisplay?.(true).catch(() => { });
-        }, 5000);
-    };
-    const applyConfirmedConversion = async (record, source = 'callable') => {
-        const pointsUsed = Number(record?.pointsUsed || pointAmount || 0);
-        const hbtReceived = Number(record?.hbtReceived || 0);
-
-        if (window.applyOptimisticConversionResult) {
-            window.applyOptimisticConversionResult({
-                pointsUsed,
-                hbtReceived
-            });
-        }
-
-        showToast(t('hbt.convert.done', { points: pointsUsed, hbt: hbtReceived }));
-
-        const explorerUrl = record?.explorerUrl
-            || (record?.txHash ? `${ACTIVE_BSC_NETWORK.explorer}/tx/${record.txHash}` : '');
-        if (explorerUrl) {
-            console.log(`🔍 TX (${source}): ${explorerUrl}`);
-        }
-
-        if (window.updateAssetDisplay) {
-            await window.updateAssetDisplay(true);
-            scheduleAssetRefresh();
-        }
-    };
+    const job = { uid: currentUser.uid, attemptId, pointAmount, startedAt: Date.now() };
+    let keepJobForBackground = false;
 
     try {
         await ensureFunctions();
@@ -1469,12 +1562,15 @@ export async function convertPointsToHBT(pointAmount) {
             return false;
         }
 
+        savePendingConversionJob(conversionJobStorage(), job);
+        renderConversionBand({ phase: 'running', pointAmount, startedAt: job.startedAt }, t);
         showToast(t('hbt.convert.running'));
 
         const result = await mintHBTFunction({ pointAmount, attemptId });
         const data = result.data;
         if (data?.success) {
-            await applyConfirmedConversion(data, 'callable');
+            clearPendingConversionJob(conversionJobStorage());
+            await applyConfirmedConversion(data, { pointAmount, source: 'callable' });
             return true;
         }
 
@@ -1489,14 +1585,18 @@ export async function convertPointsToHBT(pointAmount) {
                 txHash: confirmedRecord.txHash || '',
                 pointAmount
             });
-            await applyConfirmedConversion(confirmedRecord, 'server-confirmed');
+            clearPendingConversionJob(conversionJobStorage());
+            await applyConfirmedConversion(confirmedRecord, { pointAmount, source: 'server-confirmed' });
             return true;
         }
 
+        clearPendingConversionJob(conversionJobStorage());
+        renderConversionBand(null, t);
         showToast(t('hbt.convert.unconfirmed'));
         return false;
     } catch (onchainError) {
-        const confirmedRecord = isRecoverableMintCallableError(onchainError)
+        const recoverable = isRecoverableMintCallableError(onchainError);
+        const confirmedRecord = recoverable
             ? await confirmRecentConversionAttempt(currentUser.uid, {
                 attemptId: onchainError?.details?.attemptId || attemptId,
                 pointAmount
@@ -1510,13 +1610,25 @@ export async function convertPointsToHBT(pointAmount) {
                 callableCode: onchainError?.code || null,
                 callableDetails: onchainError?.details || null
             });
-            await applyConfirmedConversion(confirmedRecord, 'server-confirmed');
+            clearPendingConversionJob(conversionJobStorage());
+            await applyConfirmedConversion(confirmedRecord, { pointAmount, source: 'server-confirmed' });
             return true;
+        }
+
+        // 응답만 끊겼고(시간 초과·연결) 서버는 아직 일하고 있을 수 있다. 실패로 알리지 않고 뒤에서 결과를 기다린다.
+        const code = normalizeCallableErrorCode(onchainError?.code);
+        if (recoverable && code !== 'internal') {
+            keepJobForBackground = true;
+            console.warn('[mintHBT] callable response lost; watching for the result in the background', {
+                attemptId,
+                callableCode: onchainError?.code || null
+            });
+            watchPendingConversion(job);
+            return false;
         }
 
         console.error('❌ 온체인 민팅 실패:', onchainError.code, onchainError.message, onchainError?.details || null);
         const msg = onchainError.message || '';
-        const code = normalizeCallableErrorCode(onchainError?.code);
         if (code === 'already-exists' || msg.includes('이전 변환이 처리 중')) {
             showToast(t('hbt.convert.previousPending'));
         } else if (msg.includes('포인트가 부족')) {
@@ -1529,6 +1641,15 @@ export async function convertPointsToHBT(pointAmount) {
             showToast(t('hbt.convert.failed'));
         }
         return false;
+    } finally {
+        if (!keepJobForBackground) {
+            const stored = readPendingConversionJob(conversionJobStorage(), currentUser.uid);
+            if (stored?.attemptId === attemptId) clearPendingConversionJob(conversionJobStorage());
+            if (!_pendingConversionWatch) {
+                const band = typeof document !== 'undefined' ? document.getElementById(HBT_CONVERSION_BAND_ID) : null;
+                if (band?.dataset.phase === 'running') renderConversionBand(null, t);
+            }
+        }
     }
 }
 

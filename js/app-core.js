@@ -91,6 +91,17 @@ import {
     setActiveMemberTimeZone,
     shouldShowTimeZoneBadge,
 } from './member-time.js?v=640';
+import {
+    FASTING_ALL_RANGE_LIMIT,
+    FASTING_GRAPH_DEFAULT_RANGE,
+    buildFastingSeries,
+    fastingAxisTicks,
+    fastingRangeStartDate,
+    fastingRowFromLog,
+    fastingXDomain,
+    normalizeFastingRange,
+    prepareFastingRows
+} from './fasting-graph-range.js?v=640';
 import { runFirestoreQueryViaRest, getFirestoreDocViaRest } from './firestore-rest.js?v=640';
 import { applyDomTranslations, formatDate, getLocale, installLocaleDomObserver, isEnglishLocale, serverErrorText, t } from './i18n.js?v=640';
 import { sanitize, compressImage } from './data-manager.js?v=640';
@@ -23258,37 +23269,68 @@ function drawReportHealthChart(canvasId, healthLines) {
 }
 
 // ========== 공복 지표 추이 그래프 ==========
+// 기간 칩: 30일·100일·365일·전체 (2026-12-13 대표 제보). 계산은 js/fasting-graph-range.js.
 let fastingGraphData = [];
 let currentFastingMetric = 'weight';
+let currentFastingRange = FASTING_GRAPH_DEFAULT_RANGE;
+let _fastingGraphUserId = '';
+let _fastingGraphLoadSeq = 0;
 
 window.switchFastingGraph = function (metric, btnEl) {
     currentFastingMetric = metric;
-    document.querySelectorAll('#fasting-graph-card .filter-chip').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('#fasting-graph-card .fasting-metric-chips .filter-chip').forEach(el => el.classList.remove('active'));
     if (btnEl) btnEl.classList.add('active');
     drawFastingChart();
 };
 
-async function loadFastingGraphData(userId) {
+window.switchFastingRange = function (range, btnEl) {
+    currentFastingRange = normalizeFastingRange(range);
+    markFastingRangeChip();
+    if (btnEl) btnEl.classList.add('active');
+    if (_fastingGraphUserId) loadFastingGraphData(_fastingGraphUserId, { keepRange: true });
+};
+
+function markFastingRangeChip() {
+    document.querySelectorAll('#fasting-graph-card .fasting-range-chips .filter-chip').forEach(el => {
+        el.classList.toggle('active', el.dataset.range === currentFastingRange);
+    });
+}
+
+async function readFastingRows(userId, range, todayStr) {
+    const start = fastingRangeStartDate(range, todayStr);
+    const q = start
+        ? query(collection(db, "daily_logs"), where("userId", "==", userId), where("date", ">=", start), orderBy("date", "desc"))
+        : query(collection(db, "daily_logs"), where("userId", "==", userId), orderBy("date", "desc"), limit(FASTING_ALL_RANGE_LIMIT));
+    const snapshot = await getDocs(q);
+    const rows = [];
+    snapshot.forEach(d => {
+        const row = fastingRowFromLog(d.data());
+        if (row) rows.push(row);
+    });
+    return prepareFastingRows(rows, { range, todayStr });
+}
+
+async function loadFastingGraphData(userId, { keepRange = false } = {}) {
+    const seq = ++_fastingGraphLoadSeq;
     try {
-        const q = query(collection(db, "daily_logs"), where("userId", "==", userId), orderBy("date", "desc"), limit(30));
-        const snapshot = await getDocs(q);
-        fastingGraphData = [];
-        snapshot.forEach(d => {
-            const data = d.data();
-            if (data.metrics && (data.metrics.weight || data.metrics.glucose || data.metrics.bpSystolic)) {
-                fastingGraphData.push({
-                    date: data.date,
-                    weight: parseFloat(data.metrics.weight) || null,
-                    glucose: parseFloat(data.metrics.glucose) || null,
-                    bpSystolic: parseFloat(data.metrics.bpSystolic) || null,
-                    bpDiastolic: parseFloat(data.metrics.bpDiastolic) || null
-                });
+        if (_fastingGraphUserId !== userId) currentFastingRange = FASTING_GRAPH_DEFAULT_RANGE;
+        _fastingGraphUserId = userId;
+        const { todayStr } = getDatesInfo();
+        let rows = await readFastingRows(userId, currentFastingRange, todayStr);
+        // 최근 30일에 기록이 둘이 안 되면, 예전처럼 그래프를 감추지 않고 전체 기간으로 보여 준다.
+        if (!keepRange && rows.length < 2 && currentFastingRange !== 'all') {
+            const allRows = await readFastingRows(userId, 'all', todayStr);
+            if (allRows.length >= 2) {
+                currentFastingRange = 'all';
+                rows = allRows;
             }
-        });
-        fastingGraphData.reverse(); // oldest first
+        }
+        if (seq !== _fastingGraphLoadSeq) return; // 그새 다른 기간을 눌렀다
+        fastingGraphData = rows;
+        markFastingRangeChip();
 
         const card = document.getElementById('fasting-graph-card');
-        if (fastingGraphData.length >= 2 && card) {
+        if (card && (fastingGraphData.length >= 2 || keepRange)) {
             card.style.display = 'block';
             drawFastingChart();
         } else if (card) {
@@ -23301,7 +23343,7 @@ async function loadFastingGraphData(userId) {
 
 function drawFastingChart() {
     const canvas = document.getElementById('fasting-chart');
-    if (!canvas || fastingGraphData.length < 2) return;
+    if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const dpr = window.devicePixelRatio || 1;
     const w = canvas.clientWidth || 340;
@@ -23316,26 +23358,36 @@ function drawFastingChart() {
 
     ctx.clearRect(0, 0, w, h);
 
-    // 데이터 준비
+    // 데이터 준비 — 긴 기간은 주 평균(buildFastingSeries)
+    const series = (key) => buildFastingSeries(fastingGraphData, key);
     let lines = [];
     let legend = '';
+    let weekly = false;
     if (currentFastingMetric === 'weight') {
-        const pts = fastingGraphData.filter(d => d.weight !== null);
-        if (pts.length >= 2) lines.push({ data: pts.map(d => ({ x: d.date, y: d.weight })), color: '#FF6F00', label: t('diet.fastingGraph.lineWeight') });
-        legend = pts.length >= 2 ? t('diet.fastingGraph.latestWeight', { value: pts[pts.length - 1].weight }) : t('diet.fastingGraph.notEnough');
+        const s = series('weight');
+        const last = fastingGraphData.filter(d => d.weight !== null).pop();
+        if (s.points.length >= 2) lines.push({ data: s.points, color: '#FF6F00', label: t('diet.fastingGraph.lineWeight') });
+        weekly = s.weekly;
+        legend = s.points.length >= 2 ? t('diet.fastingGraph.latestWeight', { value: last.weight }) : t('diet.fastingGraph.notEnough');
     } else if (currentFastingMetric === 'glucose') {
-        const pts = fastingGraphData.filter(d => d.glucose !== null);
-        if (pts.length >= 2) lines.push({ data: pts.map(d => ({ x: d.date, y: d.glucose })), color: '#E53935', label: t('diet.fastingGraph.lineGlucose') });
-        legend = pts.length >= 2 ? t('diet.fastingGraph.latestGlucose', { value: pts[pts.length - 1].glucose }) : t('diet.fastingGraph.notEnough');
+        const s = series('glucose');
+        const last = fastingGraphData.filter(d => d.glucose !== null).pop();
+        if (s.points.length >= 2) lines.push({ data: s.points, color: '#E53935', label: t('diet.fastingGraph.lineGlucose') });
+        weekly = s.weekly;
+        legend = s.points.length >= 2 ? t('diet.fastingGraph.latestGlucose', { value: last.glucose }) : t('diet.fastingGraph.notEnough');
     } else if (currentFastingMetric === 'bp') {
-        const spts = fastingGraphData.filter(d => d.bpSystolic !== null);
-        const dpts = fastingGraphData.filter(d => d.bpDiastolic !== null);
-        if (spts.length >= 2) lines.push({ data: spts.map(d => ({ x: d.date, y: d.bpSystolic })), color: '#D32F2F', label: t('diet.fastingGraph.lineSystolic') });
-        if (dpts.length >= 2) lines.push({ data: dpts.map(d => ({ x: d.date, y: d.bpDiastolic })), color: '#1976D2', label: t('diet.fastingGraph.lineDiastolic') });
-        legend = spts.length >= 2
-            ? t('diet.fastingGraph.latestBp', { systolic: spts[spts.length - 1].bpSystolic, diastolic: dpts.length > 0 ? dpts[dpts.length - 1].bpDiastolic : '?' })
+        const ss = series('bpSystolic');
+        const ds = series('bpDiastolic');
+        const lastS = fastingGraphData.filter(d => d.bpSystolic !== null).pop();
+        const lastD = fastingGraphData.filter(d => d.bpDiastolic !== null).pop();
+        if (ss.points.length >= 2) lines.push({ data: ss.points, color: '#D32F2F', label: t('diet.fastingGraph.lineSystolic') });
+        if (ds.points.length >= 2) lines.push({ data: ds.points, color: '#1976D2', label: t('diet.fastingGraph.lineDiastolic') });
+        weekly = ss.weekly || ds.weekly;
+        legend = ss.points.length >= 2
+            ? t('diet.fastingGraph.latestBp', { systolic: lastS.bpSystolic, diastolic: lastD ? lastD.bpDiastolic : '?' })
             : t('diet.fastingGraph.notEnough');
     }
+    if (weekly && lines.length) legend = `${legend} · ${t('diet.fastingGraph.weeklyNote')}`;
 
     document.getElementById('fasting-chart-legend').textContent = legend;
 
@@ -23356,6 +23408,12 @@ function drawFastingChart() {
     minY -= yRange * 0.1;
     maxY += yRange * 0.1;
 
+    // X 범위 — 날짜에 비례(기록 사이가 벌어지면 간격도 벌어진다)
+    const { todayStr } = getDatesInfo();
+    const domain = fastingXDomain(lines, { range: currentFastingRange, todayStr });
+    const xOf = (day) => pad.left + ((day - domain.min) / (domain.max - domain.min)) * chartW;
+    const yOf = (v) => pad.top + ((maxY - v) / (maxY - minY)) * chartH;
+
     // 배경 그리드
     ctx.strokeStyle = '#E0E0E0';
     ctx.lineWidth = 0.5;
@@ -23375,29 +23433,26 @@ function drawFastingChart() {
         ctx.lineJoin = 'round';
         ctx.beginPath();
         pts.forEach((p, i) => {
-            const x = pad.left + (i / (pts.length - 1)) * chartW;
-            const y = pad.top + ((maxY - p.y) / (maxY - minY)) * chartH;
+            const x = xOf(p.day);
+            const y = yOf(p.y);
             if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         });
         ctx.stroke();
 
-        // 점 그리기
-        pts.forEach((p, i) => {
-            const x = pad.left + (i / (pts.length - 1)) * chartW;
-            const y = pad.top + ((maxY - p.y) / (maxY - minY)) * chartH;
+        // 점 그리기 — 점이 많으면 작게
+        const radius = pts.length > 60 ? 1.5 : 3;
+        pts.forEach(p => {
             ctx.fillStyle = line.color;
-            ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(xOf(p.day), yOf(p.y), radius, 0, Math.PI * 2); ctx.fill();
         });
     });
 
-    // X축 날짜 라벨 (처음, 중간, 마지막)
-    const totalPts = lines[0].data.length;
-    const labelIndices = totalPts <= 5 ? [...Array(totalPts).keys()] : [0, Math.floor(totalPts / 2), totalPts - 1];
-    ctx.fillStyle = '#666'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
-    labelIndices.forEach(i => {
-        const x = pad.left + (i / (totalPts - 1)) * chartW;
-        const dateStr = lines[0].data[i].x.substring(5).replace('-', '/');
-        ctx.fillText(dateStr, x, h - 8);
+    // X축 날짜 라벨 — 축을 고르게 나눈 날짜
+    const ticks = fastingAxisTicks(domain, chartW < 260 ? 3 : 4);
+    ctx.fillStyle = '#666'; ctx.font = '10px sans-serif';
+    ticks.forEach((tick, i) => {
+        ctx.textAlign = i === 0 ? 'left' : (i === ticks.length - 1 ? 'right' : 'center');
+        ctx.fillText(tick.label, xOf(tick.day), h - 8);
     });
 }
 

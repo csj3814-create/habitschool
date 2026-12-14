@@ -1868,14 +1868,22 @@ async function assertIsolatedChallengeStake(wallet, userWalletAddress, expectedS
 // ========================================
 // 1. 포인트에서 HBT 온체인 민팅
 // ========================================
+// 온체인 기록(tx.wait)이 2분을 넘은 적이 있다(2026-12-12 대표 제보: 전환 150초). 기본 제한 시간(60초)에
+// 걸려 함수가 중간에 끊기면 포인트만 빠지고 거래 기록이 남지 않을 수 있어 넉넉히 둔다.
+// 락도 이 시간보다 오래 살아 있어야 처리 중인 전환 위로 두 번째 전환이 들어오지 않는다.
+const MINT_HBT_TIMEOUT_SECONDS = 180;
+const MINT_LOCK_STALE_MS = (MINT_HBT_TIMEOUT_SECONDS + 20) * 1000;
+
 exports.mintHBT = onCall(
     {
         secrets: [SERVER_MINTER_KEY],
         region: "asia-northeast3",  // 서울 리전
         maxInstances: 10,
+        timeoutSeconds: MINT_HBT_TIMEOUT_SECONDS,
         invoker: "public"  // Cloud Run 공개 접근 허용 (Firebase Auth는 onCall 내부에서 검증)
     },
     async (request) => {
+        const mintStartedAtMs = Date.now();
         // 인증 확인
         if (!request.auth) {
             throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
@@ -1901,10 +1909,10 @@ exports.mintHBT = onCall(
         const existingLock = await lockRef.get();
         if (existingLock.exists) {
             const lockAge = Date.now() - (existingLock.data().timestamp?.toMillis?.() || 0);
-            if (lockAge < 60000) {
+            if (lockAge < MINT_LOCK_STALE_MS) {
                 throw new HttpsError("already-exists", "이전 변환이 처리 중입니다. 잠시 후 다시 시도해주세요.");
             }
-            // 60초 넘은 죽은 락은 인수(재시도 허용)
+            // 제한 시간을 넘긴 죽은 락은 인수(재시도 허용)
             await lockRef.delete().catch(() => {});
         }
         try {
@@ -2086,7 +2094,8 @@ exports.mintHBT = onCall(
                 conversionRate: rateNumber,
                 phase: phaseNumber,
                 chainKey: ACTIVE_CHAIN.key,
-                network: ACTIVE_CHAIN.networkTag
+                network: ACTIVE_CHAIN.networkTag,
+                durationMs: Date.now() - mintStartedAtMs
             });
 
             return {

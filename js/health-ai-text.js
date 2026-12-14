@@ -114,6 +114,8 @@ export function buildSleepAnalysisText(sync, { english = false, formatClock = nu
     const base = Number(sync.startEpochMillis);
     const gapText = gaps.slice(0, 3).map(([a, b]) => `${clock(base + a * 60000)}~${clock(base + b * 60000)}`).join(', ');
     const stagesKnown = sync.hasStages === true;
+    // 밤근무 날처럼 떨어진 덩어리를 더한 잠이면, 사이 시간은 밤중에 깬 것이 아니다(일하던 시간일 수 있다).
+    const pieces = Number(sync.pieces) > 1 ? Math.min(12, Math.round(Number(sync.pieces))) : 0;
     // 단계 비율과 성인 기준 범위를 함께 적는다 (2026-11-27 대표: 깊은 잠 25% 를 AI 가 「낮다」고 썼다 —
     // 기준을 모르고 판단했다). 비율은 잔 시간(깸 제외) 대비. 기준: 깊은 잠 13~23%, 렘 20~25%, 얕은 잠 50~60%.
     const pct = (m) => Math.round((Number(m) || 0) / asleep * 100);
@@ -136,7 +138,8 @@ export function buildSleepAnalysisText(sync, { english = false, formatClock = nu
             `Total sleep: ${duration(asleep, true)} (${Number(sync.sleepHours) || Math.round(asleep / 6) / 10} h)`,
             stagesKnown ? `Deep ${duration(sync.deepMinutes, true)}, REM ${duration(sync.remMinutes, true)}, light ${duration(sync.lightMinutes, true)}, awake ${duration(sync.awakeMinutes, true)}` : 'Sleep stages: not measured',
             ratioLine,
-            gapText ? `Long awake periods in the night: ${gapText}` : '',
+            pieces ? `Slept in ${pieces} separate blocks (e.g. a nap on a night shift, then sleep after work). Total sleep is the sum. Do not treat the time between blocks as waking up in the night.` : '',
+            !pieces && gapText ? `Long awake periods in the night: ${gapText}` : '',
             `Measured by: ${String(sync.providerLabel || 'Health Connect').slice(0, 60)} (watch, no photo)`,
             stagesKnown ? guide : ''
         ]
@@ -145,7 +148,8 @@ export function buildSleepAnalysisText(sync, { english = false, formatClock = nu
             `잔 시간: ${duration(asleep, false)} (${Number(sync.sleepHours) || Math.round(asleep / 6) / 10}시간)`,
             stagesKnown ? `깊은 잠 ${duration(sync.deepMinutes, false)}, 렘 ${duration(sync.remMinutes, false)}, 얕은 잠 ${duration(sync.lightMinutes, false)}, 깸 ${duration(sync.awakeMinutes, false)}` : '수면 단계: 측정 안 됨',
             ratioLine,
-            gapText ? `밤사이 길게 깨어 있던 때: ${gapText}` : '',
+            pieces ? `떨어진 잠 ${pieces}번을 더한 시간이다(예: 밤근무 중 쪽잠과 퇴근 뒤 잠). 덩어리 사이 시간을 밤중에 깬 것으로 보지 않는다.` : '',
+            !pieces && gapText ? `밤사이 길게 깨어 있던 때: ${gapText}` : '',
             `측정 기기: ${String(sync.providerLabel || 'Health Connect').slice(0, 60)} (워치 기록, 사진 없음)`,
             stagesKnown ? guide : ''
         ];

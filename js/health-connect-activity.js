@@ -28,6 +28,12 @@ const MINUTE_MS = 60 * 1000;
 const NIGHT_JOIN_GAP_MS = 5 * 60 * MINUTE_MS;
 // 이 시각 이후 시작한 조각은 밤잠 뒤에 붙이지 않는다 (회원 시간대).
 const AFTERNOON_CLOCK = '12:00';
+// 밤근무 날(2026-12-13 대표): 근무 중 쪽잠을 자고 아침에 퇴근해 길게 잔다. 두 조각 사이가
+// 5시간을 넘어 쪽잠을 잃었다. 주 수면이 시작하기 전 이 시간 안에 시작한 같은 앱의 조각은
+// 간격과 상관없이 그날 잠에 더한다. 깬 날짜로 거르므로 전날 저녁 낮잠은 여기에도 들지 않는다.
+const PRE_MAIN_WINDOW_MS = 16 * 60 * MINUTE_MS;
+// 이보다 짧은 앞 조각은 잠깐 졸았던 것으로 보고 더하지 않는다.
+const MIN_PRE_MAIN_PIECE_MINUTES = 20;
 // 이보다 짧게 누워 있었으면 밤잠이 아니라 낮잠이다.
 const MIN_NIGHT_IN_BED_MINUTES = 120;
 const MAX_SLEEP_SESSION_MINUTES = 20 * 60;
@@ -221,6 +227,13 @@ function betterNight(a, b) {
     return a.inBedMinutes > b.inBedMinutes;
 }
 
+// 주 수면 앞의 쪽잠(밤근무 중 쪽잠). 주 수면과 겹치지 않고, 주 수면 시작 전 16시간 안에 시작했다.
+function isPreMainPiece(s, main) {
+    return s.end <= main.start
+        && s.start >= main.start - PRE_MAIN_WINDOW_MS
+        && s.inBed >= MIN_PRE_MAIN_PIECE_MINUTES;
+}
+
 function buildNight(candidates, todayStr) {
     const main = candidates.reduce((best, s) => (s.inBed > best.inBed ? s : best));
     let clusterStart = main.start;
@@ -234,7 +247,8 @@ function buildNight(candidates, todayStr) {
             if (night.includes(s)) continue;
             // 밤잠이 끝난 뒤 오후에 시작한 조각은 낮잠이다 — 간격이 짧아도 붙이지 않는다.
             if (s.start > main.end && formatKstClock(s.start) >= AFTERNOON_CLOCK) continue;
-            if (s.end >= clusterStart - NIGHT_JOIN_GAP_MS && s.start <= clusterEnd + NIGHT_JOIN_GAP_MS) {
+            const nearCluster = s.end >= clusterStart - NIGHT_JOIN_GAP_MS && s.start <= clusterEnd + NIGHT_JOIN_GAP_MS;
+            if (nearCluster || isPreMainPiece(s, main)) {
                 night.push(s);
                 clusterStart = Math.min(clusterStart, s.start);
                 clusterEnd = Math.max(clusterEnd, s.end);
@@ -271,9 +285,23 @@ function buildNight(candidates, todayStr) {
         remMinutes: sum('rem'),
         lightMinutes: sum('light'),
         hasStages: night.some((s) => s.staged),
+        // 따로 떨어진 잠 덩어리 수(밤근무 날 쪽잠 + 퇴근 뒤 잠 = 2). 붙어 있는 조각은 한 덩어리로 센다.
+        pieces: countSleepBlocks(night),
         providerLabel: healthConnectOriginLabel(main.origin),
         sleepHours: round1(asleepMinutes / 60)
     };
+}
+
+// 5시간 넘게 떨어진 덩어리만 따로 센다 — 새벽에 잠깐 깬 밤은 한 덩어리다.
+function countSleepBlocks(pieces) {
+    const sorted = [...pieces].sort((a, b) => a.start - b.start);
+    let blocks = 0;
+    let lastEnd = -Infinity;
+    for (const s of sorted) {
+        if (s.start > lastEnd + NIGHT_JOIN_GAP_MS) blocks += 1;
+        lastEnd = Math.max(lastEnd, s.end);
+    }
+    return blocks;
 }
 
 function sanitizeExercise(raw, todayStr) {
@@ -460,6 +488,7 @@ export function buildSleepSyncRecord(night, { syncedAtEpochMillis = 0 } = {}) {
         remMinutes: night.remMinutes,
         lightMinutes: night.lightMinutes,
         hasStages: night.hasStages,
+        ...(Number(night.pieces) > 1 ? { pieces: Math.min(12, Math.round(Number(night.pieces))) } : {}),
         ...(Array.isArray(night.stages) && night.stages.length ? { stages: night.stages.slice(0, MAX_NIGHT_SEGMENTS * 3) } : {}),
         sleepHours: night.sleepHours,
         syncedAtEpochMillis: Number(syncedAtEpochMillis) || 0
@@ -518,7 +547,10 @@ export function describeHealthSleep(night, { english = false } = {}) {
             night.awakeMinutes ? `${english ? 'awake' : '깸'} ${d(night.awakeMinutes)}` : ''
         ].filter(Boolean).join(' · ')
         : '';
-    const asleep = english ? `${d(night.asleepMinutes)} asleep` : `${d(night.asleepMinutes)} 잠`;
+    const pieces = Number(night.pieces) > 1
+        ? (english ? `${night.pieces} blocks, ` : `${night.pieces}조각 합계 `)
+        : '';
+    const asleep = english ? `${pieces}${d(night.asleepMinutes)} asleep` : `${pieces}${d(night.asleepMinutes)} 잠`;
     return `${night.providerLabel} · ${window} · ${asleep}${stages ? ` (${stages})` : ''}`;
 }
 

@@ -3191,8 +3191,14 @@
                 </div>
                 <!-- 공복 지표 추이 그래프 -->
                 <div class="card" id="fasting-graph-card" style="display:none;">
-                    <h3 data-i18n="diet.fastingGraph.title">📊 공복 지표 추이 (최근 30일)</h3>
-                    <div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;">
+                    <h3 data-i18n="diet.fastingGraph.title">📊 공복 지표 추이</h3>
+                    <div class="fasting-range-chips" role="group" data-i18n-aria-label="diet.fastingGraph.rangeAria" aria-label="그래프 기간" style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+                        <button class="filter-chip active" data-range="30" onclick="switchFastingRange('30', this)" data-i18n="diet.fastingGraph.range30">30일</button>
+                        <button class="filter-chip" data-range="100" onclick="switchFastingRange('100', this)" data-i18n="diet.fastingGraph.range100">100일</button>
+                        <button class="filter-chip" data-range="365" onclick="switchFastingRange('365', this)" data-i18n="diet.fastingGraph.range365">365일</button>
+                        <button class="filter-chip" data-range="all" onclick="switchFastingRange('all', this)" data-i18n="diet.fastingGraph.rangeAll">전체</button>
+                    </div>
+                    <div class="fasting-metric-chips" style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;">
                         <button class="filter-chip active" onclick="switchFastingGraph('weight', this)" data-i18n="diet.fastingGraph.weight">⚖️ 체중</button>
                         <button class="filter-chip" onclick="switchFastingGraph('glucose', this)" data-i18n="diet.fastingGraph.glucose">🩸 혈당</button>
                         <button class="filter-chip" onclick="switchFastingGraph('bp', this)" data-i18n="diet.fastingGraph.bp">💓 혈압</button>

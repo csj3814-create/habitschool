@@ -1225,6 +1225,25 @@ html:where(.clinic-theme).partner-cover .tab-btn.active {
 :where(html.clinic-theme) body.dark-mode .gallery-slim-box .slim-note {
     color: var(--clinic-brand-soft)
 }
+/*  styles-features.css:9229  */
+:where(html.clinic-theme) .hbt-conversion-band {
+    background: var(--clinic-brand-wash);
+    border: 1px solid color-mix(in srgb, var(--clinic-brand) 25%, transparent);
+    color: var(--clinic-brand-dark)
+}
+/*  styles-features.css:9241  */
+:where(html.clinic-theme) .hbt-conversion-band-track {
+    background: color-mix(in srgb, var(--clinic-brand) 18%, transparent)
+}
+/*  styles-features.css:9249  */
+:where(html.clinic-theme) .hbt-conversion-band-track i {
+    background: var(--clinic-brand)
+}
+/*  styles-features.css:9260  */
+:where(html.clinic-theme) .hbt-conversion-band[data-phase="unconfirmed"] {
+    background: var(--clinic-brand-wash);
+    border-color: color-mix(in srgb, var(--clinic-brand) 35%, transparent)
+}
 /*  styles-reward-market.css:1  */
 :where(html.clinic-theme) .reward-market-card,
 :where(html.clinic-theme) .reward-coupon-card {
@@ -2215,6 +2234,16 @@ html:where(.clinic-theme).partner-cover body.dark-mode .tab-btn.active {
 /*  styles-dark-mode.css:1688  */
 :where(html.clinic-theme) body.dark-mode .monthly-coaching-sheet-head {
     color: var(--clinic-brand-light)
+}
+/*  styles-dark-mode.css:1708  */
+:where(html.clinic-theme) body.dark-mode .hbt-conversion-band {
+    background: color-mix(in srgb, var(--clinic-brand) 12%, transparent);
+    border-color: color-mix(in srgb, var(--clinic-brand) 30%, transparent);
+    color: var(--clinic-brand-light)
+}
+/*  styles-dark-mode.css:1710  */
+:where(html.clinic-theme) body.dark-mode .hbt-conversion-band[data-phase="unconfirmed"] {
+    background: color-mix(in srgb, var(--clinic-brand) 14%, transparent)
 }
 /*  styles-reports.css:48  */
 :where(html.clinic-theme) .report-header {

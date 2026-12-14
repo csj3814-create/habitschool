@@ -427,6 +427,8 @@ function normalizeSleepSync(raw, sleepHours) {
         lightMinutes: minutes("lightMinutes"),
         awakeMinutes: minutes("awakeMinutes"),
         hasStages: raw.hasStages === true,
+        // 밤근무 날처럼 떨어진 잠 덩어리를 더한 수 (2026-12-13). 2 이상일 때만 싣는다.
+        ...(boundedNumber(raw.pieces, 2, 12) !== null ? { pieces: Math.round(raw.pieces) } : {}),
         ...normalizeSleepStages(raw.stages),
     };
 }

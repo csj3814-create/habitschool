@@ -255,6 +255,10 @@ export function buildHealthSleepCardHtml(night, { english = false, formatClock =
             `<span><i class="hc-dot hc-stage-${s.cls}"></i>${esc(english ? s.en : s.ko)} ${esc(duration(s.minutes, english))}</span>`).join('')}</div>`
         : '';
 
+    // 밤근무 날처럼 떨어진 두 덩어리를 더했으면, 시작~끝 시각이 잔 시간으로 읽히지 않게 덩어리 수를 붙인다.
+    const pieces = Math.round(num(night.pieces, 12));
+    const piecesNote = pieces > 1 ? (english ? ` · ${pieces} blocks` : ` · ${pieces}조각`) : '';
+
     // 단계 조각이 있으면(플레이 앱 1.0.15~) 시간축 그래프, 없으면 비율 막대.
     const spanMinutes = (Number(night.endEpochMillis) - Number(night.startEpochMillis)) / 60000;
     const hypnogram = showStages ? buildHypnogramSvg(night.stages, spanMinutes, { english }) : '';
@@ -264,7 +268,7 @@ export function buildHealthSleepCardHtml(night, { english = false, formatClock =
 
     return `<div class="hc-card hc-sleep-card${compact ? ' hc-card-compact' : ''}">
         <div class="hc-card-head"><span class="hc-card-kind">🌙 ${english ? 'Sleep' : '수면'}</span><span class="hc-card-src">${esc(provider)}</span></div>
-        <div class="hc-card-main"><strong>${esc(duration(asleep, english))}</strong>${start && end ? `<span>${esc(start)} ~ ${esc(end)}</span>` : ''}</div>
+        <div class="hc-card-main"><strong>${esc(duration(asleep, english))}</strong>${start && end ? `<span>${esc(start)} ~ ${esc(end)}${piecesNote}</span>` : ''}</div>
         ${hypnogram ? hypnogram + axis : bar}${legend}
     </div>`;
 }

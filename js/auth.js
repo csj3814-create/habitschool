@@ -2600,6 +2600,8 @@ export function setupAuthListener(callbacks) {
                     import(BLOCKCHAIN_MANAGER_MODULE_PATH).then(mod => {
                         const initWallet = mod.initializeWalletExternalFirst || mod.initializeUserWallet;
                         initWallet?.().catch(() => {});
+                        // 앱을 닫는 사이 끝난 HBT 전환이 있으면 자산 탭 띠를 되살리고 결과를 찾는다.
+                        mod.resumePendingHbtConversion?.().catch?.(() => {});
                     }).catch(() => {});
                 }).catch(() => {});
             };

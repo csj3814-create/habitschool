@@ -9224,3 +9224,43 @@ body.dark-mode .weekly-slim-item .slim-name { color: #E8E3EE; }
 body.dark-mode .weekly-slim-item { background: rgba(255, 255, 255, 0.06); }
 body.dark-mode .weekly-slim-item .slim-score { color: #FFCC80; }
 body.dark-mode .gallery-slim-box .slim-note { color: #C9A46A; }
+
+/* HBT 전환 진행 띠 — 자산 탭 맨 위 (js/hbt-conversion-job.js, 2026-12-12 제보) */
+.hbt-conversion-band {
+    margin: 0 0 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #FFF4E5;
+    border: 1px solid rgba(245, 124, 0, 0.25);
+    color: #5D3A00;
+}
+.hbt-conversion-band[hidden] { display: none; }
+.hbt-conversion-band-text { display: flex; flex-direction: column; gap: 2px; }
+.hbt-conversion-band-text strong { font-size: 0.95rem; }
+.hbt-conversion-band-text span { font-size: 0.82rem; opacity: 0.85; }
+.hbt-conversion-band-track {
+    margin-top: 8px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(245, 124, 0, 0.18);
+    overflow: hidden;
+    position: relative;
+}
+.hbt-conversion-band-track i {
+    position: absolute;
+    top: 0;
+    left: -40%;
+    width: 40%;
+    height: 100%;
+    border-radius: 2px;
+    background: #F57C00;
+    animation: hbt-band-slide 1.4s ease-in-out infinite;
+}
+.hbt-conversion-band[data-phase="done"] { background: #E8F5E9; border-color: rgba(46, 125, 50, 0.25); color: #1B5E20; }
+.hbt-conversion-band[data-phase="unconfirmed"] { background: #FFF8E1; border-color: rgba(249, 168, 37, 0.35); }
+.hbt-conversion-band[data-phase="done"] .hbt-conversion-band-track,
+.hbt-conversion-band[data-phase="unconfirmed"] .hbt-conversion-band-track { display: none; }
+@keyframes hbt-band-slide { 0% { left: -40%; } 100% { left: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+    .hbt-conversion-band-track i { animation: none; left: 0; width: 100%; opacity: 0.5; }
+}

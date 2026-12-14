@@ -247,6 +247,50 @@ describe('주소의 hcActivity 읽기', () => {
     });
 });
 
+describe('밤근무 날 쪽잠과 퇴근 뒤 잠은 한 날의 잠으로 더한다 (2026-12-13 대표)', () => {
+    const NOTHING = 'com.nothing.smartcenter';
+
+    it('근무 중 03:00~04:00 쪽잠 + 09:30~15:30 퇴근 뒤 잠 = 두 조각 합계', () => {
+        vi.setSystemTime(kst(24, 18, 0));
+        const nap = night({ start: kst(24, 3, 0), end: kst(24, 4, 0), asleep: 55, deep: 10, rem: 10, light: 35, awake: 5, origin: NOTHING });
+        const day = night({ start: kst(24, 9, 30), end: kst(24, 15, 30), asleep: 340, deep: 60, rem: 70, light: 210, awake: 20, origin: NOTHING });
+        const picked = pickNightSleep([day, nap], TODAY);
+        expect(picked.startEpochMillis).toBe(kst(24, 3, 0));
+        expect(picked.endEpochMillis).toBe(kst(24, 15, 30));
+        expect(picked.asleepMinutes).toBe(395);
+        expect(picked.pieces).toBe(2);
+        const record = buildSleepSyncRecord(picked);
+        expect(record.pieces).toBe(2);
+        expect(describeHealthSleep(record)).toContain('2조각 합계 6시간 35분 잠');
+        expect(describeHealthSleep(record, { english: true })).toContain('2 blocks, ');
+    });
+
+    it('20분이 안 되는 앞 조각은 잠깐 존 것으로 보고 더하지 않는다', () => {
+        vi.setSystemTime(kst(24, 18, 0));
+        const doze = night({ start: kst(24, 3, 0), end: kst(24, 3, 15), asleep: 15, deep: 0, rem: 0, light: 15, awake: 0, origin: NOTHING });
+        const day = night({ start: kst(24, 9, 30), end: kst(24, 15, 30), asleep: 340, origin: NOTHING });
+        const picked = pickNightSleep([day, doze], TODAY);
+        expect(picked.asleepMinutes).toBe(340);
+        expect(picked.pieces).toBe(1);
+        expect(buildSleepSyncRecord(picked).pieces).toBeUndefined();
+    });
+
+    it('다른 앱의 쪽잠은 섞지 않는다', () => {
+        vi.setSystemTime(kst(24, 18, 0));
+        const nap = night({ start: kst(24, 3, 0), end: kst(24, 4, 0), asleep: 55, staged: false, deep: 0, rem: 0, light: 0, origin: 'com.sec.android.app.shealth' });
+        const day = night({ start: kst(24, 9, 30), end: kst(24, 15, 30), asleep: 340, origin: NOTHING });
+        expect(pickNightSleep([day, nap], TODAY).asleepMinutes).toBe(340);
+    });
+
+    it('보통 밤은 한 덩어리로 센다 — 새벽에 잠깐 깬 밤도', () => {
+        expect(pickNightSleep([night()], TODAY).pieces).toBe(1);
+        const first = night({ start: kst(23, 23, 0), end: kst(24, 3, 0), asleep: 230 });
+        const second = night({ start: kst(24, 3, 40), end: kst(24, 7, 0), asleep: 190 });
+        expect(pickNightSleep([first, second], TODAY).pieces).toBe(1);
+        expect(describeHealthSleep(pickNightSleep([night()], TODAY))).not.toContain('조각');
+    });
+});
+
 describe('시간축 수면 그래프 조각 (플레이 앱 1.0.15, 2026-11-27)', () => {
     const NOTHING = 'com.nothing.smartcenter';
 
