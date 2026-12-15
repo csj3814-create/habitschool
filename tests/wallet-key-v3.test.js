@@ -94,9 +94,17 @@ describe('지갑 키 v3', () => {
         expect(initialize).toContain('upgradeWalletKeyToV3(');
     });
 
-    it('조각을 못 받으면 v2 지갑은 그대로 열리고 새 지갑은 v2로 만든다', () => {
+    it('조각을 못 받으면 새 지갑을 v2로 만들지 않고 실패한다', () => {
+        // v2로 떨어지면 함수가 죽은 사이 가입한 회원이 uid·email만으로 열리는 지갑을 받는다.
         const source = extractFunctionSource(managerSource, 'encryptUserPrivateKey');
-        expect(source).toContain('walletVersion: WALLET_VERSION_LEGACY');
+        expect(source).toContain("throw new Error('wallet-key-pepper-unavailable')");
+        expect(source).not.toContain('WALLET_VERSION_LEGACY');
+        expect(managerSource).not.toContain('async function encryptPrivateKey(');
+    });
+
+    it('v2 지갑을 여는 길은 남아 있다', () => {
+        const source = extractFunctionSource(managerSource, 'decryptUserPrivateKey');
+        expect(source).toContain('decryptPrivateKey(');
     });
 });
 
