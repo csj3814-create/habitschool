@@ -878,23 +878,8 @@ async function deriveEncryptionKey(uid, email) {
     );
 }
 
-/**
- * 개인키 암호화 (AES-GCM)
- */
-async function encryptPrivateKey(privateKeyHex, uid, email) {
-    const key = await deriveEncryptionKey(uid, email);
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const encoder = new TextEncoder();
-    const encrypted = await crypto.subtle.encrypt(
-        { name: 'AES-GCM', iv },
-        key,
-        encoder.encode(privateKeyHex)
-    );
-    return {
-        encrypted: btoa(String.fromCharCode(...new Uint8Array(encrypted))),
-        iv: btoa(String.fromCharCode(...iv))
-    };
-}
+// v2로 새로 암호화하는 길은 2026-12-15에 닫았다. 아래 encryptUserPrivateKey 설명 참고.
+// v2 지갑을 여는 복호화만 남긴다.
 
 /**
  * 개인키 복호화 (AES-GCM)
@@ -980,18 +965,19 @@ async function encryptWithKey(privateKeyHex, key) {
 }
 
 /**
- * 개인키를 암호화한다. pepper를 받을 수 있으면 v3, 못 받으면 v2로 떨어진다.
- * 함수가 죽었다고 지갑을 못 만들면 안 되므로 떨어지는 길을 남긴다.
+ * 개인키를 v3로 암호화한다. pepper를 못 받으면 **지갑을 만들지 않고 실패한다.**
+ *
+ * 예전에는 v2로 떨어졌는데, v2 암호문은 같은 문서의 uid·email만으로 열린다.
+ * 함수가 잠깐 죽은 사이에 가입한 회원은 고친 뒤에도 열리는 지갑을 받게 되고,
+ * 그 지갑은 다음 로그인 때까지 그대로 남는다. 지갑을 조금 늦게 만드는 편이 낫다.
+ * initializeUserWallet은 실패하면 null을 돌려주고, 다음 호출에서 다시 만든다.
  */
 async function encryptUserPrivateKey(privateKeyHex, uid, email) {
     const pepper = await fetchWalletKeyPepper(uid);
-    if (pepper) {
-        const key = await deriveEncryptionKeyV3(pepper, uid, email);
-        const { encrypted, iv } = await encryptWithKey(privateKeyHex, key);
-        return { encrypted, iv, walletVersion: WALLET_VERSION_PEPPERED };
-    }
-    const legacy = await encryptPrivateKey(privateKeyHex, uid, email);
-    return { ...legacy, walletVersion: WALLET_VERSION_LEGACY };
+    if (!pepper) throw new Error('wallet-key-pepper-unavailable');
+    const key = await deriveEncryptionKeyV3(pepper, uid, email);
+    const { encrypted, iv } = await encryptWithKey(privateKeyHex, key);
+    return { encrypted, iv, walletVersion: WALLET_VERSION_PEPPERED };
 }
 
 /**
