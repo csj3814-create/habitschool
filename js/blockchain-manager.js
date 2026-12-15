@@ -23,7 +23,7 @@ import {
     getActiveHbtTokenAddress,
     getActiveStakingAddress,
     getActiveChainKey
-} from './blockchain-config.js?v=640';
+} from './blockchain-config.js?v=641';
 
 // 구버전 챌린지 ID → 신규 통합 ID 매핑 (인라인 정의 — SW 캐시 미스매치 방지)
 const CHALLENGE_ID_MAP = {
@@ -41,14 +41,14 @@ const CHALLENGE_ID_MAP = {
     'challenge-all-30d': 'challenge-30d'
 };
 
-import { auth, db, functions, FIREBASE_REGION, APP_ENV, noteFirestoreConnectivityFailure, isFirestoreConnectivityIssue } from './firebase-config.js?v=640';
+import { auth, db, functions, FIREBASE_REGION, APP_ENV, noteFirestoreConnectivityFailure, isFirestoreConnectivityIssue } from './firebase-config.js?v=641';
 import { doc, updateDoc, setDoc, getDoc, getDocFromServer, getDocsFromServer, runTransaction, collection, addDoc, serverTimestamp, increment, deleteField, query, where, orderBy, limit } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 import { httpsCallable } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-functions.js';
-import { showToast, hideToast } from './ui-helpers.js?v=640';
+import { showToast, hideToast } from './ui-helpers.js?v=641';
 // 화면 문구는 사전(js/i18n-ko.js·i18n-en.js 의 hbt.*, challenge.start.*)에 있다(해외 3단계 E3-2).
-import { getLocale, serverErrorText, t } from './i18n.js?v=640';
-import { getKstDateString } from './ui-helpers.js?v=640';
-import { checkRateLimit } from './security.js?v=640';
+import { getLocale, serverErrorText, t } from './i18n.js?v=641';
+import { getKstDateString } from './ui-helpers.js?v=641';
+import { checkRateLimit } from './security.js?v=641';
 import {
     HBT_CONVERSION_BAND_ID,
     HBT_CONVERSION_JOB_MAX_AGE_MS,
@@ -56,7 +56,7 @@ import {
     readPendingConversionJob,
     renderConversionBand,
     savePendingConversionJob
-} from './hbt-conversion-job.js?v=640';
+} from './hbt-conversion-job.js?v=641';
 
 // Cloud Function 참조 (lazy 초기화 — import 실패해도 모듈 로드에 영향 없음)
 let mintHBTFunction = null;
@@ -878,23 +878,8 @@ async function deriveEncryptionKey(uid, email) {
     );
 }
 
-/**
- * 개인키 암호화 (AES-GCM)
- */
-async function encryptPrivateKey(privateKeyHex, uid, email) {
-    const key = await deriveEncryptionKey(uid, email);
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const encoder = new TextEncoder();
-    const encrypted = await crypto.subtle.encrypt(
-        { name: 'AES-GCM', iv },
-        key,
-        encoder.encode(privateKeyHex)
-    );
-    return {
-        encrypted: btoa(String.fromCharCode(...new Uint8Array(encrypted))),
-        iv: btoa(String.fromCharCode(...iv))
-    };
-}
+// v2로 새로 암호화하는 길은 2026-12-15에 닫았다. 아래 encryptUserPrivateKey 설명 참고.
+// v2 지갑을 여는 복호화만 남긴다.
 
 /**
  * 개인키 복호화 (AES-GCM)
@@ -980,18 +965,19 @@ async function encryptWithKey(privateKeyHex, key) {
 }
 
 /**
- * 개인키를 암호화한다. pepper를 받을 수 있으면 v3, 못 받으면 v2로 떨어진다.
- * 함수가 죽었다고 지갑을 못 만들면 안 되므로 떨어지는 길을 남긴다.
+ * 개인키를 v3로 암호화한다. pepper를 못 받으면 **지갑을 만들지 않고 실패한다.**
+ *
+ * 예전에는 v2로 떨어졌는데, v2 암호문은 같은 문서의 uid·email만으로 열린다.
+ * 함수가 잠깐 죽은 사이에 가입한 회원은 고친 뒤에도 열리는 지갑을 받게 되고,
+ * 그 지갑은 다음 로그인 때까지 그대로 남는다. 지갑을 조금 늦게 만드는 편이 낫다.
+ * initializeUserWallet은 실패하면 null을 돌려주고, 다음 호출에서 다시 만든다.
  */
 async function encryptUserPrivateKey(privateKeyHex, uid, email) {
     const pepper = await fetchWalletKeyPepper(uid);
-    if (pepper) {
-        const key = await deriveEncryptionKeyV3(pepper, uid, email);
-        const { encrypted, iv } = await encryptWithKey(privateKeyHex, key);
-        return { encrypted, iv, walletVersion: WALLET_VERSION_PEPPERED };
-    }
-    const legacy = await encryptPrivateKey(privateKeyHex, uid, email);
-    return { ...legacy, walletVersion: WALLET_VERSION_LEGACY };
+    if (!pepper) throw new Error('wallet-key-pepper-unavailable');
+    const key = await deriveEncryptionKeyV3(pepper, uid, email);
+    const { encrypted, iv } = await encryptWithKey(privateKeyHex, key);
+    return { encrypted, iv, walletVersion: WALLET_VERSION_PEPPERED };
 }
 
 /**
@@ -1851,7 +1837,7 @@ export async function updateChallengeProgress(options = {}) {
 
 // 만료 정산은 Cloud Function 을 부르는 것뿐이라 challenge-claim.js 에 있다 — 블록체인
 // 모듈을 안 싣는 플레이 앱도 같은 동작을 써야 한다(2026-10-30). 여기서는 이름만 이어 준다.
-export { settleExpiredChallenges, forfeitChallenge } from './challenge-claim.js?v=640';
+export { settleExpiredChallenges, forfeitChallenge } from './challenge-claim.js?v=641';
 
 /**
  * 챌린지 보상 수령 (Cloud Function 경유)
@@ -1862,7 +1848,7 @@ const _challengeClaimInFlight = new Set();
 // 보상 수령은 Cloud Function 하나를 부르는 게 전부라 온체인 코드가 필요 없다.
 // 구현은 challenge-claim.js 에 있다 — 그래야 블록체인 모듈을 안 싣는 라이트 모드에서도
 // 같은 동작을 쓸 수 있다. 여기서는 이름만 이어 준다.
-export { claimChallengeReward } from './challenge-claim.js?v=640';
+export { claimChallengeReward } from './challenge-claim.js?v=641';
 
 /**
  * 현재 지갑 주소 반환
