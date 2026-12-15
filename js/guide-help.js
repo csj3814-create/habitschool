@@ -8,8 +8,8 @@
 // 여기 brunchUrl 을 채우고 published 를 true 로 바꿔 배포한다. 아직 안 올린 편의 ⓘ 는 숨는다.
 // 글이 한국어뿐이라 영어 앱에서는 보이지 않는다.
 
-import { isEnglishLocale } from './i18n.js?v=642';
-import { trackProductEvent } from './product-events.js?v=642';
+import { isEnglishLocale } from './i18n.js?v=643';
+import { trackProductEvent } from './product-events.js?v=643';
 
 export const GUIDE_CATALOG = Object.freeze({
     'guide-01': {
@@ -40,7 +40,7 @@ export const GUIDE_CATALOG = Object.freeze({
         summary: [
             '운동은 세계보건기구 권장대로 일주일 단위, 주 150분 막대 하나로 봐요.',
             '남은 양을 남은 날로 나눠 하루 몇 분씩이면 되는지 알려 드리고, 150분을 채우면 300분 막대가 열려요.',
-            '걷기처럼 걸음수와 겹치는 운동은 큰 쪽만 세고, 근력운동·수영·자전거는 따로 더해요.'
+            '걸음은 가벼운 활동으로 보고 절반만 세요. 걷기처럼 걸음수와 겹치는 운동은 큰 쪽만 세고, 근력운동·수영·자전거는 따로 더해요.'
         ],
         brunchUrl: 'https://brunch.co.kr/@csj3814/2545',
         published: true

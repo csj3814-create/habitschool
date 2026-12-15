@@ -53,7 +53,7 @@ describe('one rule for daily minutes, read by two windows', () => {
 
     it('subtracts everyday walking from the step count', () => {
         // 4000보는 일상 이동으로 보고 뺀다. 분당 100보.
-        expect(resolveDailyActivityMinutes({ steps: { count: 8000 } }).minutes).toBe(40);
+        expect(resolveDailyActivityMinutes({ steps: { count: 12000 } }).minutes).toBe(40);
         expect(resolveDailyActivityMinutes({ steps: { count: 3000 } }).minutes).toBe(0);
     });
 
@@ -79,7 +79,7 @@ describe('one rule for daily minutes, read by two windows', () => {
 
     it('never adds steps and photos of the same walk together', () => {
         const day = resolveDailyActivityMinutes({
-            steps: { count: 14000 },
+            steps: { count: 24000 },
             exercise: { cardioList: [{ aiAnalysis: { weightedMinutes: 30 } }] }
         });
         expect(day.minutes).toBe(100);
@@ -97,7 +97,7 @@ describe('the weekly bar tells you what today asks of you', () => {
     it('divides what is left by the days that are left', () => {
         // 남은 양 ÷ 남은 일수가 곧 처방이다.
         const summary = summarizeWeeklyActivity(
-            [{ date: '2026-09-14', steps: { count: 8000 } }],
+            [{ date: '2026-09-14', steps: { count: 12000 } }],
             { todayStr: '2026-09-16', weekStrs }
         );
         expect(summary.weeklyMinutes).toBe(40);
@@ -112,7 +112,7 @@ describe('the weekly bar tells you what today asks of you', () => {
 
     it('stops at 100% and says it is done', () => {
         const summary = summarizeWeeklyActivity(
-            weekStrs.map((date) => ({ date, steps: { count: 12000 } })),
+            weekStrs.map((date) => ({ date, steps: { count: 20000 } })),
             { todayStr: '2026-09-20', weekStrs }
         );
         expect(summary.met).toBe(true);
@@ -122,7 +122,7 @@ describe('the weekly bar tells you what today asks of you', () => {
 
     it('marks each day so the week reads at a glance', () => {
         const summary = summarizeWeeklyActivity(
-            [{ date: '2026-09-14', steps: { count: 9000 } }],
+            [{ date: '2026-09-14', steps: { count: 14000 } }],
             { todayStr: '2026-09-15', weekStrs }
         );
         expect(summary.days).toHaveLength(7);
@@ -229,7 +229,7 @@ describe('steps explain a walk, not a workout', () => {
     it('adds strength to steps instead of choosing one', () => {
         // 8,000보(40분) 걷고 근력 한 건(시간 미입력 5분) 한 사람은 45분을 움직였다.
         expect(resolveDailyActivityMinutes({
-            steps: { count: 8000 },
+            steps: { count: 12000 },
             exercise: { strengthList: [{}] }
         }).minutes).toBe(45);
     });
@@ -237,12 +237,12 @@ describe('steps explain a walk, not a workout', () => {
     it('still refuses to count the same walk twice', () => {
         // 종류를 모르는 유산소는 그 걸음수가 설명하는 산책일 수 있다.
         expect(resolveDailyActivityMinutes({
-            steps: { count: 8000 },
+            steps: { count: 12000 },
             exercise: { cardioList: [{}] }
         }).minutes).toBe(40);
         // 달리기라고 읽혔으면 더더욱 겹친다.
         expect(resolveDailyActivityMinutes({
-            steps: { count: 8000 },
+            steps: { count: 12000 },
             exercise: { cardioList: [{ durationMinutes: 20, aiAnalysis: { exerciseType: '달리기', intensity: '중강도' } }] }
         }).minutes).toBe(40);
     });
@@ -250,11 +250,11 @@ describe('steps explain a walk, not a workout', () => {
     it('adds a workout the step count cannot see', () => {
         // 자전거는 페달을 밟지 걸음을 만들지 않는다.
         expect(resolveDailyActivityMinutes({
-            steps: { count: 8000 },
+            steps: { count: 12000 },
             exercise: { cardioList: [{ durationMinutes: 40, aiAnalysis: { exerciseType: '자전거', intensity: '중강도' } }] }
         }).minutes).toBe(80);
         expect(resolveDailyActivityMinutes({
-            steps: { count: 8000 },
+            steps: { count: 12000 },
             exercise: { cardioList: [{ durationMinutes: 30, aiAnalysis: { exerciseType: '수영', intensity: '고강도' } }] }
         }).minutes).toBe(100);
     });
@@ -262,7 +262,7 @@ describe('steps explain a walk, not a workout', () => {
     it('treats an unknown type as overlapping, so old records do not move', () => {
         // 분석 이전 기록에는 exerciseType 이 없다. 그 숫자가 갑자기 바뀌면 안 된다.
         const before = resolveDailyActivityMinutes({
-            steps: { count: 12000 },
+            steps: { count: 20000 },
             exercise: { cardioList: [{}, {}] }
         }).minutes;
         expect(before).toBe(80); // max(80, 60) — 예전과 같다
@@ -270,7 +270,7 @@ describe('steps explain a walk, not a workout', () => {
 
     it('caps each side so one day cannot claim the week', () => {
         const day = resolveDailyActivityMinutes({
-            steps: { count: 20000 },
+            steps: { count: 36000 },
             exercise: {
                 cardioList: [{ durationMinutes: 300, aiAnalysis: { exerciseType: '자전거', intensity: '초고강도' } }],
                 strengthList: [{ durationMinutes: 300, aiAnalysis: { intensity: '초고강도' } }]

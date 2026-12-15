@@ -15,7 +15,7 @@
  * 추정치를 쓴다. 두 항목은 대체지표이며 UI에 그렇게 표시한다.
  */
 
-import { t } from './i18n.js?v=642';
+import { t } from './i18n.js?v=643';
 
 // ── LE8 배점표 (AHA 2022) ────────────────────────────────────────────────
 
@@ -194,6 +194,33 @@ const MAX_MEDIA_MINUTES_PER_DAY = 120;
 // 고를 수 있는 가장 짧은 값(5분)으로 친다 — 더 했으면 적으면 된다.
 const DEFAULT_MEDIA_MINUTES_PER_UNIT = 5;
 
+// 걸음수로 어림한 시간은 저강도로 보고 절반만 센다.
+//
+// 2026-12-15 대표: "중강도 운동으로 150분에서 300분이 목표인데 걷는걸 중강도로 계산해버리면
+// 안되잖아? 저강도로 체크해서 반으로 줄여서." 걸음수에는 속도가 없어 빠르게 걸었는지 알 수 없다.
+// 빠르게 걸었다고 확인되는 것(워치 걷기의 속도, 사진의 AI 분석)은 그 강도대로 센다.
+const DAILY_LIVING_STEPS = 4000;
+const STEPS_PER_WALKING_MINUTE = 100;
+const MAX_STEP_MINUTES_PER_DAY = 120;
+
+export function estimateStepActivityMinutes(count) {
+    const walkingMinutes = Math.max(0, (count - DAILY_LIVING_STEPS) / STEPS_PER_WALKING_MINUTE);
+    return Math.min(MAX_STEP_MINUTES_PER_DAY, walkingMinutes * EXERCISE_INTENSITY_MINUTE_WEIGHTS['저강도']);
+}
+
+// 워치가 잰 걷기는 거리가 있으면 속도를 안다. functions/runtime.js 의 걷기 기준(시속 4.8km
+// 미만 저강도)과 같은 선이다. 거리가 없으면 걸음수와 같이 저강도로 본다.
+const BRISK_WALK_KMH = 4.8;
+
+function resolveHealthSessionMinutes(session) {
+    const minutes = num(session?.minutes);
+    if (minutes === null || minutes <= 0) return 0;
+    if (session.type !== 'walking') return minutes;
+    const distanceKm = num(session.distanceKm);
+    const brisk = distanceKm !== null && distanceKm / (minutes / 60) >= BRISK_WALK_KMH;
+    return brisk ? minutes : minutes * EXERCISE_INTENSITY_MINUTE_WEIGHTS['저강도'];
+}
+
 // 걸음수가 이미 세어 주는 운동인가.
 //
 // 걸음수와 운동 기록을 큰 쪽만 쓰던 이유는 같은 산책이 양쪽에 잡히기 때문이고,
@@ -255,8 +282,8 @@ export function resolveDailyActivityMinutes(log) {
     } else {
         const count = num(steps.count);
         if (count !== null) hasSignal = true;
-        // 일상 이동분(약 4000보)을 뺀 나머지를 의도적 활동으로 본다. 분당 100보.
-        stepMinutes = count !== null ? Math.min(120, Math.max(0, (count - 4000) / 100)) : 0;
+        // 일상 이동분(약 4000보)을 뺀 나머지를 의도적 활동으로 본다. 분당 100보, 저강도라 절반.
+        stepMinutes = count !== null ? estimateStepActivityMinutes(count) : 0;
     }
 
     const cardioItems = exercise.cardioList || [];
@@ -290,8 +317,8 @@ export function resolveDailyActivityMinutes(log) {
     let sessionOverlapping = 0;
     let sessionSeparate = 0;
     (Array.isArray(exercise.healthSessions) ? exercise.healthSessions : []).forEach((item) => {
-        const minutes = num(item?.minutes);
-        if (minutes === null || minutes <= 0) return;
+        const minutes = resolveHealthSessionMinutes(item);
+        if (minutes <= 0) return;
         if (item?.stepCounted === false) sessionSeparate += minutes;
         else sessionOverlapping += minutes;
         usedHealthApp = true;

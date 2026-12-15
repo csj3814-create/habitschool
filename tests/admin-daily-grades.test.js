@@ -28,35 +28,37 @@ describe('a day says how it went without being opened', () => {
 
     it('derives the exercise grade from the ruler the app already uses', () => {
         // 새 기준을 만들지 않는다. 주 150분을 7로 나눈 하루치 문턱이다.
-        // 8,000보 = 40분 → 주 280분 페이스 → A
-        expect(resolveExerciseDayGrade({ steps: { count: 8000 } }).grade).toBe('A');
-        // 6,200보 = 22분 → 주 154분 → 딱 권장선 위 → A
-        expect(resolveExerciseDayGrade({ steps: { count: 6200 } }).grade).toBe('A');
-        // 5,800보 = 18분 → 주 126분 → B
-        expect(resolveExerciseDayGrade({ steps: { count: 5800 } }).grade).toBe('B');
-        // 5,400보 = 14분 → 주 98분 → C
-        expect(resolveExerciseDayGrade({ steps: { count: 5400 } }).grade).toBe('C');
-        // 4,600보 = 6분 → 주 42분 → D
-        expect(resolveExerciseDayGrade({ steps: { count: 4600 } }).grade).toBe('D');
-        // 4,200보 = 2분 → 주 14분 → F
-        expect(resolveExerciseDayGrade({ steps: { count: 4200 } }).grade).toBe('F');
+        // 걸음은 절반만 센다(2026-12-15). 10,000보 = 30분 → 주 210분 페이스 → A
+        expect(resolveExerciseDayGrade({ steps: { count: 10000 } }).grade).toBe('A');
+        // 8,400보 = 22분 → 주 154분 → 딱 권장선 위 → A
+        expect(resolveExerciseDayGrade({ steps: { count: 8400 } }).grade).toBe('A');
+        // 7,600보 = 18분 → 주 126분 → B
+        expect(resolveExerciseDayGrade({ steps: { count: 7600 } }).grade).toBe('B');
+        // 6,800보 = 14분 → 주 98분 → C
+        expect(resolveExerciseDayGrade({ steps: { count: 6800 } }).grade).toBe('C');
+        // 5,200보 = 6분 → 주 42분 → D
+        expect(resolveExerciseDayGrade({ steps: { count: 5200 } }).grade).toBe('D');
+        // 4,400보 = 2분 → 주 14분 → F
+        expect(resolveExerciseDayGrade({ steps: { count: 4400 } }).grade).toBe('F');
     });
 
     it('says the pace so the letter can be checked', () => {
         const day = resolveExerciseDayGrade({ steps: { count: 8000 } });
-        expect(day.detail).toContain('40분');
-        expect(day.detail).toContain('주 280분');
+        expect(day.detail).toContain('20분');
+        expect(day.detail).toContain('주 140분');
     });
 
     it('counts the minutes the same way the app does', () => {
-        // 관제탑은 le8-score 를 싣지 않아 계산을 옮겨 적었다. 어긋나면 화면 두 곳이
-        // 다른 말을 한다. 같은 로그로 두 계산을 나란히 돌려 묶어 둔다.
+        // 어긋나면 화면 두 곳이 다른 말을 한다. 뒤의 둘은 옮겨 적은 사본이 틀리던 모양이다 —
+        // Health Connect 걸음(active_minutes: null)을 0분으로 읽고, 워치 운동을 빠뜨렸다.
         const cases = [
             { steps: { count: 8000 } },
             { steps: { count: 12000 }, exercise: { strengthList: [{ durationMinutes: 30, aiAnalysis: { intensity: '고강도' } }] } },
             { exercise: { cardioList: [{ durationMinutes: 20, aiAnalysis: { exerciseType: '자전거', intensity: '중강도' } }] }, steps: { count: 9000 } },
             { exercise: { strengthList: [{ aiAnalysis: { exerciseType: '계단 오르기', intensity: '중강도' } }] }, steps: { count: 10000 } },
             { exercise: { cardioList: [{}] } },
+            { steps: { count: 9000, active_minutes: null } },
+            { exercise: { healthSessions: [{ type: 'running', minutes: 26, stepCounted: true }] } },
         ];
         for (const log of cases) {
             const appMinutes = Math.round(resolveDailyActivityMinutes(log).minutes);
@@ -91,7 +93,7 @@ describe('a day says how it went without being opened', () => {
         // 어긋날 일도 없으므로, 시험은 '사본이 없는지' 를 본다.
         expect(WEEKLY_ACTIVITY_TARGET_MINUTES).toBe(150);
         const utils = read('js/admin-utils.js');
-        expect(utils).toContain("import { WEEKLY_ACTIVITY_TARGET_MINUTES } from './le8-score.js';");
+        expect(utils).toContain("import { resolveDailyActivityMinutes, WEEKLY_ACTIVITY_TARGET_MINUTES } from './le8-score.js';");
         expect(utils).not.toContain('const WEEKLY_ACTIVITY_TARGET_MINUTES =');
         expect(utils).toContain('150 / 7');
     });

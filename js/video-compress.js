@@ -93,6 +93,26 @@ const MIN_USEFUL_RATIO = 0.85;
 // 결과물 길이가 원본의 이 비율에 못 미치면 잘린 것으로 본다.
 const MIN_DURATION_RATIO = 0.8;
 
+// 두 번 담아도 조금 짧게 나온 사본을 쓸 수 있는 범위.
+//
+// 2026-12-15 제보: 14.7초(54.3MB) 영상의 사본이 11.2초(3MB)로 나와 버려졌고, 원본 54MB 는
+// 끝내 올라가지 못해 기록 자체가 남지 않았다. 10/01 제보(15.9초 → 11.3초)도 같은 모양이다.
+// 몇 초 짧은 3MB 가 올라가지 못하는 54MB 보다 낫다. 다만 긴 영상이 뭉텅이로 잘린 것은
+// 여전히 버린다 — 그래서 비율과 빠진 길이를 둘 다 본다.
+const SHORT_COPY_MIN_RATIO = 0.6;
+const SHORT_COPY_MAX_MISSING_MS = 5000;
+
+// 첫 화면이 나올 때까지, 처음으로 되감길 때까지 기다리는 한도.
+const PRIME_TIMEOUT_MS = 3000;
+
+export function isUsableShortCopy(sourceMs, outputMs) {
+    const source = Number(sourceMs) || 0;
+    const output = Number(outputMs) || 0;
+    if (source <= 0 || output <= 0) return false;
+    return output >= source * SHORT_COPY_MIN_RATIO
+        && source - output <= SHORT_COPY_MAX_MISSING_MS;
+}
+
 // 재생이 끝나도 onended 가 오지 않는 파일이 있다. 길이 + 여유만큼만 기다린다.
 const HARD_TIMEOUT_PAD_MS = 15000;
 const PROBE_TIMEOUT_MS = 5000;
@@ -252,10 +272,37 @@ export function formatVideoCompressDiagnostics(diag = {}) {
         size: diag.width && diag.height ? `${diag.width}x${diag.height}` : '',
         kbps: diag.bitrate ? Math.round(diag.bitrate / 1000) : null,
         mime: diag.mimeType || '',
+        attempt: diag.attempt || undefined,
         cores: diag.cores ?? null,
         memGB: diag.memoryGb ?? null,
         error: diag.error ? String(diag.error).slice(0, 120) : undefined
     });
+}
+
+// 녹화를 켜기 전에 첫 화면을 한 번 띄운다.
+//
+// 큰 영상은 재생을 시작하고 첫 화면이 나오기까지 몇 초 걸린다. 그 사이에도 재생 시각은
+// 흐르므로, 녹화를 먼저 켜 두면 그만큼 앞부분이 빠진 사본이 나올 수 있다.
+// 여기서 실패해도 녹화는 그대로 시도한다. 결과 길이는 뒤에서 다시 본다.
+async function primeVideo(video) {
+    const waitFor = (arm) => new Promise((resolve) => {
+        const timer = setTimeout(resolve, PRIME_TIMEOUT_MS);
+        arm(() => { clearTimeout(timer); resolve(); });
+    });
+    try {
+        await waitFor((done) => {
+            if (typeof video.requestVideoFrameCallback === 'function') video.requestVideoFrameCallback(done);
+            else video.addEventListener('timeupdate', done, { once: true });
+            Promise.resolve(video.play()).catch(done);
+        });
+        video.pause();
+        await waitFor((done) => {
+            video.addEventListener('seeked', done, { once: true });
+            video.currentTime = 0;
+        });
+    } catch (error) {
+        console.warn('[video] 첫 화면 준비 실패, 그대로 담아 봅니다:', error?.message || error);
+    }
 }
 
 export async function compressExerciseVideo(file, {
@@ -322,7 +369,14 @@ export async function compressExerciseVideo(file, {
     };
     let startedAt = 0;
 
-    try {
+    // 영상을 처음부터 끝까지 한 번 담는다. 담을 화면이 없으면 null.
+    const recordOnce = async () => {
+        Object.assign(diag, {
+            stopReason: '', hiddenCount: 0, hiddenMs: 0, waitingCount: 0, pauseCount: 0, error: undefined
+        });
+        hiddenSince = document.visibilityState === 'hidden' ? Date.now() : 0;
+        await primeVideo(video);
+
         const stream = video.captureStream();
         if (!stream || !stream.getVideoTracks().length) return null;
 
@@ -334,11 +388,11 @@ export async function compressExerciseVideo(file, {
         recorder.ondataavailable = (event) => {
             if (event.data && event.data.size) chunks.push(event.data);
         };
-        document.addEventListener('visibilitychange', onVisibility);
         video.onwaiting = () => { diag.waitingCount += 1; };
         video.onstalled = () => { diag.waitingCount += 1; };
         video.onpause = () => { if (!video.ended) diag.pauseCount += 1; };
 
+        let hardTimer = 0;
         const finished = new Promise((resolve) => {
             let settled = false;
             const done = () => { if (!settled) { settled = true; resolve(); } };
@@ -350,7 +404,7 @@ export async function compressExerciseVideo(file, {
             };
             // onended 가 안 오는 파일이 있다. 길이를 알면 그만큼만 기다린다.
             if (durationMs) {
-                setTimeout(() => {
+                hardTimer = setTimeout(() => {
                     diag.stopReason = diag.stopReason || 'timeout';
                     try { recorder.stop(); } catch (_) {}
                 }, durationMs + HARD_TIMEOUT_PAD_MS);
@@ -372,39 +426,79 @@ export async function compressExerciseVideo(file, {
         };
         recorder.start();
         startedAt = Date.now();
-        video.currentTime = 0;
-        await video.play();
-        await finished;
+        try {
+            await video.play();
+            await finished;
+        } finally {
+            // 남겨 두면 두 번째로 담는 동안 첫 번째 시계가 울린다.
+            clearTimeout(hardTimer);
+        }
         diag.wallMs = Date.now() - startedAt;
         diag.playedMs = video.currentTime * 1000;
         if (hiddenSince) diag.hiddenMs += Date.now() - hiddenSince;
         diag.chunkCount = chunks.length;
         video.ontimeupdate = null;
+        video.onpause = null;
         stream.getTracks().forEach((track) => { try { track.stop(); } catch (_) {} });
 
-        const blob = new Blob(chunks, { type: mimeType.split(';')[0] });
-        diag.outputBytes = blob.size;
-        if (!blob.size) {
-            reportFailure('empty_output');
-            return null;
-        }
+        return new Blob(chunks, { type: mimeType.split(';')[0] });
+    };
 
-        // 줄지 않았으면 바꿀 이유가 없다.
-        if (blob.size >= Number(file.size || 0) * MIN_USEFUL_RATIO) {
-            console.info('[video] 재인코딩이 의미 있게 줄이지 못해 원본을 유지합니다.');
-            return null;
-        }
+    try {
+        document.addEventListener('visibilitychange', onVisibility);
 
-        // 잘린 결과는 가장 작아서 위 검사를 가장 잘 통과한다. 길이로 다시 본다.
-        if (durationMs) {
-            const probed = await probeEncodedVideo(blob);
-            if (!probed || !probed.width || probed.durationMs < durationMs * MIN_DURATION_RATIO) {
-                console.warn('[video] 재인코딩 결과가 온전하지 않아 원본을 유지합니다.'
-                    + ' 원본 ' + Math.round(durationMs) + 'ms,'
-                    + ' 결과 ' + Math.round(probed?.durationMs || 0) + 'ms');
-                reportFailure(probed ? 'truncated' : 'unreadable_output', { outputMs: probed?.durationMs || 0 });
+        let blob = null;
+        let shortCopy = null;
+        for (let attempt = 1; attempt <= 2 && !blob; attempt += 1) {
+            diag.attempt = attempt;
+            let recorded = null;
+            try {
+                recorded = await recordOnce();
+            } catch (error) {
+                if (!shortCopy) throw error;
+                // 두 번째가 넘어져도 첫 번째 사본은 남아 있다.
+                reportFailure('exception', { error: error?.message || String(error) });
+            }
+            if (!recorded) break;
+            diag.outputBytes = recorded.size;
+            if (!recorded.size) {
+                reportFailure('empty_output');
+                break;
+            }
+
+            // 줄지 않았으면 바꿀 이유가 없다.
+            if (recorded.size >= Number(file.size || 0) * MIN_USEFUL_RATIO) {
+                console.info('[video] 재인코딩이 의미 있게 줄이지 못해 원본을 유지합니다.');
                 return null;
             }
+
+            // 잘린 결과는 가장 작아서 위 검사를 가장 잘 통과한다. 길이로 다시 본다.
+            if (durationMs) {
+                const probed = await probeEncodedVideo(recorded);
+                if (!probed || !probed.width || probed.durationMs < durationMs * MIN_DURATION_RATIO) {
+                    const outputMs = probed?.durationMs || 0;
+                    console.warn('[video] 재인코딩 결과가 온전하지 않습니다.'
+                        + ' 원본 ' + Math.round(durationMs) + 'ms,'
+                        + ' 결과 ' + Math.round(outputMs) + 'ms');
+                    reportFailure(probed ? 'truncated' : 'unreadable_output', { outputMs });
+                    if (probed?.width && outputMs > (shortCopy?.outputMs || 0)) {
+                        shortCopy = { blob: recorded, outputMs };
+                    }
+                    continue;   // 매번 잘리는 것은 아니다. 한 번 더 담아 본다.
+                }
+            }
+            blob = recorded;
+        }
+
+        if (!blob && shortCopy && isUsableShortCopy(durationMs, shortCopy.outputMs)) {
+            console.warn('[video] 조금 짧은 사본을 씁니다.'
+                + ' 원본 ' + Math.round(durationMs) + 'ms,'
+                + ' 사본 ' + Math.round(shortCopy.outputMs) + 'ms');
+            blob = shortCopy.blob;
+        }
+        if (!blob) {
+            console.warn('[video] 재인코딩 결과가 온전하지 않아 원본을 유지합니다.');
+            return null;
         }
 
         const baseName = String(file.name || 'exercise').replace(/\.[^.]+$/, '');

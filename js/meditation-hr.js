@@ -1,5 +1,5 @@
-import { healthConnectOriginLabel } from './health-connect-body.js?v=642';
-import { t } from './i18n.js?v=642';
+import { healthConnectOriginLabel } from './health-connect-body.js?v=643';
+import { t } from './i18n.js?v=643';
 
 /**
  * 오늘의 명상 카드의 워치 심박 변화 (2026-12-15 워치 연동 계획 1단계).

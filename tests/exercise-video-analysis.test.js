@@ -205,15 +205,15 @@ describe('a first-person clip is still a workout', () => {
     it('sends a stair video to the side the step count already counts', () => {
         // 1인칭 계단 영상은 운동 영상 칸에 올라오지만 걸음수가 이미 센다.
         // 따로 더하면 같은 계단을 두 번 세게 된다.
-        const stairs = { exercise: { strengthList: [{ durationMinutes: 20, aiAnalysis: { exerciseType: '계단 오르기', intensity: '중강도' } }] }, steps: { count: 10000 } };
+        const stairs = { exercise: { strengthList: [{ durationMinutes: 20, aiAnalysis: { exerciseType: '계단 오르기', intensity: '중강도' } }] }, steps: { count: 16000 } };
         expect(resolveDailyActivityMinutes(stairs).minutes).toBe(60); // max(60, 20)
 
         // 진짜 근력은 그대로 더한다.
-        const lifting = { exercise: { strengthList: [{ durationMinutes: 20, aiAnalysis: { exerciseType: '데드리프트', intensity: '고강도' } }] }, steps: { count: 10000 } };
+        const lifting = { exercise: { strengthList: [{ durationMinutes: 20, aiAnalysis: { exerciseType: '데드리프트', intensity: '고강도' } }] }, steps: { count: 16000 } };
         expect(resolveDailyActivityMinutes(lifting).minutes).toBe(100); // 60 + 40
 
         // 종류를 모르면 예전대로 따로 센다 — 측정 근거가 그쪽이다.
-        const unknown = { exercise: { strengthList: [{}] }, steps: { count: 10000 } };
+        const unknown = { exercise: { strengthList: [{}] }, steps: { count: 16000 } };
         expect(resolveDailyActivityMinutes(unknown).minutes).toBe(65); // 60 + 5
     });
 });
