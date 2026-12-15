@@ -80,6 +80,19 @@ describe('남은 v2 지갑을 서버에서 v3로 옮기는 스크립트', () => 
         expect(next).toEqual({ skip: 'not-v2' });
     });
 
+    it('운영과 다른 비밀이면 옮기기 전에 멈춘다', async () => {
+        // 이미 v3인 회원 문서를 앱 경로로 만든다
+        const key = await appDeriveV3(pepperFn.derivePepper(SECRET, UID), UID, EMAIL);
+        const { encrypted, iv } = await appEncrypt(PRIVATE_KEY, key);
+        const v3Doc = { walletVersion: 3, walletAddress: ADDRESS, encryptedKey: encrypted, walletIv: iv };
+        const args = { uid: UID, email: EMAIL, userData: v3Doc, addressOf };
+        expect(await migration.verifySecretAgainstV3({ ...args, secret: SECRET })).toBe(true);
+        expect(await migration.verifySecretAgainstV3({ ...args, secret: 'a-wrong-secret-0123456789abcdefgh' })).toBe(false);
+
+        const source = readRepoFile('scripts/migrate-wallet-keys-v2-to-v3.js');
+        expect(source.indexOf('if (!secretVerified)')).toBeLessThan(source.indexOf('tx.update(doc.ref, next)'));
+    });
+
     it('개인키·pepper를 출력하지 않는다', () => {
         const source = readRepoFile('scripts/migrate-wallet-keys-v2-to-v3.js');
         const logLines = source.split('\n').filter((l) => /console\.(log|error|warn)/.test(l));
