@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-    bloodPressureStage, bmiStage, fastingYDomain, fastingZones, validHeightCm, visibleZones
+    bloodPressureStage, bmiStage, fastingYDomain, fastingZones, glucoseStage, validHeightCm, visibleZones
 } from '../js/fasting-graph-range.js';
 import { calculateLE8Score } from '../js/le8-score.js';
 import { readRepoFile } from './source-helpers.js';
@@ -41,6 +41,16 @@ describe('단계 기준', () => {
         expect(bloodPressureStage(150, null)).toBeNull();
     });
 
+    it('공복 혈당은 100 미만 정상, 126부터 당뇨 범위, 70 미만은 낮음 — 건강습관 점수와 같다', () => {
+        const word = { glucoseLow: '정상 범위', bpNormal: '정상 범위', glucosePre: '전당뇨 범위', glucoseDiabetic: '당뇨 범위' };
+        const expected = { 69: 'glucoseLow', 70: 'bpNormal', 99: 'bpNormal', 100: 'glucosePre', 125: 'glucosePre', 126: 'glucoseDiabetic' };
+        for (const [value, stage] of Object.entries(expected)) {
+            expect(name(glucoseStage(value))).toBe(stage);
+            expect(JSON.stringify(calculateLE8Score({}, [], { glucose: Number(value) }))).toContain(`mg/dL — ${word[stage]}`);
+        }
+        expect(glucoseStage(null)).toBeNull();
+    });
+
     it('건강습관 점수와 같은 기준이다 — 정확히 120·80 인 값만 빼고', () => {
         const points = { bpNormal: 100, bpElevated: 75, bpPre: 50, bpStage1: 25, bpStage2: 0 };
         const factor = (result, pick) => Object.values(result).flatMap((v) => (v && typeof v === 'object' ? [v, ...Object.values(v)] : [])).find(pick);
@@ -59,23 +69,23 @@ describe('단계 기준', () => {
 });
 
 describe('세로축', () => {
-    it('가까운 경계는 보이게 넓히고, 먼 경계는 끌어오지 않는다', () => {
-        const zones = fastingZones('bpSystolic');
-        const near = fastingYDomain([112, 116], zones, 10);
-        expect(near.max).toBeGreaterThan(120);
-        expect(visibleZones(zones, near).map((z) => name(z.key))).toEqual(['bpNormal', 'bpElevated']);
-        const far = fastingYDomain([98, 102], zones, 10);
-        expect(far.max).toBeLessThan(110);
-        expect(visibleZones(zones, far)).toHaveLength(1);
-    });
-
-    it('혈압이 높아도 낮아도 정상 칸이 보인다', () => {
-        for (const [key, keep, sets] of [['bpSystolic', 120, [[168, 182], [142, 151], [95, 100]]], ['bpDiastolic', 80, [[101, 110], [55, 60]]]]) {
+    it('수치가 높아도 낮아도 정상 칸이 보인다', () => {
+        const cases = {
+            bpSystolic: [[168, 182], [142, 151], [95, 100]],
+            bpDiastolic: [[101, 110], [55, 60]],
+            glucose: [[180, 240], [104, 110], [85, 92], [55, 62]],
+            weight: [[121, 125], [76, 78], [60, 61], [45, 46]] // 키 170cm: 정상 53.5~66.5kg
+        };
+        for (const [key, sets] of Object.entries(cases)) {
+            const zones = fastingZones(key, 170);
             for (const values of sets) {
-                const zones = fastingZones(key);
-                const names = visibleZones(zones, fastingYDomain(values, zones, 10, keep)).map((z) => name(z.key));
-                expect(names[0], `${key} ${values}`).toBe('bpNormal');
-                expect(names.length).toBeGreaterThan(1);
+                const domain = fastingYDomain(values, zones);
+                const good = visibleZones(zones, domain).filter((z) => z.tone === 'good');
+                expect(good, `${key} ${values}`).toHaveLength(1);
+                // 한 줄로 스치는 것이 아니라 칸으로 보여야 한다
+                expect((good[0].to - good[0].from) / (domain.max - domain.min)).toBeGreaterThan(0.09);
+                expect(domain.min).toBeLessThan(values[0]);
+                expect(domain.max).toBeGreaterThan(values[1]);
             }
         }
     });

@@ -103,6 +103,7 @@ import {
     fastingXDomain,
     fastingYDomain,
     fastingZones,
+    glucoseStage,
     normalizeFastingRange,
     prepareFastingRows,
     visibleZones
@@ -23363,15 +23364,15 @@ function drawFastingChart() {
 
     // 데이터 준비 — 긴 기간은 주 평균(buildFastingSeries). 패널 하나에 지표 하나.
     // 혈압은 수축기·이완기의 단계 경계가 서로 달라 한 칸에 겹치지 않고 위아래로 나눈다.
-    const panelOf = (key, color, reach, title = '', keep = null) => {
+    const panelOf = (key, color, title = '') => {
         const s = buildFastingSeries(fastingGraphData, key);
-        return { points: s.points, weekly: s.weekly, color, reach, title, keep, zones: fastingZones(key, heightCm) };
+        return { points: s.points, weekly: s.weekly, color, title, zones: fastingZones(key, heightCm) };
     };
     const latestOf = (key) => fastingGraphData.filter(d => d[key] !== null && d[key] !== undefined).pop();
     let panels = [];
     let legend = '';
     if (currentFastingMetric === 'weight') {
-        panels = [panelOf('weight', '#FF6F00', 2)];
+        panels = [panelOf('weight', '#FF6F00')];
         if (panels[0].points.length >= 2) {
             const value = latestOf('weight').weight;
             const stage = bmiStage(value, heightCm);
@@ -23380,12 +23381,15 @@ function drawFastingChart() {
                 : t('diet.fastingGraph.needHeight')}`;
         }
     } else if (currentFastingMetric === 'glucose') {
-        panels = [panelOf('glucose', '#E53935', 0)];
-        if (panels[0].points.length >= 2) legend = t('diet.fastingGraph.latestGlucose', { value: latestOf('glucose').glucose });
+        panels = [panelOf('glucose', '#E53935')];
+        if (panels[0].points.length >= 2) {
+            const value = latestOf('glucose').glucose;
+            legend = `${t('diet.fastingGraph.latestGlucose', { value })} · ${t(glucoseStage(value))}`;
+        }
     } else if (currentFastingMetric === 'bp') {
         panels = [
-            panelOf('bpSystolic', '#D32F2F', 10, t('diet.fastingGraph.lineSystolic'), 120),
-            panelOf('bpDiastolic', '#1976D2', 10, t('diet.fastingGraph.lineDiastolic'), 80)
+            panelOf('bpSystolic', '#D32F2F', t('diet.fastingGraph.lineSystolic')),
+            panelOf('bpDiastolic', '#1976D2', t('diet.fastingGraph.lineDiastolic'))
         ];
         if (panels[0].points.length >= 2) {
             // 수축기와 이완기는 같은 날 것으로 — 다른 날 값을 짝지으면 없는 혈압의 단계가 나온다.
@@ -23403,7 +23407,8 @@ function drawFastingChart() {
     const ctx = canvas.getContext('2d');
     const dpr = window.devicePixelRatio || 1;
     const w = canvas.clientWidth || 340;
-    const h = panels.length > 1 ? 320 : 180;
+    // 단계가 있으면 정상 칸까지 넓혀 그리므로, 선이 납작해지지 않게 높인다.
+    const h = panels.length > 1 ? 320 : (panels[0]?.zones.length ? 250 : 180);
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     ctx.scale(dpr, dpr);
@@ -23433,7 +23438,7 @@ function drawFastingChart() {
 
     panels.forEach((panel, index) => {
         const top = pad.top + index * (panelH + gap);
-        const yDomain = fastingYDomain(panel.points.map(p => p.y), panel.zones, panel.reach, panel.keep);
+        const yDomain = fastingYDomain(panel.points.map(p => p.y), panel.zones);
         const yOf = (v) => top + ((yDomain.max - v) / (yDomain.max - yDomain.min)) * panelH;
 
         if (panel.title) {

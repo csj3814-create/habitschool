@@ -178,6 +178,13 @@ const DIASTOLIC_ZONES = [
     { from: 90, key: 'diet.fastingGraph.bpStage1', tone: 'high' },
     { from: 100, key: 'diet.fastingGraph.bpStage2', tone: 'severe' }
 ];
+// 공복 혈당. 70 미만은 저혈당 범위라 초록으로 칠하지 않는다.
+const GLUCOSE_ZONES = [
+    { from: 0, key: 'diet.fastingGraph.glucoseLow', tone: 'low' },
+    { from: 70, key: 'diet.fastingGraph.bpNormal', tone: 'good' },
+    { from: 100, key: 'diet.fastingGraph.glucosePre', tone: 'warn' },
+    { from: 126, key: 'diet.fastingGraph.glucoseDiabetic', tone: 'high' }
+];
 // 가벼운 쪽 → 무거운 쪽
 const BP_STAGE_ORDER = SYSTOLIC_ZONES.map((zone) => zone.key);
 
@@ -193,6 +200,7 @@ export function validHeightCm(value) {
 export function fastingZones(metricKey, heightCm = null) {
     if (metricKey === 'bpSystolic') return SYSTOLIC_ZONES;
     if (metricKey === 'bpDiastolic') return DIASTOLIC_ZONES;
+    if (metricKey === 'glucose') return GLUCOSE_ZONES;
     const height = metricKey === 'weight' ? validHeightCm(heightCm) : null;
     if (height === null) return [];
     const square = (height / 100) ** 2;
@@ -208,6 +216,12 @@ export function bmiStage(weightKg, heightCm) {
     return { bmi, key: zoneAt(BMI_ZONES, bmi).key };
 }
 
+/** 공복 혈당의 단계. */
+export function glucoseStage(value) {
+    const glucose = readNumber(value);
+    return glucose === null ? null : zoneAt(GLUCOSE_ZONES, glucose).key;
+}
+
 /** 한 번 잰 혈압의 단계 — 수축기와 이완기 중 무거운 쪽. 둘 다 있어야 정한다. */
 export function bloodPressureStage(systolic, diastolic) {
     const sbp = readNumber(systolic);
@@ -218,23 +232,18 @@ export function bloodPressureStage(systolic, diastolic) {
 }
 
 /**
- * 세로축 범위. 기록의 위아래에 여유를 두고, 가장 가까운 단계 경계가 멀지 않으면 그 경계까지 넓힌다.
- * keep 은 늘 보여야 하는 값(혈압의 정상 경계) — 혈압이 높은 분도 정상이 어디인지 보이게 한다.
- * reach 는 기록이 거의 일정할 때도 이만큼까지는 경계를 끌어온다는 값(kg·mmHg).
+ * 세로축 범위. 기록 전체에 더해, 정상 칸의 가까운 쪽 경계까지 늘 넣는다 —
+ * 수치가 높은(낮은) 분도 정상이 어디인지 보이게 (2026-12-15 대표 요청).
  */
-export function fastingYDomain(values, zones = [], reach = 0, keep = null) {
-    const shown = keep === null ? values : [...values, keep];
-    let min = Math.min(...shown);
-    let max = Math.max(...shown);
-    const allowed = Math.max(max - min, reach);
-    const nearest = zones
-        .map((zone) => zone.from)
-        .filter((from) => from > 0 && (from < min || from > max))
-        .map((from) => ({ from, gap: from < min ? min - from : from - max }))
-        .sort((a, b) => a.gap - b.gap)[0];
-    if (nearest && nearest.gap <= allowed) {
-        min = Math.min(min, nearest.from);
-        max = Math.max(max, nearest.from);
+export function fastingYDomain(values, zones = []) {
+    let min = Math.min(...values);
+    let max = Math.max(...values);
+    const goodIndex = zones.findIndex((zone) => zone.tone === 'good');
+    if (goodIndex >= 0) {
+        const floor = zones[goodIndex].from;
+        const edge = max < floor ? floor : zones[goodIndex + 1].from;
+        min = Math.min(min, edge);
+        max = Math.max(max, edge);
     }
     const margin = (max - min || 1) * 0.12;
     return { min: min - margin, max: max + margin };
