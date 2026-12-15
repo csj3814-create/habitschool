@@ -23408,7 +23408,8 @@ function drawFastingChart() {
     const ctx = canvas.getContext('2d');
     const dpr = window.devicePixelRatio || 1;
     const w = canvas.clientWidth || 340;
-    const h = panels.length === 0 ? 180 : (panels.length > 1 ? 480 : 340);
+    // 높이는 지표와 상관없이 하나 — 다르면 칩을 누를 때마다 아래 화면이 오르내린다(2026-12-15 대표).
+    const h = 340;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     ctx.scale(dpr, dpr);

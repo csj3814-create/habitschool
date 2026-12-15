@@ -143,8 +143,9 @@ describe('그래프를 실제로 그린다', () => {
             set: (target, key, value) => { target[key] = value; return true; }
         });
         const legend = {};
+        const canvas = { clientWidth: 340, getContext: () => ctx };
         const document = {
-            getElementById: (id) => ({ 'fasting-chart': { clientWidth: 340, getContext: () => ctx }, 'prof-height': { value: heightCm } })[id] || legend
+            getElementById: (id) => ({ 'fasting-chart': canvas, 'prof-height': { value: heightCm } })[id] || legend
         };
         const deps = {
             document, window: { devicePixelRatio: 2 }, t, getDatesInfo: () => ({ todayStr }),
@@ -154,6 +155,7 @@ describe('그래프를 실제로 그린다', () => {
         };
         new Function(...Object.keys(deps), `${source}\ndrawFastingChart();`)(...Object.values(deps));
         calls.legend = legend.textContent;
+        calls.height = canvas.height;
         return calls;
     }
 
@@ -189,6 +191,11 @@ describe('그래프를 실제로 그린다', () => {
         const bp = draw('bp', '30', rows, day(399));
         expect(bp.texts).toEqual(expect.arrayContaining(['수축기', '이완기', '정상', '주의']));
         expect(bp.legend).toBe('최근: 121/79mmHg · 주의');
+    });
+
+    it('지표를 바꿔도, 기록이 모자라도 높이가 같다', () => {
+        const heights = ['weight', 'glucose', 'bp'].flatMap((metric) => [rows, rows.slice(0, 1)].map((r) => draw(metric, 'all', r, day(399), '175').height));
+        expect(new Set(heights).size).toBe(1);
     });
 
     it('이완기를 안 적은 날은 다른 날 값을 빌려 단계를 정하지 않는다', () => {
