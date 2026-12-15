@@ -249,6 +249,29 @@ export function fastingYDomain(values, zones = []) {
     return { min: min - margin, max: max + margin };
 }
 
+/**
+ * 단계 이름을 칸 안 어디에 적을지 — 선(obstacles: 선이 지나는 화면 좌표들)과 가장 덜 겹치는 자리.
+ * 겹치지 않는 자리가 여럿이면 오른쪽·가운데가 먼저. 칸이 글자보다 얇으면 null.
+ * 반환: 글자 왼쪽 끝 x 와 세로 가운데 y.
+ */
+export function placeZoneLabel({ left, right, top, bottom }, textWidth, obstacles = [], textHeight = 12) {
+    const inset = 6;
+    if (bottom - top < textHeight) return null;
+    const half = textHeight / 2;
+    const xStart = left + inset;
+    const xEnd = Math.max(xStart, right - inset - textWidth);
+    const xs = [1, 0.75, 0.5, 0.25, 0].map((r) => xStart + (xEnd - xStart) * r);
+    const ys = [(top + bottom) / 2, top + half, bottom - half];
+    let best = null;
+    for (const x of xs) {
+        for (const y of ys) {
+            const hits = obstacles.filter((p) => p.x > x - 4 && p.x < x + textWidth + 4 && p.y > y - half - 2 && p.y < y + half + 2).length;
+            if (!best || hits < best.hits) best = { x, y, hits };
+        }
+    }
+    return { x: best.x, y: best.y };
+}
+
 /** 세로축 범위 안에 보이는 단계들: [{ key, tone, from, to, startsInside }] (아래 → 위) */
 export function visibleZones(zones, domain) {
     return zones.map((zone, i) => ({

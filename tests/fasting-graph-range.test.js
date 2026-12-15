@@ -12,6 +12,7 @@ import {
     fastingZones,
     glucoseStage,
     normalizeFastingRange,
+    placeZoneLabel,
     prepareFastingRows,
     visibleZones
 } from '../js/fasting-graph-range.js';
@@ -149,7 +150,7 @@ describe('그래프를 실제로 그린다', () => {
             document, window: { devicePixelRatio: 2 }, t, getDatesInfo: () => ({ todayStr }),
             fastingGraphData: prepareFastingRows(rows, { range, todayStr }),
             currentFastingMetric: metric, currentFastingRange: range,
-            bloodPressureStage, bmiStage, buildFastingSeries, fastingXDomain, fastingYDomain, fastingZones, glucoseStage, visibleZones, fastingAxisTicks
+            bloodPressureStage, bmiStage, buildFastingSeries, fastingXDomain, fastingYDomain, fastingZones, glucoseStage, placeZoneLabel, visibleZones, fastingAxisTicks
         };
         new Function(...Object.keys(deps), `${source}\ndrawFastingChart();`)(...Object.values(deps));
         calls.legend = legend.textContent;

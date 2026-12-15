@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-    bloodPressureStage, bmiStage, fastingYDomain, fastingZones, glucoseStage, validHeightCm, visibleZones
+    bloodPressureStage, bmiStage, fastingYDomain, fastingZones, glucoseStage, placeZoneLabel, validHeightCm, visibleZones
 } from '../js/fasting-graph-range.js';
 import { calculateLE8Score } from '../js/le8-score.js';
 import { readRepoFile } from './source-helpers.js';
@@ -93,6 +93,23 @@ describe('세로축', () => {
     it('값이 모두 같아도 범위가 있다', () => {
         const domain = fastingYDomain([70, 70]);
         expect(domain.max).toBeGreaterThan(domain.min);
+    });
+});
+
+describe('단계 이름 자리', () => {
+    const box = { left: 30, right: 290, top: 0, bottom: 60 };
+
+    it('비어 있으면 오른쪽 가운데, 선이 지나면 비켜 선다', () => {
+        expect(placeZoneLabel(box, 40)).toEqual({ x: 244, y: 30 });
+        const line = Array.from({ length: 100 }, (_, i) => ({ x: 190 + i, y: 30 }));
+        const spot = placeZoneLabel(box, 40, line);
+        const covered = line.some((p) => p.x >= spot.x && p.x <= spot.x + 40 && Math.abs(p.y - spot.y) <= 6);
+        expect(covered).toBe(false);
+    });
+
+    it('칸이 글자보다 얇으면 적지 않고, 좁아도 왼쪽 밖으로 나가지 않는다', () => {
+        expect(placeZoneLabel({ ...box, bottom: 11 }, 40)).toBeNull();
+        expect(placeZoneLabel({ ...box, right: 60 }, 80).x).toBe(36);
     });
 });
 
