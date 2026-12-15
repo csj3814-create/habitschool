@@ -1,5 +1,5 @@
 // 화면 글(이름·소개·태그)은 사전(habitGroup.*)에 있다(해외 3단계 E4-2). 읽을 때마다 화면 언어로 돌려준다.
-import { getLocale, t } from './i18n.js?v=645';
+import { getLocale, t } from './i18n.js?v=646';
 
 export const HABIT_GROUP_TYPES = Object.freeze(['exercise']);
 // 2026-11-08 대표: 한 번에 한 모임(두 모임이면 한 달 보상이 2,000P). 이미 두 모임인 회원은 그대로 보인다.
@@ -604,4 +604,18 @@ export function summarizeHabitGroups({ groups = DEFAULT_HABIT_GROUPS, membership
         joinedGroupIds,
         checkedGroupIds
     };
+}
+
+/**
+ * 모임장 컨펌 목록에 띄우기 전에 서버의 자동 승인을 기다리는 시간.
+ *
+ * 인증은 대기로 저장되고 몇 초 뒤 서버가 그날 기록을 보고 승인한다(functions/group-auto-checkin.js).
+ * 그 사이에 목록을 읽으면 이미 승인될 기록이 컨펌할 것처럼 뜨고, 목록은 1분 동안 남는다
+ * (2026-12-15 대표 제보 — 저장 3초 뒤 승인된 본인 기록 두 건이 떴다).
+ */
+export const HABIT_GROUP_AUTO_REVIEW_WAIT_MS = 2 * 60 * 1000;
+
+/** 방금 올라와 서버가 아직 보고 있을 대기 인증인가. updatedAtMs 는 마지막으로 저장한 때(모르면 0). */
+export function isAwaitingAutoGroupReview(updatedAtMs, nowMs = Date.now()) {
+    return updatedAtMs > 0 && nowMs - updatedAtMs < HABIT_GROUP_AUTO_REVIEW_WAIT_MS;
 }
