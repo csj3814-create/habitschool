@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
     FASTING_GRAPH_RANGES,
+    bloodPressureStage,
+    bmiStage,
     buildFastingSeries,
     fastingAxisTicks,
     fastingRangeStartDate,
     fastingRowFromLog,
     fastingXDomain,
+    fastingYDomain,
+    fastingZones,
     normalizeFastingRange,
-    prepareFastingRows
+    prepareFastingRows,
+    visibleZones
 } from '../js/fasting-graph-range.js';
+import { t } from '../js/i18n.js';
 import { readAppSource, readRepoFile } from './source-helpers.js';
 
 // 공복 지표 그래프 기간 (2026-12-13 대표 제보: 30일만 보여 긴 흐름을 볼 수 없었다).
@@ -111,5 +117,80 @@ describe('화면', () => {
         for (const key of ['range30', 'range100', 'range365', 'rangeAll', 'rangeAria', 'weeklyNote']) {
             expect(en).toContain(`'diet.fastingGraph.${key}'`);
         }
+    });
+});
+
+// 2026-12-15 제보: 운영 v642 에서 그래프가 비었다. 계산 함수와 문자열만 시험하고 그리는 함수를 한 번도
+// 돌리지 않아, 점들을 넘기는 이름(data)과 축 계산이 읽는 이름(points)이 어긋난 것을 놓쳤다.
+describe('그래프를 실제로 그린다', () => {
+    const app = readAppSource();
+    const start = app.indexOf('const FASTING_ZONE_COLORS');
+    const source = app.slice(start, app.indexOf('function updateSaveButtonUploadProgress', start));
+
+    function draw(metric, range, rows, todayStr, heightCm = '') {
+        const calls = { lineTo: 0, arc: 0, fillRect: 0, texts: [], legend: '' };
+        const ctx = new Proxy({}, {
+            get: (target, key) => (key in target ? target[key] : (...args) => {
+                if (key === 'measureText') return { width: String(args[0]).length * 8 };
+                if (key === 'lineTo' || key === 'arc' || key === 'fillRect') {
+                    calls[key] += 1;
+                    expect(args.every(Number.isFinite), `${String(key)} ${args}`).toBe(true);
+                }
+                if (key === 'fillText') calls.texts.push(args[0]);
+            }),
+            set: (target, key, value) => { target[key] = value; return true; }
+        });
+        const legend = {};
+        const document = {
+            getElementById: (id) => ({ 'fasting-chart': { clientWidth: 340, getContext: () => ctx }, 'prof-height': { value: heightCm } })[id] || legend
+        };
+        const deps = {
+            document, window: { devicePixelRatio: 2 }, t, getDatesInfo: () => ({ todayStr }),
+            fastingGraphData: prepareFastingRows(rows, { range, todayStr }),
+            currentFastingMetric: metric, currentFastingRange: range,
+            bloodPressureStage, bmiStage, buildFastingSeries, fastingXDomain, fastingYDomain, fastingZones, visibleZones, fastingAxisTicks
+        };
+        new Function(...Object.keys(deps), `${source}\ndrawFastingChart();`)(...Object.values(deps));
+        calls.legend = legend.textContent;
+        return calls;
+    }
+
+    const rows = Array.from({ length: 400 }, (_, i) => ({
+        date: day(i), weight: 77 + (i % 5) / 10, glucose: 95 + (i % 7), bpSystolic: 118 + (i % 6), bpDiastolic: 76 + (i % 4)
+    }));
+
+    it('체중·혈당·혈압을 네 기간 모두에서 선과 점으로 그린다', () => {
+        for (const range of FASTING_GRAPH_RANGES) {
+            for (const metric of ['weight', 'glucose', 'bp']) {
+                const calls = draw(metric, range, rows, day(399));
+                // 바탕 눈금 다섯 줄 말고도 선이 있어야 한다.
+                expect(calls.lineTo, `${metric} ${range}`).toBeGreaterThan(20);
+                expect(calls.arc, `${metric} ${range}`).toBeGreaterThan(20);
+            }
+        }
+    });
+
+    it('키가 있으면 BMI 단계를, 혈압은 늘 단계를 칠하고 아래 글에 적는다', () => {
+        const weight = draw('weight', '30', rows, day(399), '175');
+        expect(weight.fillRect).toBeGreaterThan(0);
+        expect(weight.texts).toContain('1단계 비만');
+        expect(weight.legend).toBe('최근: 77.4kg · BMI 25.3 1단계 비만');
+
+        const noHeight = draw('weight', '30', rows, day(399));
+        expect(noHeight.fillRect).toBe(0);
+        expect(noHeight.legend).toContain('키를 입력하면');
+
+        const bp = draw('bp', '30', rows, day(399));
+        expect(bp.texts).toEqual(expect.arrayContaining(['수축기', '이완기', '정상', '주의']));
+        expect(bp.legend).toBe('최근: 121/79mmHg · 주의');
+    });
+
+    it('이완기를 안 적은 날은 다른 날 값을 빌려 단계를 정하지 않는다', () => {
+        const mixed = [...rows.slice(0, 5), { date: day(5), weight: null, glucose: null, bpSystolic: 150, bpDiastolic: null }];
+        expect(draw('bp', '30', mixed, day(5)).legend).toBe('최근: 150/?mmHg');
+    });
+
+    it('기록이 하나뿐이면 멈추지 않고 안내를 쓴다', () => {
+        expect(draw('weight', '30', rows.slice(0, 1), day(0)).texts).toEqual(['기록이 2개 이상 필요합니다']);
     });
 });

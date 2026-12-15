@@ -5,7 +5,7 @@
  */
 
 // Firebase 모듈 임포트
-import { clinicReportWindow, getClinicReportName, summarizeClinicVitals } from './clinic-link.js?v=643';
+import { clinicReportWindow, getClinicReportName, summarizeClinicVitals } from './clinic-link.js?v=644';
 import {
     increment, collection, doc, documentId, getDoc, getDocFromServer, getDocs, getDocsFromServer, setDoc, updateDoc, deleteDoc,
     query, where, orderBy, limit, startAfter, serverTimestamp, deleteField,
@@ -15,13 +15,13 @@ import { httpsCallable } from 'https://www.gstatic.com/firebasejs/12.19.0/fireba
 import { ref, uploadBytes, uploadBytesResumable, getDownloadURL, getMetadata, listAll } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-storage.js';
 
 // 프로젝트 모듈 임포트
-import { app, auth, db, storage, functions, APP_ENV, APP_ORIGIN, APP_OG_IMAGE_URL, MILESTONES, MISSIONS, MISSION_BADGES, MAX_IMG_SIZE, MAX_VID_SIZE, MAX_VID_SIZE_WITH_COMPRESSION, getWeekId, noteFirestoreConnectivityFailure, isFirestoreConnectivityIssue, isFirestoreSdkBroken, forceFirestoreReconnect } from './firebase-config.js?v=643';
-import { applyAppModeChrome, buildAppModeUrl, buildLocalizedUrl, getAllowedTabsForMode, getAppModeFromPath, getDefaultTabForMode, getRouteContext, isPlayModeActive, isSimpleMode, normalizeTabForRoute, rememberLocaleChoice } from './app-mode.js?v=643';
+import { app, auth, db, storage, functions, APP_ENV, APP_ORIGIN, APP_OG_IMAGE_URL, MILESTONES, MISSIONS, MISSION_BADGES, MAX_IMG_SIZE, MAX_VID_SIZE, MAX_VID_SIZE_WITH_COMPRESSION, getWeekId, noteFirestoreConnectivityFailure, isFirestoreConnectivityIssue, isFirestoreSdkBroken, forceFirestoreReconnect } from './firebase-config.js?v=644';
+import { applyAppModeChrome, buildAppModeUrl, buildLocalizedUrl, getAllowedTabsForMode, getAppModeFromPath, getDefaultTabForMode, getRouteContext, isPlayModeActive, isSimpleMode, normalizeTabForRoute, rememberLocaleChoice } from './app-mode.js?v=644';
 import {
     readHbtConvertNudgeDismissedAt,
     shouldShowHbtConvertNudge,
     writeHbtConvertNudgeDismissedAt
-} from './hbt-convert-nudge.js?v=643';
+} from './hbt-convert-nudge.js?v=644';
 import {
     hasChosenPrimaryHabit,
     hasStartedRecording,
@@ -29,8 +29,8 @@ import {
     parsePendingSignupOnboardingState,
     shouldAutoGrantWelcomeBonus,
     shouldShowSignupOnboarding
-} from './auth-login-helpers.js?v=643';
-import { formatChallengeQualificationLabel, getActiveChainKey, getActiveOnchainLabel, getChallengeCompletedDays, getChallengeDateRange, normalizeChallengeQualificationPolicy, reconcileActiveChallengesWithDailyLogs } from './blockchain-config.js?v=643';
+} from './auth-login-helpers.js?v=644';
+import { formatChallengeQualificationLabel, getActiveChainKey, getActiveOnchainLabel, getChallengeCompletedDays, getChallengeDateRange, normalizeChallengeQualificationPolicy, reconcileActiveChallengesWithDailyLogs } from './blockchain-config.js?v=644';
 import {
     buildStrengthExerciseSeed,
     dataUrlToBlob,
@@ -41,7 +41,7 @@ import {
     resolveStrengthLocalThumbSeed,
     resolveStrengthVideoThumbUrl,
     shouldDeferStrengthThumbUntilUpload
-} from './exercise-media.js?v=643';
+} from './exercise-media.js?v=644';
 import {
     buildHealthConnectStepData,
     buildPersistableStepData,
@@ -50,7 +50,7 @@ import {
     HEALTH_CONNECT_SOURCE,
     normalizeHealthConnectSyncEpoch,
     restoreHealthConnectImportState
-} from './health-connect-utils.js?v=643';
+} from './health-connect-utils.js?v=644';
 import {
     DEFAULT_HABIT_GROUPS,
     EXERCISE_GROUP_ENTRY_FEE_POINTS,
@@ -76,9 +76,9 @@ import {
     summarizeHabitGroupProgress,
     summarizeHabitGroups,
     summarizeWeeklyRunning
-} from './habit-groups.js?v=643';
-import { reconcileMilestoneState } from './milestone-helpers.js?v=643';
-import { getDatesInfo, showToast, hideToast, getKstDateString, onRefreshFailure, withAsyncTimeout } from './ui-helpers.js?v=643';
+} from './habit-groups.js?v=644';
+import { reconcileMilestoneState } from './milestone-helpers.js?v=644';
+import { getDatesInfo, showToast, hideToast, getKstDateString, onRefreshFailure, withAsyncTimeout } from './ui-helpers.js?v=644';
 import {
     DEFAULT_TIME_ZONE,
     formatTimeZoneShortName,
@@ -90,32 +90,37 @@ import {
     rememberMemberTimeZone,
     setActiveMemberTimeZone,
     shouldShowTimeZoneBadge,
-} from './member-time.js?v=643';
+} from './member-time.js?v=644';
 import {
     FASTING_ALL_RANGE_LIMIT,
     FASTING_GRAPH_DEFAULT_RANGE,
     buildFastingSeries,
+    bloodPressureStage,
+    bmiStage,
     fastingAxisTicks,
     fastingRangeStartDate,
     fastingRowFromLog,
     fastingXDomain,
+    fastingYDomain,
+    fastingZones,
     normalizeFastingRange,
-    prepareFastingRows
-} from './fasting-graph-range.js?v=643';
-import { runFirestoreQueryViaRest, getFirestoreDocViaRest } from './firestore-rest.js?v=643';
-import { applyDomTranslations, formatDate, getLocale, installLocaleDomObserver, isEnglishLocale, serverErrorText, t } from './i18n.js?v=643';
-import { sanitize, compressImage } from './data-manager.js?v=643';
-import { createSequentialTaskQueue, getResumableUploadTimeouts, resolveUploadNoticeAction } from './upload-performance.js?v=643';
-import { MAX_VIDEO_DURATION_MS, canCompressVideoInBrowser, compressExerciseVideo, probeVideoFile } from './video-compress.js?v=643';
-import { installBugReportCollectors, readAssetVersion, submitBugReport } from './bug-report.js?v=643';
-import { isRenderableVideoFramePixels } from './video-thumbnail-quality.js?v=643';
-import { escapeHtml, isValidStorageUrl, isPersistedStorageUrl, sanitizeText, isValidFileType, checkRateLimit } from './security.js?v=643';
-import { withJosa } from './korean.js?v=643';
-import { buildStreakHighlightHtml, buildAttendanceChipsHtml, buildCommunityEmptyStateHtml } from './community-stats-view.js?v=643';
-import { applyGalleryTranslations, collectGalleryTranslatableFields, getValidTranslations, hashText, pendingTranslationFields } from './gallery-translation.js?v=643';
-import { toDateSafe, getFriendshipOtherUid, isFriendshipExpired, getEffectiveFriendshipStatus, getFriendshipName } from './friendship-utils.js?v=643';
-import { requestDietAnalysis, renderDietAnalysisResult, renderDietDaySummary, renderExerciseAnalysisResult, requestExerciseAnalysis, requestExerciseVideoAnalysis, requestSleepMindAnalysis, renderSleepMindAnalysisResult, requestBloodTestAnalysis, renderBloodTestResult, requestBodyCompositionAnalysis, requestStepScreenshotAnalysis, requestSharedTargetClassification, requestSharedUploadClassification, requestHealthRecordAnalysis, ANALYSIS_CORRECTION_MAX_CHARS } from './diet-analysis.js?v=643';
-import { analysisBasis, buildExerciseAnalysisText, buildSleepAnalysisText, needsExerciseAnalysis, needsSleepAnalysis, sleepBasis } from './health-ai-text.js?v=643';
+    prepareFastingRows,
+    visibleZones
+} from './fasting-graph-range.js?v=644';
+import { runFirestoreQueryViaRest, getFirestoreDocViaRest } from './firestore-rest.js?v=644';
+import { applyDomTranslations, formatDate, getLocale, installLocaleDomObserver, isEnglishLocale, serverErrorText, t } from './i18n.js?v=644';
+import { sanitize, compressImage } from './data-manager.js?v=644';
+import { createSequentialTaskQueue, getResumableUploadTimeouts, resolveUploadNoticeAction } from './upload-performance.js?v=644';
+import { MAX_VIDEO_DURATION_MS, canCompressVideoInBrowser, compressExerciseVideo, probeVideoFile } from './video-compress.js?v=644';
+import { installBugReportCollectors, readAssetVersion, submitBugReport } from './bug-report.js?v=644';
+import { isRenderableVideoFramePixels } from './video-thumbnail-quality.js?v=644';
+import { escapeHtml, isValidStorageUrl, isPersistedStorageUrl, sanitizeText, isValidFileType, checkRateLimit } from './security.js?v=644';
+import { withJosa } from './korean.js?v=644';
+import { buildStreakHighlightHtml, buildAttendanceChipsHtml, buildCommunityEmptyStateHtml } from './community-stats-view.js?v=644';
+import { applyGalleryTranslations, collectGalleryTranslatableFields, getValidTranslations, hashText, pendingTranslationFields } from './gallery-translation.js?v=644';
+import { toDateSafe, getFriendshipOtherUid, isFriendshipExpired, getEffectiveFriendshipStatus, getFriendshipName } from './friendship-utils.js?v=644';
+import { requestDietAnalysis, renderDietAnalysisResult, renderDietDaySummary, renderExerciseAnalysisResult, requestExerciseAnalysis, requestExerciseVideoAnalysis, requestSleepMindAnalysis, renderSleepMindAnalysisResult, requestBloodTestAnalysis, renderBloodTestResult, requestBodyCompositionAnalysis, requestStepScreenshotAnalysis, requestSharedTargetClassification, requestSharedUploadClassification, requestHealthRecordAnalysis, ANALYSIS_CORRECTION_MAX_CHARS } from './diet-analysis.js?v=644';
+import { analysisBasis, buildExerciseAnalysisText, buildSleepAnalysisText, needsExerciseAnalysis, needsSleepAnalysis, sleepBasis } from './health-ai-text.js?v=644';
 import {
     APP_EXPERIENCE_STATES,
     DEMO_TABS,
@@ -125,7 +130,7 @@ import {
     isDemoTab,
     loadGuestDemoSession,
     normalizeDemoTab
-} from './guest-demo.js?v=643';
+} from './guest-demo.js?v=644';
 import {
     getKstAccountDay,
     getKstDateKey,
@@ -133,8 +138,8 @@ import {
     resolveActivationMilestone,
     trackProductEvent,
     isInFirstRecordPeriod
-} from './product-events.js?v=643';
-import { addCalendarDays, calculateActivityStreak, countActiveDays, getActiveDateSet, longestActivityStreak } from './activity-days.js?v=643';
+} from './product-events.js?v=644';
+import { addCalendarDays, calculateActivityStreak, countActiveDays, getActiveDateSet, longestActivityStreak } from './activity-days.js?v=644';
 import {
     DIET_PROGRAM_FASTING_PRESET,
     DIET_PROGRAM_METHOD_IDS,
@@ -156,7 +161,7 @@ import {
     normalizeDietProgramEnvelope,
     resolveEatingWindow,
     normalizeDietProgramPreferences
-} from './diet-program.js?v=643';
+} from './diet-program.js?v=644';
 import {
     DEFAULT_MEDITATION_METHOD_ID,
     MEDITATION_COMMON_NOTE,
@@ -168,37 +173,37 @@ import {
     getMeditationPhaseUiState,
     listMeditationMethods,
     normalizeMeditationLog
-} from './meditation-guide.js?v=643';
-import { calculateMetabolicScore, renderMetabolicScoreCard } from './metabolic-score.js?v=643';
-import { parseBodyCompositionCsv } from './body-composition-csv.js?v=643';
-import { buildBloodTestTrend, renderBloodTestTrendHtml, bloodTestDateOf } from './blood-test-trend.js?v=643';
-import { isMeaningfulChange } from './metric-change.js?v=643';
-import { openRecordViewer, storageFileKind, pickFilesForDate, bloodTestSourceUrls } from './record-viewer.js?v=643';
-import { decideWeeklyMissionGate, describeWeeklyMissionGate } from './mission-gate.js?v=643';
-import { decideFeatureAccess, hasHealthProfileData, hasMeasuredScoreData, lockedFeatureList, resolveFeatureUnlockConfig } from './feature-unlock.js?v=643';
-import { parseHealthConnectBodyPayload, describeHealthConnectBody, supportsHealthConnectBody, isOlderThanSavedBody, compareHealthConnectHeight, describeHealthConnectHeight, healthConnectHeightButtonLabel } from './health-connect-body.js?v=643';
-import { MEDITATION_HR_PARAM_KEYS, parseMeditationHrPayload, supportsMeditationHr, practiceWindowFromLog, computeMeditationHrChange, buildMeditationHrRecord, normalizeMeditationHrRecord, describeMeditationHr, canRetryMeditationHr } from './meditation-hr.js?v=643';
-import { buildPlayStoreIntentUrl, maybePromptPlayReview } from './play-review.js?v=643';
-import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=643';
-import { createSharedImportTimeline } from './shared-import-timing.js?v=643';
-import { buildHealthConnectAutoSavePatch, carryAiAnalysis, describeHealthConnectAutoSave } from './health-connect-autosave.js?v=643';
-import { resolveHealthHelperCard } from './health-helper-card.js?v=643';
-import { buildHealthSleepCardHtml, buildHealthExerciseCardHtml } from './health-cards.js?v=643';
-import { AGE_MAX, AGE_MIN, buildAgePatch, currentAge, maxHeartRate, parseAge } from './heart-zones.js?v=643';
-import { bindHeartRateReadout, buildWorkoutCardHtml, toggleWorkoutCard } from './workout-detail.js?v=643';
-import { buildSleepTileModel, buildWorkoutTileModel, drawSleepTile, drawWorkoutTile } from './health-share-tiles.js?v=643';
-import { parseHealthConnectActivity, buildSleepSyncRecord, formatKstClock, supportsHealthConnectActivity, hasHealthConnectSleepCredit, hasHealthConnectExerciseCredit, sanitizeWorkoutDetail } from './health-connect-activity.js?v=643';
-import { DIET_CHECK_KEYS, summarizeDietChecks, bestDietCheckImprovement } from './diet-checks.js?v=643';
-import { DIET_SLOTS, DIET_URL_KEYS } from './diet-slots.js?v=643';
-import { calculateLE8Score, pickBodyWeightForDailyLog, renderLE8ScoreCard, resolveAnalysisSleepHours, resolveDailyActivityMinutes, summarizeWeeklyActivity, WEEKLY_ACTIVITY_TARGET_MINUTES, WEEKLY_ACTIVITY_STRETCH_MINUTES } from './le8-score.js?v=643';
+} from './meditation-guide.js?v=644';
+import { calculateMetabolicScore, renderMetabolicScoreCard } from './metabolic-score.js?v=644';
+import { parseBodyCompositionCsv } from './body-composition-csv.js?v=644';
+import { buildBloodTestTrend, renderBloodTestTrendHtml, bloodTestDateOf } from './blood-test-trend.js?v=644';
+import { isMeaningfulChange } from './metric-change.js?v=644';
+import { openRecordViewer, storageFileKind, pickFilesForDate, bloodTestSourceUrls } from './record-viewer.js?v=644';
+import { decideWeeklyMissionGate, describeWeeklyMissionGate } from './mission-gate.js?v=644';
+import { decideFeatureAccess, hasHealthProfileData, hasMeasuredScoreData, lockedFeatureList, resolveFeatureUnlockConfig } from './feature-unlock.js?v=644';
+import { parseHealthConnectBodyPayload, describeHealthConnectBody, supportsHealthConnectBody, isOlderThanSavedBody, compareHealthConnectHeight, describeHealthConnectHeight, healthConnectHeightButtonLabel } from './health-connect-body.js?v=644';
+import { MEDITATION_HR_PARAM_KEYS, parseMeditationHrPayload, supportsMeditationHr, practiceWindowFromLog, computeMeditationHrChange, buildMeditationHrRecord, normalizeMeditationHrRecord, describeMeditationHr, canRetryMeditationHr } from './meditation-hr.js?v=644';
+import { buildPlayStoreIntentUrl, maybePromptPlayReview } from './play-review.js?v=644';
+import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=644';
+import { createSharedImportTimeline } from './shared-import-timing.js?v=644';
+import { buildHealthConnectAutoSavePatch, carryAiAnalysis, describeHealthConnectAutoSave } from './health-connect-autosave.js?v=644';
+import { resolveHealthHelperCard } from './health-helper-card.js?v=644';
+import { buildHealthSleepCardHtml, buildHealthExerciseCardHtml } from './health-cards.js?v=644';
+import { AGE_MAX, AGE_MIN, buildAgePatch, currentAge, maxHeartRate, parseAge } from './heart-zones.js?v=644';
+import { bindHeartRateReadout, buildWorkoutCardHtml, toggleWorkoutCard } from './workout-detail.js?v=644';
+import { buildSleepTileModel, buildWorkoutTileModel, drawSleepTile, drawWorkoutTile } from './health-share-tiles.js?v=644';
+import { parseHealthConnectActivity, buildSleepSyncRecord, formatKstClock, supportsHealthConnectActivity, hasHealthConnectSleepCredit, hasHealthConnectExerciseCredit, sanitizeWorkoutDetail } from './health-connect-activity.js?v=644';
+import { DIET_CHECK_KEYS, summarizeDietChecks, bestDietCheckImprovement } from './diet-checks.js?v=644';
+import { DIET_SLOTS, DIET_URL_KEYS } from './diet-slots.js?v=644';
+import { calculateLE8Score, pickBodyWeightForDailyLog, renderLE8ScoreCard, resolveAnalysisSleepHours, resolveDailyActivityMinutes, summarizeWeeklyActivity, WEEKLY_ACTIVITY_TARGET_MINUTES, WEEKLY_ACTIVITY_STRETCH_MINUTES } from './le8-score.js?v=644';
 // 기능 옆 ⓘ → 사용법 연재 요약 → 브런치 (2026-10-07). 점수 카드보다 먼저 window.guideHelpButtonHtml 을 준비한다.
-import { initGuideHelp } from './guide-help.js?v=643';
-import { loadRewardMarketSnapshot, getRewardGoalInputs } from './reward-market.js?v=643';
-import { loadGlobalRewards } from './global-rewards.js?v=643';
-import { loadMonthlyCoaching } from './monthly-coaching.js?v=643';
-import { formatBadgedName } from './global-rewards-core.js?v=643';
-import { buildRewardGoalView, describeFirstRecordGoal } from './reward-pace.js?v=643';
-import { firstRecordReminderOptions, isSecondRecordDay, nextMealReminderHour, normalizeReminderPermissionResult, resolveReturnPath, secondRecordReminderHour, shouldOfferSecondRecordReminder } from './first-record-return.js?v=643';
+import { initGuideHelp } from './guide-help.js?v=644';
+import { loadRewardMarketSnapshot, getRewardGoalInputs } from './reward-market.js?v=644';
+import { loadGlobalRewards } from './global-rewards.js?v=644';
+import { loadMonthlyCoaching } from './monthly-coaching.js?v=644';
+import { formatBadgedName } from './global-rewards-core.js?v=644';
+import { buildRewardGoalView, describeFirstRecordGoal } from './reward-pace.js?v=644';
+import { firstRecordReminderOptions, isSecondRecordDay, nextMealReminderHour, normalizeReminderPermissionResult, resolveReturnPath, secondRecordReminderHour, shouldOfferSecondRecordReminder } from './first-record-return.js?v=644';
 import {
     hasSeenRunbickersInvite,
     isRunbickersSpecialInvite,
@@ -210,16 +215,16 @@ import {
     RUNBICKERS_CHAT_URL,
     RUNBICKERS_INVITE_CODE,
     buildMemberInviteUrl
-} from './partner-cover.js?v=643';
+} from './partner-cover.js?v=644';
 import {
     SOCIAL_CHALLENGE_ACTIVITY_LOOKBACK_DAYS,
     buildSocialChallengeLookbackDateStrings,
     summarizeSocialChallengeReadinessLogs
-} from './social-challenge-readiness.js?v=643';
+} from './social-challenge-readiness.js?v=644';
 import {
     getPreviousMonthIdFromKstDateString,
     shouldAttemptMonthlyMvpRewardFromKstDateString
-} from './monthly-mvp-reward.js?v=643';
+} from './monthly-mvp-reward.js?v=644';
 initGuideHelp();
 // 전역 노출 함수 선언 (Hoisting 활용)
 window.loadDataForSelectedDate = loadDataForSelectedDate;
@@ -8686,7 +8691,7 @@ async function changeDisplayName() {
 
 // -------------------------------------------------------------------------
 // blockchain-manager는 동적으로 로드 (실패해도 앱 작동)
-const BLOCKCHAIN_MANAGER_MODULE_PATH = './blockchain-manager.js?v=643';
+const BLOCKCHAIN_MANAGER_MODULE_PATH = './blockchain-manager.js?v=644';
 const ENABLE_HEALTH_CONNECT_STEP_IMPORT = true;
 let updateChallengeProgress = async () => { };
 let getConversionRate = () => 100;
@@ -19940,7 +19945,7 @@ async function analyzeBloodTestFiles(files, fileKind) {
             uploadBody = file;
             // 검진기관 PDF 에는 대개 비밀번호가 걸려 있다. 그대로 올리면 AI 가 열지 못한다.
             // 비밀번호는 이 기기에서만 쓰고, 풀어 낸 PDF 만 올린다.
-            const pdfTools = await import('./blood-test-pdf.js?v=643');
+            const pdfTools = await import('./blood-test-pdf.js?v=644');
             if (pdfTools.pdfLooksEncrypted(new Uint8Array(await file.arrayBuffer()))) {
                 const showPdfMessage = (ko, en) => {
                     if (resultContainer) {
@@ -23505,57 +23510,70 @@ async function loadFastingGraphData(userId, { keepRange = false } = {}) {
     }
 }
 
+// 단계 바탕색 — 밝은 화면과 어두운 화면 모두에서 선이 보이도록 옅게. 뜻은 색이 아니라 오른쪽 글자가 전한다.
+const FASTING_ZONE_COLORS = {
+    low: 'rgba(66, 133, 244, 0.13)',
+    good: 'rgba(67, 160, 71, 0.13)',
+    watch: 'rgba(253, 216, 53, 0.20)',
+    warn: 'rgba(251, 140, 0, 0.18)',
+    high: 'rgba(229, 57, 53, 0.17)',
+    severe: 'rgba(183, 28, 28, 0.28)'
+};
+
 function drawFastingChart() {
     const canvas = document.getElementById('fasting-chart');
     if (!canvas) return;
+    const heightCm = document.getElementById('prof-height')?.value;
+
+    // 데이터 준비 — 긴 기간은 주 평균(buildFastingSeries). 패널 하나에 지표 하나.
+    // 혈압은 수축기·이완기의 단계 경계가 서로 달라 한 칸에 겹치지 않고 위아래로 나눈다.
+    const panelOf = (key, color, reach, title = '') => {
+        const s = buildFastingSeries(fastingGraphData, key);
+        return { points: s.points, weekly: s.weekly, color, reach, title, zones: fastingZones(key, heightCm) };
+    };
+    const latestOf = (key) => fastingGraphData.filter(d => d[key] !== null && d[key] !== undefined).pop();
+    let panels = [];
+    let legend = '';
+    if (currentFastingMetric === 'weight') {
+        panels = [panelOf('weight', '#FF6F00', 2)];
+        if (panels[0].points.length >= 2) {
+            const value = latestOf('weight').weight;
+            const stage = bmiStage(value, heightCm);
+            legend = `${t('diet.fastingGraph.latestWeight', { value })} · ${stage
+                ? t('diet.fastingGraph.bmiStage', { bmi: stage.bmi.toFixed(1), stage: t(stage.key) })
+                : t('diet.fastingGraph.needHeight')}`;
+        }
+    } else if (currentFastingMetric === 'glucose') {
+        panels = [panelOf('glucose', '#E53935', 0)];
+        if (panels[0].points.length >= 2) legend = t('diet.fastingGraph.latestGlucose', { value: latestOf('glucose').glucose });
+    } else if (currentFastingMetric === 'bp') {
+        panels = [
+            panelOf('bpSystolic', '#D32F2F', 10, t('diet.fastingGraph.lineSystolic')),
+            panelOf('bpDiastolic', '#1976D2', 10, t('diet.fastingGraph.lineDiastolic'))
+        ];
+        if (panels[0].points.length >= 2) {
+            // 수축기와 이완기는 같은 날 것으로 — 다른 날 값을 짝지으면 없는 혈압의 단계가 나온다.
+            const last = latestOf('bpSystolic');
+            const stage = bloodPressureStage(last.bpSystolic, last.bpDiastolic);
+            legend = t('diet.fastingGraph.latestBp', { systolic: last.bpSystolic, diastolic: last.bpDiastolic ?? '?' });
+            if (stage) legend = `${legend} · ${t(stage)}`;
+        }
+    }
+    panels = panels.filter(panel => panel.points.length >= 2);
+    if (!legend) legend = t('diet.fastingGraph.notEnough');
+    else if (panels.some(panel => panel.weekly)) legend = `${legend} · ${t('diet.fastingGraph.weeklyNote')}`;
+    document.getElementById('fasting-chart-legend').textContent = legend;
+
     const ctx = canvas.getContext('2d');
     const dpr = window.devicePixelRatio || 1;
     const w = canvas.clientWidth || 340;
-    const h = 180;
+    const h = panels.length > 1 ? 320 : 180;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     ctx.scale(dpr, dpr);
-
-    const pad = { top: 20, right: 15, bottom: 30, left: 40 };
-    const chartW = w - pad.left - pad.right;
-    const chartH = h - pad.top - pad.bottom;
-
     ctx.clearRect(0, 0, w, h);
 
-    // 데이터 준비 — 긴 기간은 주 평균(buildFastingSeries)
-    const series = (key) => buildFastingSeries(fastingGraphData, key);
-    let lines = [];
-    let legend = '';
-    let weekly = false;
-    if (currentFastingMetric === 'weight') {
-        const s = series('weight');
-        const last = fastingGraphData.filter(d => d.weight !== null).pop();
-        if (s.points.length >= 2) lines.push({ data: s.points, color: '#FF6F00', label: t('diet.fastingGraph.lineWeight') });
-        weekly = s.weekly;
-        legend = s.points.length >= 2 ? t('diet.fastingGraph.latestWeight', { value: last.weight }) : t('diet.fastingGraph.notEnough');
-    } else if (currentFastingMetric === 'glucose') {
-        const s = series('glucose');
-        const last = fastingGraphData.filter(d => d.glucose !== null).pop();
-        if (s.points.length >= 2) lines.push({ data: s.points, color: '#E53935', label: t('diet.fastingGraph.lineGlucose') });
-        weekly = s.weekly;
-        legend = s.points.length >= 2 ? t('diet.fastingGraph.latestGlucose', { value: last.glucose }) : t('diet.fastingGraph.notEnough');
-    } else if (currentFastingMetric === 'bp') {
-        const ss = series('bpSystolic');
-        const ds = series('bpDiastolic');
-        const lastS = fastingGraphData.filter(d => d.bpSystolic !== null).pop();
-        const lastD = fastingGraphData.filter(d => d.bpDiastolic !== null).pop();
-        if (ss.points.length >= 2) lines.push({ data: ss.points, color: '#D32F2F', label: t('diet.fastingGraph.lineSystolic') });
-        if (ds.points.length >= 2) lines.push({ data: ds.points, color: '#1976D2', label: t('diet.fastingGraph.lineDiastolic') });
-        weekly = ss.weekly || ds.weekly;
-        legend = ss.points.length >= 2
-            ? t('diet.fastingGraph.latestBp', { systolic: lastS.bpSystolic, diastolic: lastD ? lastD.bpDiastolic : '?' })
-            : t('diet.fastingGraph.notEnough');
-    }
-    if (weekly && lines.length) legend = `${legend} · ${t('diet.fastingGraph.weeklyNote')}`;
-
-    document.getElementById('fasting-chart-legend').textContent = legend;
-
-    if (lines.length === 0) {
+    if (panels.length === 0) {
         ctx.fillStyle = '#999';
         ctx.font = '13px sans-serif';
         ctx.textAlign = 'center';
@@ -23563,50 +23581,71 @@ function drawFastingChart() {
         return;
     }
 
-    // Y 범위 계산
-    let allY = [];
-    lines.forEach(l => l.data.forEach(p => allY.push(p.y)));
-    let minY = Math.min(...allY);
-    let maxY = Math.max(...allY);
-    const yRange = maxY - minY || 1;
-    minY -= yRange * 0.1;
-    maxY += yRange * 0.1;
+    // 단계 이름이 들어갈 오른쪽 자리 — 글자 길이만큼(언어마다 다르다)
+    ctx.font = '10px sans-serif';
+    const zoneNames = panels.flatMap(panel => panel.zones.map(zone => t(zone.key)));
+    const zoneNameWidth = Math.max(0, ...zoneNames.map(name => ctx.measureText(name).width));
+    const pad = { top: 20, right: zoneNameWidth ? Math.ceil(zoneNameWidth) + 8 : 15, bottom: 30, left: 40 };
+    const chartW = w - pad.left - pad.right;
+    const gap = 26;
+    const panelH = (h - pad.top - pad.bottom - gap * (panels.length - 1)) / panels.length;
 
     // X 범위 — 날짜에 비례(기록 사이가 벌어지면 간격도 벌어진다)
     const { todayStr } = getDatesInfo();
-    const domain = fastingXDomain(lines, { range: currentFastingRange, todayStr });
+    const domain = fastingXDomain(panels, { range: currentFastingRange, todayStr });
     const xOf = (day) => pad.left + ((day - domain.min) / (domain.max - domain.min)) * chartW;
-    const yOf = (v) => pad.top + ((maxY - v) / (maxY - minY)) * chartH;
 
-    // 배경 그리드
-    ctx.strokeStyle = '#E0E0E0';
-    ctx.lineWidth = 0.5;
-    for (let i = 0; i <= 4; i++) {
-        const y = pad.top + (chartH / 4) * i;
-        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(w - pad.right, y); ctx.stroke();
-        ctx.fillStyle = '#999'; ctx.font = '10px sans-serif'; ctx.textAlign = 'right';
-        const val = maxY - ((maxY - minY) / 4) * i;
-        ctx.fillText(val.toFixed(1), pad.left - 4, y + 3);
-    }
+    panels.forEach((panel, index) => {
+        const top = pad.top + index * (panelH + gap);
+        const yDomain = fastingYDomain(panel.points.map(p => p.y), panel.zones, panel.reach);
+        const yOf = (v) => top + ((yDomain.max - v) / (yDomain.max - yDomain.min)) * panelH;
 
-    // 라인 그리기
-    lines.forEach(line => {
-        const pts = line.data;
-        ctx.strokeStyle = line.color;
+        if (panel.title) {
+            ctx.fillStyle = panel.color; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText(panel.title, pad.left, top - 6);
+        }
+
+        // 단계 바탕과 이름
+        const zones = visibleZones(panel.zones, yDomain);
+        ctx.font = '10px sans-serif';
+        zones.forEach(zone => {
+            const zoneTop = yOf(zone.to);
+            const zoneH = yOf(zone.from) - zoneTop;
+            ctx.fillStyle = FASTING_ZONE_COLORS[zone.tone];
+            ctx.fillRect(pad.left, zoneTop, chartW, zoneH);
+            if (zoneH < 10) return; // 글자가 들어갈 자리가 없다
+            ctx.fillStyle = '#888'; ctx.textAlign = 'left';
+            ctx.fillText(t(zone.key), pad.left + chartW + 4, zoneTop + zoneH / 2 + 3);
+        });
+
+        // 세로축 눈금 — 단계가 바뀌는 값을 먼저 적고, 고른 눈금은 그와 겹치지 않는 것만
+        const limits = zones.filter(zone => zone.startsInside).map(zone => zone.from);
+        const even = [0, 1, 2, 3, 4].map(i => yDomain.max - ((yDomain.max - yDomain.min) / 4) * i)
+            .filter(v => limits.every(limit => Math.abs(yOf(limit) - yOf(v)) >= 12));
+        ctx.lineWidth = 0.5;
+        ctx.textAlign = 'right';
+        [...limits, ...even].forEach(value => {
+            const y = yOf(value);
+            ctx.strokeStyle = limits.includes(value) ? '#9E9E9E' : '#E0E0E0';
+            ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(w - pad.right, y); ctx.stroke();
+            ctx.fillStyle = '#999';
+            ctx.fillText(String(Math.round(value * 10) / 10), pad.left - 4, y + 3);
+        });
+
+        // 라인 그리기
+        ctx.strokeStyle = panel.color;
         ctx.lineWidth = 2;
         ctx.lineJoin = 'round';
         ctx.beginPath();
-        pts.forEach((p, i) => {
-            const x = xOf(p.day);
-            const y = yOf(p.y);
-            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        panel.points.forEach((p, i) => {
+            if (i === 0) ctx.moveTo(xOf(p.day), yOf(p.y)); else ctx.lineTo(xOf(p.day), yOf(p.y));
         });
         ctx.stroke();
 
         // 점 그리기 — 점이 많으면 작게
-        const radius = pts.length > 60 ? 1.5 : 3;
-        pts.forEach(p => {
-            ctx.fillStyle = line.color;
+        const radius = panel.points.length > 60 ? 1.5 : 3;
+        ctx.fillStyle = panel.color;
+        panel.points.forEach(p => {
             ctx.beginPath(); ctx.arc(xOf(p.day), yOf(p.y), radius, 0, Math.PI * 2); ctx.fill();
         });
     });
@@ -23619,6 +23658,12 @@ function drawFastingChart() {
         ctx.fillText(tick.label, xOf(tick.day), h - 8);
     });
 }
+
+// 키는 로그인 뒤 따로 읽어 온다. 그래프가 먼저 그려졌으면 BMI 단계를 넣어 다시 그린다.
+window.refreshFastingChart = function () {
+    const card = document.getElementById('fasting-graph-card');
+    if (card && card.style.display !== 'none' && fastingGraphData.length) drawFastingChart();
+};
 
 function updateSaveButtonUploadProgress(pct) {
     const saveBtn = document.getElementById('saveDataBtn');
