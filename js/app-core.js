@@ -23349,7 +23349,7 @@ async function loadFastingGraphData(userId, { keepRange = false } = {}) {
 // 단계 바탕색 — 밝은 화면과 어두운 화면 모두에서 선이 보이도록 옅게. 뜻은 색이 아니라 오른쪽 글자가 전한다.
 const FASTING_ZONE_COLORS = {
     low: 'rgba(66, 133, 244, 0.13)',
-    good: 'rgba(67, 160, 71, 0.13)',
+    good: 'rgba(67, 160, 71, 0.26)',
     watch: 'rgba(253, 216, 53, 0.20)',
     warn: 'rgba(251, 140, 0, 0.18)',
     high: 'rgba(229, 57, 53, 0.17)',
@@ -23363,9 +23363,9 @@ function drawFastingChart() {
 
     // 데이터 준비 — 긴 기간은 주 평균(buildFastingSeries). 패널 하나에 지표 하나.
     // 혈압은 수축기·이완기의 단계 경계가 서로 달라 한 칸에 겹치지 않고 위아래로 나눈다.
-    const panelOf = (key, color, reach, title = '') => {
+    const panelOf = (key, color, reach, title = '', keep = null) => {
         const s = buildFastingSeries(fastingGraphData, key);
-        return { points: s.points, weekly: s.weekly, color, reach, title, zones: fastingZones(key, heightCm) };
+        return { points: s.points, weekly: s.weekly, color, reach, title, keep, zones: fastingZones(key, heightCm) };
     };
     const latestOf = (key) => fastingGraphData.filter(d => d[key] !== null && d[key] !== undefined).pop();
     let panels = [];
@@ -23384,8 +23384,8 @@ function drawFastingChart() {
         if (panels[0].points.length >= 2) legend = t('diet.fastingGraph.latestGlucose', { value: latestOf('glucose').glucose });
     } else if (currentFastingMetric === 'bp') {
         panels = [
-            panelOf('bpSystolic', '#D32F2F', 10, t('diet.fastingGraph.lineSystolic')),
-            panelOf('bpDiastolic', '#1976D2', 10, t('diet.fastingGraph.lineDiastolic'))
+            panelOf('bpSystolic', '#D32F2F', 10, t('diet.fastingGraph.lineSystolic'), 120),
+            panelOf('bpDiastolic', '#1976D2', 10, t('diet.fastingGraph.lineDiastolic'), 80)
         ];
         if (panels[0].points.length >= 2) {
             // 수축기와 이완기는 같은 날 것으로 — 다른 날 값을 짝지으면 없는 혈압의 단계가 나온다.
@@ -23433,7 +23433,7 @@ function drawFastingChart() {
 
     panels.forEach((panel, index) => {
         const top = pad.top + index * (panelH + gap);
-        const yDomain = fastingYDomain(panel.points.map(p => p.y), panel.zones, panel.reach);
+        const yDomain = fastingYDomain(panel.points.map(p => p.y), panel.zones, panel.reach, panel.keep);
         const yOf = (v) => top + ((yDomain.max - v) / (yDomain.max - yDomain.min)) * panelH;
 
         if (panel.title) {

@@ -29,8 +29,10 @@ describe('단계 기준', () => {
     it('혈압은 수축기·이완기 중 무거운 쪽이 단계다', () => {
         const stage = (s, d) => name(bloodPressureStage(s, d));
         expect(stage(119, 79)).toBe('bpNormal');
-        expect(stage(120, 79)).toBe('bpElevated');
-        expect(stage(120, 80)).toBe('bpPre');
+        // 120/80 「이하」가 정상 (2026-12-15 대표)
+        expect(stage(120, 80)).toBe('bpNormal');
+        expect(stage(121, 80)).toBe('bpElevated');
+        expect(stage(120, 81)).toBe('bpPre');
         expect(stage(130, 70)).toBe('bpPre');
         expect(stage(118, 90)).toBe('bpStage1');
         expect(stage(140, 70)).toBe('bpStage1');
@@ -39,11 +41,11 @@ describe('단계 기준', () => {
         expect(bloodPressureStage(150, null)).toBeNull();
     });
 
-    it('건강습관 점수와 같은 기준이다', () => {
+    it('건강습관 점수와 같은 기준이다 — 정확히 120·80 인 값만 빼고', () => {
         const points = { bpNormal: 100, bpElevated: 75, bpPre: 50, bpStage1: 25, bpStage2: 0 };
         const factor = (result, pick) => Object.values(result).flatMap((v) => (v && typeof v === 'object' ? [v, ...Object.values(v)] : [])).find(pick);
-        for (const s of [119, 120, 129, 130, 139, 140, 159, 160]) {
-            for (const d of [79, 80, 89, 90, 99, 100]) {
+        for (const s of [119, 121, 129, 130, 139, 140, 159, 160]) {
+            for (const d of [79, 81, 89, 90, 99, 100]) {
                 const le8 = factor(calculateLE8Score({}, [], { bpSystolic: s, bpDiastolic: d }), (v) => v?.systolic === s);
                 expect(le8.score, `${s}/${d}`).toBe(points[name(bloodPressureStage(s, d))]);
             }
@@ -65,6 +67,17 @@ describe('세로축', () => {
         const far = fastingYDomain([98, 102], zones, 10);
         expect(far.max).toBeLessThan(110);
         expect(visibleZones(zones, far)).toHaveLength(1);
+    });
+
+    it('혈압이 높아도 낮아도 정상 칸이 보인다', () => {
+        for (const [key, keep, sets] of [['bpSystolic', 120, [[168, 182], [142, 151], [95, 100]]], ['bpDiastolic', 80, [[101, 110], [55, 60]]]]) {
+            for (const values of sets) {
+                const zones = fastingZones(key);
+                const names = visibleZones(zones, fastingYDomain(values, zones, 10, keep)).map((z) => name(z.key));
+                expect(names[0], `${key} ${values}`).toBe('bpNormal');
+                expect(names.length).toBeGreaterThan(1);
+            }
+        }
     });
 
     it('값이 모두 같아도 범위가 있다', () => {

@@ -151,7 +151,7 @@ export function fastingAxisTicks(domain, count = 4) {
 }
 
 /**
- * 그래프 바탕에 칠하는 단계. from 은 그 단계가 시작하는 값(포함), key 는 i18n 열쇠.
+ * 그래프 바탕에 칠하는 단계. from 은 그 단계가 시작하는 값(포함, after 가 있으면 그 값을 넘어야), key 는 i18n 열쇠.
  * 기준은 건강습관 점수(js/le8-score.js)와 같아야 한다 — tests/fasting-graph-zones.test.js 가 맞춰 본다.
  */
 const BMI_ZONES = [
@@ -162,24 +162,26 @@ const BMI_ZONES = [
     { from: 30, key: 'diet.fastingGraph.obese2', tone: 'high' },
     { from: 35, key: 'diet.fastingGraph.obese3', tone: 'severe' }
 ];
-// 대한고혈압학회 기준. 「주의」는 수축기에만 있는 단계다(이완기는 80부터 바로 전단계).
+// 대한고혈압학회 단계. 「주의」는 수축기에만 있다(이완기는 80을 넘으면 바로 전단계).
+// 정상은 120/80 「이하」다(2026-12-15 대표 결정) — 정확히 120 이나 80 인 날은 정상. 건강습관 점수는
+// 미국심장협회 방식 그대로 120·80 미만을 만점으로 보므로, 이 두 값에서만 그래프와 다르다.
 const SYSTOLIC_ZONES = [
     { from: 0, key: 'diet.fastingGraph.bpNormal', tone: 'good' },
-    { from: 120, key: 'diet.fastingGraph.bpElevated', tone: 'watch' },
+    { from: 120, after: true, key: 'diet.fastingGraph.bpElevated', tone: 'watch' },
     { from: 130, key: 'diet.fastingGraph.bpPre', tone: 'warn' },
     { from: 140, key: 'diet.fastingGraph.bpStage1', tone: 'high' },
     { from: 160, key: 'diet.fastingGraph.bpStage2', tone: 'severe' }
 ];
 const DIASTOLIC_ZONES = [
     { from: 0, key: 'diet.fastingGraph.bpNormal', tone: 'good' },
-    { from: 80, key: 'diet.fastingGraph.bpPre', tone: 'warn' },
+    { from: 80, after: true, key: 'diet.fastingGraph.bpPre', tone: 'warn' },
     { from: 90, key: 'diet.fastingGraph.bpStage1', tone: 'high' },
     { from: 100, key: 'diet.fastingGraph.bpStage2', tone: 'severe' }
 ];
 // 가벼운 쪽 → 무거운 쪽
 const BP_STAGE_ORDER = SYSTOLIC_ZONES.map((zone) => zone.key);
 
-const zoneAt = (zones, value) => zones.filter((zone) => value >= zone.from).pop() || null;
+const zoneAt = (zones, value) => zones.filter((zone) => (zone.after ? value > zone.from : value >= zone.from)).pop() || null;
 
 /** 키(cm). 입력 중이거나 잘못된 값이면 null — 프로필 저장이 받는 범위와 같다. */
 export function validHeightCm(value) {
@@ -217,11 +219,13 @@ export function bloodPressureStage(systolic, diastolic) {
 
 /**
  * 세로축 범위. 기록의 위아래에 여유를 두고, 가장 가까운 단계 경계가 멀지 않으면 그 경계까지 넓힌다.
+ * keep 은 늘 보여야 하는 값(혈압의 정상 경계) — 혈압이 높은 분도 정상이 어디인지 보이게 한다.
  * reach 는 기록이 거의 일정할 때도 이만큼까지는 경계를 끌어온다는 값(kg·mmHg).
  */
-export function fastingYDomain(values, zones = [], reach = 0) {
-    let min = Math.min(...values);
-    let max = Math.max(...values);
+export function fastingYDomain(values, zones = [], reach = 0, keep = null) {
+    const shown = keep === null ? values : [...values, keep];
+    let min = Math.min(...shown);
+    let max = Math.max(...shown);
     const allowed = Math.max(max - min, reach);
     const nearest = zones
         .map((zone) => zone.from)
