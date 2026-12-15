@@ -10,7 +10,9 @@ import {
     fastingXDomain,
     fastingYDomain,
     fastingZones,
+    glucoseStage,
     normalizeFastingRange,
+    placeZoneLabel,
     prepareFastingRows,
     visibleZones
 } from '../js/fasting-graph-range.js';
@@ -148,7 +150,7 @@ describe('그래프를 실제로 그린다', () => {
             document, window: { devicePixelRatio: 2 }, t, getDatesInfo: () => ({ todayStr }),
             fastingGraphData: prepareFastingRows(rows, { range, todayStr }),
             currentFastingMetric: metric, currentFastingRange: range,
-            bloodPressureStage, bmiStage, buildFastingSeries, fastingXDomain, fastingYDomain, fastingZones, visibleZones, fastingAxisTicks
+            bloodPressureStage, bmiStage, buildFastingSeries, fastingXDomain, fastingYDomain, fastingZones, glucoseStage, placeZoneLabel, visibleZones, fastingAxisTicks
         };
         new Function(...Object.keys(deps), `${source}\ndrawFastingChart();`)(...Object.values(deps));
         calls.legend = legend.textContent;
@@ -179,6 +181,10 @@ describe('그래프를 실제로 그린다', () => {
         const noHeight = draw('weight', '30', rows, day(399));
         expect(noHeight.fillRect).toBe(0);
         expect(noHeight.legend).toContain('키를 입력하면');
+
+        const glucose = draw('glucose', '30', rows, day(399));
+        expect(glucose.texts).toEqual(expect.arrayContaining(['정상', '전당뇨']));
+        expect(glucose.legend).toBe('최근: 95mg/dL · 정상');
 
         const bp = draw('bp', '30', rows, day(399));
         expect(bp.texts).toEqual(expect.arrayContaining(['수축기', '이완기', '정상', '주의']));

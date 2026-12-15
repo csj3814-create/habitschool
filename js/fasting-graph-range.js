@@ -151,7 +151,7 @@ export function fastingAxisTicks(domain, count = 4) {
 }
 
 /**
- * 그래프 바탕에 칠하는 단계. from 은 그 단계가 시작하는 값(포함), key 는 i18n 열쇠.
+ * 그래프 바탕에 칠하는 단계. from 은 그 단계가 시작하는 값(포함, after 가 있으면 그 값을 넘어야), key 는 i18n 열쇠.
  * 기준은 건강습관 점수(js/le8-score.js)와 같아야 한다 — tests/fasting-graph-zones.test.js 가 맞춰 본다.
  */
 const BMI_ZONES = [
@@ -162,24 +162,33 @@ const BMI_ZONES = [
     { from: 30, key: 'diet.fastingGraph.obese2', tone: 'high' },
     { from: 35, key: 'diet.fastingGraph.obese3', tone: 'severe' }
 ];
-// 대한고혈압학회 기준. 「주의」는 수축기에만 있는 단계다(이완기는 80부터 바로 전단계).
+// 대한고혈압학회 단계. 「주의」는 수축기에만 있다(이완기는 80을 넘으면 바로 전단계).
+// 정상은 120/80 「이하」다(2026-12-15 대표 결정) — 정확히 120 이나 80 인 날은 정상. 건강습관 점수는
+// 미국심장협회 방식 그대로 120·80 미만을 만점으로 보므로, 이 두 값에서만 그래프와 다르다.
 const SYSTOLIC_ZONES = [
     { from: 0, key: 'diet.fastingGraph.bpNormal', tone: 'good' },
-    { from: 120, key: 'diet.fastingGraph.bpElevated', tone: 'watch' },
+    { from: 120, after: true, key: 'diet.fastingGraph.bpElevated', tone: 'watch' },
     { from: 130, key: 'diet.fastingGraph.bpPre', tone: 'warn' },
     { from: 140, key: 'diet.fastingGraph.bpStage1', tone: 'high' },
     { from: 160, key: 'diet.fastingGraph.bpStage2', tone: 'severe' }
 ];
 const DIASTOLIC_ZONES = [
     { from: 0, key: 'diet.fastingGraph.bpNormal', tone: 'good' },
-    { from: 80, key: 'diet.fastingGraph.bpPre', tone: 'warn' },
+    { from: 80, after: true, key: 'diet.fastingGraph.bpPre', tone: 'warn' },
     { from: 90, key: 'diet.fastingGraph.bpStage1', tone: 'high' },
     { from: 100, key: 'diet.fastingGraph.bpStage2', tone: 'severe' }
+];
+// 공복 혈당. 70 미만은 저혈당 범위라 초록으로 칠하지 않는다.
+const GLUCOSE_ZONES = [
+    { from: 0, key: 'diet.fastingGraph.glucoseLow', tone: 'low' },
+    { from: 70, key: 'diet.fastingGraph.bpNormal', tone: 'good' },
+    { from: 100, key: 'diet.fastingGraph.glucosePre', tone: 'warn' },
+    { from: 126, key: 'diet.fastingGraph.glucoseDiabetic', tone: 'high' }
 ];
 // 가벼운 쪽 → 무거운 쪽
 const BP_STAGE_ORDER = SYSTOLIC_ZONES.map((zone) => zone.key);
 
-const zoneAt = (zones, value) => zones.filter((zone) => value >= zone.from).pop() || null;
+const zoneAt = (zones, value) => zones.filter((zone) => (zone.after ? value > zone.from : value >= zone.from)).pop() || null;
 
 /** 키(cm). 입력 중이거나 잘못된 값이면 null — 프로필 저장이 받는 범위와 같다. */
 export function validHeightCm(value) {
@@ -191,6 +200,7 @@ export function validHeightCm(value) {
 export function fastingZones(metricKey, heightCm = null) {
     if (metricKey === 'bpSystolic') return SYSTOLIC_ZONES;
     if (metricKey === 'bpDiastolic') return DIASTOLIC_ZONES;
+    if (metricKey === 'glucose') return GLUCOSE_ZONES;
     const height = metricKey === 'weight' ? validHeightCm(heightCm) : null;
     if (height === null) return [];
     const square = (height / 100) ** 2;
@@ -206,6 +216,12 @@ export function bmiStage(weightKg, heightCm) {
     return { bmi, key: zoneAt(BMI_ZONES, bmi).key };
 }
 
+/** 공복 혈당의 단계. */
+export function glucoseStage(value) {
+    const glucose = readNumber(value);
+    return glucose === null ? null : zoneAt(GLUCOSE_ZONES, glucose).key;
+}
+
 /** 한 번 잰 혈압의 단계 — 수축기와 이완기 중 무거운 쪽. 둘 다 있어야 정한다. */
 export function bloodPressureStage(systolic, diastolic) {
     const sbp = readNumber(systolic);
@@ -216,24 +232,44 @@ export function bloodPressureStage(systolic, diastolic) {
 }
 
 /**
- * 세로축 범위. 기록의 위아래에 여유를 두고, 가장 가까운 단계 경계가 멀지 않으면 그 경계까지 넓힌다.
- * reach 는 기록이 거의 일정할 때도 이만큼까지는 경계를 끌어온다는 값(kg·mmHg).
+ * 세로축 범위. 기록 전체에 더해, 정상 칸의 가까운 쪽 경계까지 늘 넣는다 —
+ * 수치가 높은(낮은) 분도 정상이 어디인지 보이게 (2026-12-15 대표 요청).
  */
-export function fastingYDomain(values, zones = [], reach = 0) {
+export function fastingYDomain(values, zones = []) {
     let min = Math.min(...values);
     let max = Math.max(...values);
-    const allowed = Math.max(max - min, reach);
-    const nearest = zones
-        .map((zone) => zone.from)
-        .filter((from) => from > 0 && (from < min || from > max))
-        .map((from) => ({ from, gap: from < min ? min - from : from - max }))
-        .sort((a, b) => a.gap - b.gap)[0];
-    if (nearest && nearest.gap <= allowed) {
-        min = Math.min(min, nearest.from);
-        max = Math.max(max, nearest.from);
+    const goodIndex = zones.findIndex((zone) => zone.tone === 'good');
+    if (goodIndex >= 0) {
+        const floor = zones[goodIndex].from;
+        const edge = max < floor ? floor : zones[goodIndex + 1].from;
+        min = Math.min(min, edge);
+        max = Math.max(max, edge);
     }
     const margin = (max - min || 1) * 0.12;
     return { min: min - margin, max: max + margin };
+}
+
+/**
+ * 단계 이름을 칸 안 어디에 적을지 — 선(obstacles: 선이 지나는 화면 좌표들)과 가장 덜 겹치는 자리.
+ * 겹치지 않는 자리가 여럿이면 오른쪽·가운데가 먼저. 칸이 글자보다 얇으면 null.
+ * 반환: 글자 왼쪽 끝 x 와 세로 가운데 y.
+ */
+export function placeZoneLabel({ left, right, top, bottom }, textWidth, obstacles = [], textHeight = 12) {
+    const inset = 6;
+    if (bottom - top < textHeight) return null;
+    const half = textHeight / 2;
+    const xStart = left + inset;
+    const xEnd = Math.max(xStart, right - inset - textWidth);
+    const xs = [1, 0.75, 0.5, 0.25, 0].map((r) => xStart + (xEnd - xStart) * r);
+    const ys = [(top + bottom) / 2, top + half, bottom - half];
+    let best = null;
+    for (const x of xs) {
+        for (const y of ys) {
+            const hits = obstacles.filter((p) => p.x > x - 4 && p.x < x + textWidth + 4 && p.y > y - half - 2 && p.y < y + half + 2).length;
+            if (!best || hits < best.hits) best = { x, y, hits };
+        }
+    }
+    return { x: best.x, y: best.y };
 }
 
 /** 세로축 범위 안에 보이는 단계들: [{ key, tone, from, to, startsInside }] (아래 → 위) */
