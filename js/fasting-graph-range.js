@@ -149,3 +149,100 @@ export function fastingAxisTicks(domain, count = 4) {
     }
     return ticks;
 }
+
+/**
+ * 그래프 바탕에 칠하는 단계. from 은 그 단계가 시작하는 값(포함), key 는 i18n 열쇠.
+ * 기준은 건강습관 점수(js/le8-score.js)와 같아야 한다 — tests/fasting-graph-zones.test.js 가 맞춰 본다.
+ */
+const BMI_ZONES = [
+    { from: 0, key: 'le8.bmi.under', tone: 'low' },
+    { from: 18.5, key: 'le8.bmi.normal', tone: 'good' },
+    { from: 23, key: 'le8.bmi.over', tone: 'watch' },
+    { from: 25, key: 'diet.fastingGraph.obese1', tone: 'warn' },
+    { from: 30, key: 'diet.fastingGraph.obese2', tone: 'high' },
+    { from: 35, key: 'diet.fastingGraph.obese3', tone: 'severe' }
+];
+// 대한고혈압학회 기준. 「주의」는 수축기에만 있는 단계다(이완기는 80부터 바로 전단계).
+const SYSTOLIC_ZONES = [
+    { from: 0, key: 'diet.fastingGraph.bpNormal', tone: 'good' },
+    { from: 120, key: 'diet.fastingGraph.bpElevated', tone: 'watch' },
+    { from: 130, key: 'diet.fastingGraph.bpPre', tone: 'warn' },
+    { from: 140, key: 'diet.fastingGraph.bpStage1', tone: 'high' },
+    { from: 160, key: 'diet.fastingGraph.bpStage2', tone: 'severe' }
+];
+const DIASTOLIC_ZONES = [
+    { from: 0, key: 'diet.fastingGraph.bpNormal', tone: 'good' },
+    { from: 80, key: 'diet.fastingGraph.bpPre', tone: 'warn' },
+    { from: 90, key: 'diet.fastingGraph.bpStage1', tone: 'high' },
+    { from: 100, key: 'diet.fastingGraph.bpStage2', tone: 'severe' }
+];
+// 가벼운 쪽 → 무거운 쪽
+const BP_STAGE_ORDER = SYSTOLIC_ZONES.map((zone) => zone.key);
+
+const zoneAt = (zones, value) => zones.filter((zone) => value >= zone.from).pop() || null;
+
+/** 키(cm). 입력 중이거나 잘못된 값이면 null — 프로필 저장이 받는 범위와 같다. */
+export function validHeightCm(value) {
+    const n = parseFloat(value);
+    return Number.isFinite(n) && n >= 100 && n <= 250 ? n : null;
+}
+
+/** 지표별 단계. 체중은 키로 BMI 경계를 kg 으로 바꾼 것 — 키를 모르면 빈 목록. */
+export function fastingZones(metricKey, heightCm = null) {
+    if (metricKey === 'bpSystolic') return SYSTOLIC_ZONES;
+    if (metricKey === 'bpDiastolic') return DIASTOLIC_ZONES;
+    const height = metricKey === 'weight' ? validHeightCm(heightCm) : null;
+    if (height === null) return [];
+    const square = (height / 100) ** 2;
+    return BMI_ZONES.map((zone) => ({ ...zone, from: zone.from * square }));
+}
+
+/** 체중과 키 → { bmi, key }. 키를 모르면 null. */
+export function bmiStage(weightKg, heightCm) {
+    const height = validHeightCm(heightCm);
+    const weight = readNumber(weightKg);
+    if (height === null || weight === null) return null;
+    const bmi = weight / (height / 100) ** 2;
+    return { bmi, key: zoneAt(BMI_ZONES, bmi).key };
+}
+
+/** 한 번 잰 혈압의 단계 — 수축기와 이완기 중 무거운 쪽. 둘 다 있어야 정한다. */
+export function bloodPressureStage(systolic, diastolic) {
+    const sbp = readNumber(systolic);
+    const dbp = readNumber(diastolic);
+    if (sbp === null || dbp === null) return null;
+    const keys = [zoneAt(SYSTOLIC_ZONES, sbp).key, zoneAt(DIASTOLIC_ZONES, dbp).key];
+    return keys.sort((a, b) => BP_STAGE_ORDER.indexOf(b) - BP_STAGE_ORDER.indexOf(a))[0];
+}
+
+/**
+ * 세로축 범위. 기록의 위아래에 여유를 두고, 가장 가까운 단계 경계가 멀지 않으면 그 경계까지 넓힌다.
+ * reach 는 기록이 거의 일정할 때도 이만큼까지는 경계를 끌어온다는 값(kg·mmHg).
+ */
+export function fastingYDomain(values, zones = [], reach = 0) {
+    let min = Math.min(...values);
+    let max = Math.max(...values);
+    const allowed = Math.max(max - min, reach);
+    const nearest = zones
+        .map((zone) => zone.from)
+        .filter((from) => from > 0 && (from < min || from > max))
+        .map((from) => ({ from, gap: from < min ? min - from : from - max }))
+        .sort((a, b) => a.gap - b.gap)[0];
+    if (nearest && nearest.gap <= allowed) {
+        min = Math.min(min, nearest.from);
+        max = Math.max(max, nearest.from);
+    }
+    const margin = (max - min || 1) * 0.12;
+    return { min: min - margin, max: max + margin };
+}
+
+/** 세로축 범위 안에 보이는 단계들: [{ key, tone, from, to, startsInside }] (아래 → 위) */
+export function visibleZones(zones, domain) {
+    return zones.map((zone, i) => ({
+        key: zone.key,
+        tone: zone.tone,
+        from: Math.max(zone.from, domain.min),
+        to: Math.min(zones[i + 1]?.from ?? Infinity, domain.max),
+        startsInside: zone.from > domain.min && zone.from < domain.max
+    })).filter((zone) => zone.to > zone.from);
+}

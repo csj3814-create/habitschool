@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
     FASTING_GRAPH_RANGES,
+    bloodPressureStage,
+    bmiStage,
     buildFastingSeries,
     fastingAxisTicks,
     fastingRangeStartDate,
     fastingRowFromLog,
     fastingXDomain,
+    fastingYDomain,
+    fastingZones,
     normalizeFastingRange,
-    prepareFastingRows
+    prepareFastingRows,
+    visibleZones
 } from '../js/fasting-graph-range.js';
+import { t } from '../js/i18n.js';
 import { readAppSource, readRepoFile } from './source-helpers.js';
 
 // 공복 지표 그래프 기간 (2026-12-13 대표 제보: 30일만 보여 긴 흐름을 볼 수 없었다).
@@ -118,14 +124,15 @@ describe('화면', () => {
 // 돌리지 않아, 점들을 넘기는 이름(data)과 축 계산이 읽는 이름(points)이 어긋난 것을 놓쳤다.
 describe('그래프를 실제로 그린다', () => {
     const app = readAppSource();
-    const start = app.indexOf('function drawFastingChart()');
+    const start = app.indexOf('const FASTING_ZONE_COLORS');
     const source = app.slice(start, app.indexOf('function updateSaveButtonUploadProgress', start));
 
-    function draw(metric, range, rows, todayStr) {
-        const calls = { lineTo: 0, arc: 0, texts: [] };
+    function draw(metric, range, rows, todayStr, heightCm = '') {
+        const calls = { lineTo: 0, arc: 0, fillRect: 0, texts: [], legend: '' };
         const ctx = new Proxy({}, {
             get: (target, key) => (key in target ? target[key] : (...args) => {
-                if (key === 'lineTo' || key === 'arc') {
+                if (key === 'measureText') return { width: String(args[0]).length * 8 };
+                if (key === 'lineTo' || key === 'arc' || key === 'fillRect') {
                     calls[key] += 1;
                     expect(args.every(Number.isFinite), `${String(key)} ${args}`).toBe(true);
                 }
@@ -135,15 +142,16 @@ describe('그래프를 실제로 그린다', () => {
         });
         const legend = {};
         const document = {
-            getElementById: (id) => (id === 'fasting-chart' ? { clientWidth: 340, getContext: () => ctx } : legend)
+            getElementById: (id) => ({ 'fasting-chart': { clientWidth: 340, getContext: () => ctx }, 'prof-height': { value: heightCm } })[id] || legend
         };
         const deps = {
-            document, window: { devicePixelRatio: 2 }, t: (key) => key, getDatesInfo: () => ({ todayStr }),
+            document, window: { devicePixelRatio: 2 }, t, getDatesInfo: () => ({ todayStr }),
             fastingGraphData: prepareFastingRows(rows, { range, todayStr }),
             currentFastingMetric: metric, currentFastingRange: range,
-            buildFastingSeries, fastingXDomain, fastingAxisTicks
+            bloodPressureStage, bmiStage, buildFastingSeries, fastingXDomain, fastingYDomain, fastingZones, visibleZones, fastingAxisTicks
         };
         new Function(...Object.keys(deps), `${source}\ndrawFastingChart();`)(...Object.values(deps));
+        calls.legend = legend.textContent;
         return calls;
     }
 
@@ -160,6 +168,26 @@ describe('그래프를 실제로 그린다', () => {
                 expect(calls.arc, `${metric} ${range}`).toBeGreaterThan(20);
             }
         }
+    });
+
+    it('키가 있으면 BMI 단계를, 혈압은 늘 단계를 칠하고 아래 글에 적는다', () => {
+        const weight = draw('weight', '30', rows, day(399), '175');
+        expect(weight.fillRect).toBeGreaterThan(0);
+        expect(weight.texts).toContain('1단계 비만');
+        expect(weight.legend).toBe('최근: 77.4kg · BMI 25.3 1단계 비만');
+
+        const noHeight = draw('weight', '30', rows, day(399));
+        expect(noHeight.fillRect).toBe(0);
+        expect(noHeight.legend).toContain('키를 입력하면');
+
+        const bp = draw('bp', '30', rows, day(399));
+        expect(bp.texts).toEqual(expect.arrayContaining(['수축기', '이완기', '정상', '주의']));
+        expect(bp.legend).toBe('최근: 121/79mmHg · 주의');
+    });
+
+    it('이완기를 안 적은 날은 다른 날 값을 빌려 단계를 정하지 않는다', () => {
+        const mixed = [...rows.slice(0, 5), { date: day(5), weight: null, glucose: null, bpSystolic: 150, bpDiastolic: null }];
+        expect(draw('bp', '30', mixed, day(5)).legend).toBe('최근: 150/?mmHg');
     });
 
     it('기록이 하나뿐이면 멈추지 않고 안내를 쓴다', () => {
