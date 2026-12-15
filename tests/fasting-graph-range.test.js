@@ -113,3 +113,56 @@ describe('화면', () => {
         }
     });
 });
+
+// 2026-12-15 제보: 운영 v642 에서 그래프가 비었다. 계산 함수와 문자열만 시험하고 그리는 함수를 한 번도
+// 돌리지 않아, 점들을 넘기는 이름(data)과 축 계산이 읽는 이름(points)이 어긋난 것을 놓쳤다.
+describe('그래프를 실제로 그린다', () => {
+    const app = readAppSource();
+    const start = app.indexOf('function drawFastingChart()');
+    const source = app.slice(start, app.indexOf('function updateSaveButtonUploadProgress', start));
+
+    function draw(metric, range, rows, todayStr) {
+        const calls = { lineTo: 0, arc: 0, texts: [] };
+        const ctx = new Proxy({}, {
+            get: (target, key) => (key in target ? target[key] : (...args) => {
+                if (key === 'lineTo' || key === 'arc') {
+                    calls[key] += 1;
+                    expect(args.every(Number.isFinite), `${String(key)} ${args}`).toBe(true);
+                }
+                if (key === 'fillText') calls.texts.push(args[0]);
+            }),
+            set: (target, key, value) => { target[key] = value; return true; }
+        });
+        const legend = {};
+        const document = {
+            getElementById: (id) => (id === 'fasting-chart' ? { clientWidth: 340, getContext: () => ctx } : legend)
+        };
+        const deps = {
+            document, window: { devicePixelRatio: 2 }, t: (key) => key, getDatesInfo: () => ({ todayStr }),
+            fastingGraphData: prepareFastingRows(rows, { range, todayStr }),
+            currentFastingMetric: metric, currentFastingRange: range,
+            buildFastingSeries, fastingXDomain, fastingAxisTicks
+        };
+        new Function(...Object.keys(deps), `${source}\ndrawFastingChart();`)(...Object.values(deps));
+        return calls;
+    }
+
+    const rows = Array.from({ length: 400 }, (_, i) => ({
+        date: day(i), weight: 77 + (i % 5) / 10, glucose: 95 + (i % 7), bpSystolic: 118 + (i % 6), bpDiastolic: 76 + (i % 4)
+    }));
+
+    it('체중·혈당·혈압을 네 기간 모두에서 선과 점으로 그린다', () => {
+        for (const range of FASTING_GRAPH_RANGES) {
+            for (const metric of ['weight', 'glucose', 'bp']) {
+                const calls = draw(metric, range, rows, day(399));
+                // 바탕 눈금 다섯 줄 말고도 선이 있어야 한다.
+                expect(calls.lineTo, `${metric} ${range}`).toBeGreaterThan(20);
+                expect(calls.arc, `${metric} ${range}`).toBeGreaterThan(20);
+            }
+        }
+    });
+
+    it('기록이 하나뿐이면 멈추지 않고 안내를 쓴다', () => {
+        expect(draw('weight', '30', rows.slice(0, 1), day(0)).texts).toEqual(['기록이 2개 이상 필요합니다']);
+    });
+});

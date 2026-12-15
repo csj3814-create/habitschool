@@ -23366,13 +23366,13 @@ function drawFastingChart() {
     if (currentFastingMetric === 'weight') {
         const s = series('weight');
         const last = fastingGraphData.filter(d => d.weight !== null).pop();
-        if (s.points.length >= 2) lines.push({ data: s.points, color: '#FF6F00', label: t('diet.fastingGraph.lineWeight') });
+        if (s.points.length >= 2) lines.push({ points: s.points, color: '#FF6F00', label: t('diet.fastingGraph.lineWeight') });
         weekly = s.weekly;
         legend = s.points.length >= 2 ? t('diet.fastingGraph.latestWeight', { value: last.weight }) : t('diet.fastingGraph.notEnough');
     } else if (currentFastingMetric === 'glucose') {
         const s = series('glucose');
         const last = fastingGraphData.filter(d => d.glucose !== null).pop();
-        if (s.points.length >= 2) lines.push({ data: s.points, color: '#E53935', label: t('diet.fastingGraph.lineGlucose') });
+        if (s.points.length >= 2) lines.push({ points: s.points, color: '#E53935', label: t('diet.fastingGraph.lineGlucose') });
         weekly = s.weekly;
         legend = s.points.length >= 2 ? t('diet.fastingGraph.latestGlucose', { value: last.glucose }) : t('diet.fastingGraph.notEnough');
     } else if (currentFastingMetric === 'bp') {
@@ -23380,8 +23380,8 @@ function drawFastingChart() {
         const ds = series('bpDiastolic');
         const lastS = fastingGraphData.filter(d => d.bpSystolic !== null).pop();
         const lastD = fastingGraphData.filter(d => d.bpDiastolic !== null).pop();
-        if (ss.points.length >= 2) lines.push({ data: ss.points, color: '#D32F2F', label: t('diet.fastingGraph.lineSystolic') });
-        if (ds.points.length >= 2) lines.push({ data: ds.points, color: '#1976D2', label: t('diet.fastingGraph.lineDiastolic') });
+        if (ss.points.length >= 2) lines.push({ points: ss.points, color: '#D32F2F', label: t('diet.fastingGraph.lineSystolic') });
+        if (ds.points.length >= 2) lines.push({ points: ds.points, color: '#1976D2', label: t('diet.fastingGraph.lineDiastolic') });
         weekly = ss.weekly || ds.weekly;
         legend = ss.points.length >= 2
             ? t('diet.fastingGraph.latestBp', { systolic: lastS.bpSystolic, diastolic: lastD ? lastD.bpDiastolic : '?' })
@@ -23401,7 +23401,7 @@ function drawFastingChart() {
 
     // Y 범위 계산
     let allY = [];
-    lines.forEach(l => l.data.forEach(p => allY.push(p.y)));
+    lines.forEach(l => l.points.forEach(p => allY.push(p.y)));
     let minY = Math.min(...allY);
     let maxY = Math.max(...allY);
     const yRange = maxY - minY || 1;
@@ -23427,7 +23427,7 @@ function drawFastingChart() {
 
     // 라인 그리기
     lines.forEach(line => {
-        const pts = line.data;
+        const pts = line.points;
         ctx.strokeStyle = line.color;
         ctx.lineWidth = 2;
         ctx.lineJoin = 'round';
