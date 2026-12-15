@@ -2,13 +2,13 @@
  * Client helpers for AI food, exercise, sleep/mind, blood-test, and step screenshot analysis.
  */
 
-import { auth, functions } from './firebase-config.js?v=642';
+import { auth, functions } from './firebase-config.js?v=643';
 import { httpsCallable } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-functions.js';
-import { showToast } from './ui-helpers.js?v=642';
-import { escapeHtml } from './security.js?v=642';
-import { getLocale, isEnglishLocale, t } from './i18n.js?v=642';
-import { WEEKLY_ACTIVITY_TARGET_MINUTES } from './le8-score.js?v=642';
-import { DIET_CHECK_KEYS, countDayChecks, dietMealGrade, averageDietGrade } from './diet-checks.js?v=642';
+import { showToast } from './ui-helpers.js?v=643';
+import { escapeHtml } from './security.js?v=643';
+import { getLocale, isEnglishLocale, t } from './i18n.js?v=643';
+import { WEEKLY_ACTIVITY_TARGET_MINUTES } from './le8-score.js?v=643';
+import { DIET_CHECK_KEYS, countDayChecks, dietMealGrade, averageDietGrade } from './diet-checks.js?v=643';
 
 const analyzeDietFn = httpsCallable(functions, 'analyzeDiet');
 const analyzeExerciseFn = httpsCallable(functions, 'analyzeExercise');
