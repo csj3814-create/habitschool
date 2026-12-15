@@ -353,9 +353,33 @@ describe('건강습관 점수 — 운동 세션을 두 번 세지 않는다', ()
     });
 
     it('달리기 세션은 걸음수와 큰 쪽만', () => {
-        // 12000보 = (12000-4000)/100 = 80분. 30분 달리기는 그 안에 들어 있다.
+        // 12000보 = (12000-4000)/100 의 절반 = 40분. 30분 달리기는 그 안에 들어 있다.
         const log = { steps: { count: 12000 }, exercise: { healthSessions: [session(30, true)] } };
-        expect(resolveDailyActivityMinutes(log).minutes).toBe(80);
+        expect(resolveDailyActivityMinutes(log).minutes).toBe(40);
+    });
+
+    it('워치가 잰 걷기는 시속 4.8km 부터 온전히, 느리거나 거리를 모르면 절반만', () => {
+        const walk = (minutes, distanceKm) => resolveDailyActivityMinutes({
+            exercise: { healthSessions: [{ type: 'walking', minutes, distanceKm, stepCounted: true }] }
+        }).minutes;
+        expect(walk(24, 2.4)).toBe(24);   // 시속 6km
+        expect(walk(66, 3.6)).toBe(33);   // 시속 3.3km
+        expect(walk(20, null)).toBe(10);
+    });
+
+    it('2026-12-15 제보: 14,087보와 런지 15분을 116분이 아니라 69분으로 센다', () => {
+        const log = {
+            steps: { count: 14087, active_minutes: null },
+            exercise: {
+                cardioList: [{ durationMinutes: 25, aiAnalysis: { exerciseType: '달리기', intensity: '고강도' } }],
+                strengthList: [
+                    { durationMinutes: 15, aiAnalysis: { exerciseType: '런지', intensity: '중강도' } },
+                    { durationMinutes: 2, aiAnalysis: { exerciseType: '계단 오르기', intensity: '고강도' } }
+                ],
+                healthSessions: [{ type: 'running', minutes: 26, distanceKm: 3.9, stepCounted: true }]
+            }
+        };
+        expect(resolveDailyActivityMinutes(log).minutes).toBe(69);
     });
 
     it('같은 운동을 사진으로도 올렸으면 큰 쪽만', () => {

@@ -1,4 +1,4 @@
-import { WEEKLY_ACTIVITY_TARGET_MINUTES } from './le8-score.js';
+import { resolveDailyActivityMinutes, WEEKLY_ACTIVITY_TARGET_MINUTES } from './le8-score.js';
 // 조사는 회원 앱도 쓴다. 두 벌로 두면 갈라지므로 공용 모듈에 둔다.
 export { withJosa } from './korean.js';
 import { withJosa } from './korean.js';
@@ -550,8 +550,8 @@ export function resolveSleepDayGrade(log = {}) {
  * 활동분을 7배 해 '이 페이스를 일주일 유지하면' 으로 환산하고, 건강습관 점수가
  * 쓰는 주 150분 문턱에 맞춘다. 하루 21분이 곧 주 150분이다.
  *
- * 활동분 계산은 js/le8-score.js 의 resolveDailyActivityMinutes 와 같아야 한다.
- * 관제탑은 그 모듈을 싣지 않으므로 최소한만 옮겨 적는다.
+ * 활동분은 회원 화면과 같은 함수(js/le8-score.js 의 resolveDailyActivityMinutes)로 센다.
+ * 2026-12-15 전에는 옮겨 적은 사본이라 Health Connect 걸음을 0분으로 읽고 워치 운동을 빠뜨렸다.
  */
 export function resolveExerciseDayGrade(log = {}, { dailyMinutes = null } = {}) {
     const minutes = Number.isFinite(dailyMinutes) ? dailyMinutes : estimateDailyActivityMinutes(log);
@@ -565,62 +565,10 @@ export function resolveExerciseDayGrade(log = {}, { dailyMinutes = null } = {}) 
     };
 }
 
-const EXERCISE_INTENSITY_MINUTE_WEIGHTS = { "저강도": 0.5, "중강도": 1, "고강도": 2, "초고강도": 3 };
-const STEP_OVERLAPPING_EXERCISE_KEYWORDS = [
-    "걷기", "걷", "산책", "달리기", "달리", "조깅", "러닝", "등산", "트레킹",
-    "마라톤", "러닝머신", "트레드밀", "워킹", "하이킹", "계단",
-];
-const MAX_MEDIA_MINUTES_PER_DAY = 120;
-const DEFAULT_MEDIA_MINUTES_PER_UNIT = 5; // js/le8-score.js 와 같아야 한다 (2026-10-06 30→5)
-
-function itemMinutes(item) {
-    const entered = Number(item?.durationMinutes);
-    if (Number.isFinite(entered) && entered > 0) {
-        const weight = EXERCISE_INTENSITY_MINUTE_WEIGHTS[item?.aiAnalysis?.intensity] || 1;
-        return Math.min(MAX_MEDIA_MINUTES_PER_DAY, entered * weight);
-    }
-    const weighted = Number(item?.aiAnalysis?.weightedMinutes);
-    if (Number.isFinite(weighted) && weighted > 0) return Math.min(MAX_MEDIA_MINUTES_PER_DAY, weighted);
-    return DEFAULT_MEDIA_MINUTES_PER_UNIT;
-}
-
-function isStepOverlapping(item) {
-    const type = String(item?.aiAnalysis?.exerciseType || "").trim();
-    if (!type) return true;
-    return STEP_OVERLAPPING_EXERCISE_KEYWORDS.some((keyword) => type.includes(keyword));
-}
-
 /** 기록이 하나도 없으면 null — '안 했다'가 아니라 '모른다'이다. */
 function estimateDailyActivityMinutes(log = {}) {
-    const steps = isRecord(log?.steps) ? log.steps : {};
-    const exercise = isRecord(log?.exercise) ? log.exercise : {};
-    const cardio = Array.isArray(exercise.cardioList) ? exercise.cardioList : [];
-    const strength = Array.isArray(exercise.strengthList) ? exercise.strengthList : [];
-
-    const active = Number(steps.active_minutes);
-    const count = Number(steps.count);
-    const hasSteps = Number.isFinite(active) || Number.isFinite(count);
-    if (!hasSteps && !cardio.length && !strength.length) return null;
-
-    let stepMinutes = 0;
-    if (Number.isFinite(active)) stepMinutes = active;
-    else if (Number.isFinite(count)) stepMinutes = Math.min(120, Math.max(0, (count - 4000) / 100));
-
-    let overlapping = 0;
-    let separate = 0;
-    cardio.forEach((item) => {
-        const minutes = itemMinutes(item);
-        if (isStepOverlapping(item)) overlapping += minutes; else separate += minutes;
-    });
-    strength.forEach((item) => {
-        const minutes = itemMinutes(item);
-        const knownType = String(item?.aiAnalysis?.exerciseType || "").trim();
-        if (knownType && isStepOverlapping(item)) overlapping += minutes; else separate += minutes;
-    });
-
-    overlapping = Math.min(MAX_MEDIA_MINUTES_PER_DAY, overlapping);
-    separate = Math.min(MAX_MEDIA_MINUTES_PER_DAY, separate);
-    return Math.max(stepMinutes, overlapping) + separate;
+    const daily = resolveDailyActivityMinutes(log);
+    return daily.hasSignal ? daily.minutes : null;
 }
 
 /** 카드 머리에 붙일 세 등급. 기록이 없는 항목은 자리를 비운다. */
@@ -966,8 +914,9 @@ function hasSleepRecord(log) {
  * 체지방·골격근량·내장지방은 LE8 에 기준이 없다. 잘하고 있는지 말할 수 없으므로
  * 지금처럼 알린다 — 모르면서 괜찮다고 하는 것이 더 나쁘다.
  */
-// 걸음수는 활동 점수와 같은 자로 잰다. 일상 이동분 4,000보를 빼고 분당 100보로
-// 환산해 주 150분(=하루 150/7분)을 채우는 걸음수.
+// 처방 문장이 '잘 걷고 계신다' 고 보는 걸음수(하루 6,142보쯤). 일상 이동분 4,000보를 빼고
+// 분당 100보로 하루 150/7분을 걷는 양이다. 활동 점수는 2026-12-15 부터 걸음을 절반만 세지만,
+// 이 선은 칭찬·권유를 가르는 기준이라 그대로 둔다.
 const PRESCRIPTION_STEP_BASELINE = 4000;
 const PRESCRIPTION_STEPS_PER_MINUTE = 100;
 /**

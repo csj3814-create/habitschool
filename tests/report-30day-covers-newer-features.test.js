@@ -64,9 +64,9 @@ describe('the 30-day report counts what the app now records', () => {
     });
 
     it('counts exercise minutes the same way the weekly card does', () => {
-        // 일상 이동분 4000보를 뺀 나머지를 분당 100보로 본다(le8-score).
+        // 일상 이동분 4000보를 뺀 나머지를 분당 100보, 절반으로 센다(le8-score).
         // 두 화면이 기준을 따로 가지면 같은 기간이 다른 숫자로 보인다.
-        const s = summarize([day('2026-09-21', { steps: { count: 10000 } })]);
+        const s = summarize([day('2026-09-21', { steps: { count: 16000 } })]);
         expect(s.exercise.minutes).toBe(60);
         expect(s.exercise.bestDayMinutes).toBe(60);
         expect(s.exercise.targetMinutes).toBe(150);
@@ -76,7 +76,7 @@ describe('the 30-day report counts what the app now records', () => {
     it('turns the total into the weekly figure the member knows', () => {
         // 하루 60분이 열흘이면 주 평균 420분이다.
         const logs = Array.from({ length: 10 }, (_, i) =>
-            day(`2026-09-${String(12 + i).padStart(2, '0')}`, { steps: { count: 10000 } }));
+            day(`2026-09-${String(12 + i).padStart(2, '0')}`, { steps: { count: 16000 } }));
         const s = summarize(logs);
         expect(s.exercise.minutes).toBe(600);
         expect(s.exercise.weeklyAverage).toBe(420);

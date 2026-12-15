@@ -390,9 +390,9 @@ describe('신체활동', () => {
     });
 
     it('걸음수에서 활동시간을 추정한다 (일상 이동분 제외)', () => {
-        // 10000보 → (10000-4000)/100 = 60분
+        // 10000보 → (10000-4000)/100 = 걷기 60분 → 저강도라 절반 30분 (2026-12-15)
         const logs = [log({ steps: { count: 10000 } })];
-        expect(calculateLE8Score({}, logs).behaviors.activity.weeklyMinutes).toBe(60);
+        expect(calculateLE8Score({}, logs).behaviors.activity.weeklyMinutes).toBe(30);
     });
 
     it('4000보 이하는 활동시간 0으로 본다', () => {
@@ -401,9 +401,9 @@ describe('신체활동', () => {
     });
 
     it('걸음수와 운동기록을 합치지 않고 큰 쪽만 쓴다 (중복 계산 방지)', () => {
-        // 같은 날 산책 사진 1건(시간 미입력 5분)과 6000보(20분)가 함께 있으면 20분 — 25분이 아니다.
+        // 같은 날 산책 사진 1건(시간 미입력 5분)과 6000보(10분)가 함께 있으면 10분 — 15분이 아니다.
         const logs = [log({ steps: { count: 6000 }, exercise: { cardioList: [{}] } })];
-        expect(calculateLE8Score({}, logs).behaviors.activity.weeklyMinutes).toBe(20);
+        expect(calculateLE8Score({}, logs).behaviors.activity.weeklyMinutes).toBe(10);
     });
 
     it('주당 분에 따라 배점표를 적용한다', () => {

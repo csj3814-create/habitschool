@@ -32256,7 +32256,7 @@ function renderWeeklyActivityCard(summary) {
         </div>
         ${stretchBar}
         <div class="weekly-activity-days">${dots}</div>
-        <p class="weekly-activity-note">${weeklyActivityText(`세계보건기구는 주 ${targetMinutes}~${stretchMinutes}분 중강도를 권합니다. 걸음수와 운동 기록에서 계산해요.`, `The WHO recommends ${targetMinutes}–${stretchMinutes} minutes of moderate activity a week. Calculated from your steps and workout logs.`)}</p>`;
+        <p class="weekly-activity-note">${weeklyActivityText(`세계보건기구는 주 ${targetMinutes}~${stretchMinutes}분 중강도를 권합니다. 걸음은 가벼운 활동으로 보고 절반만 세고, 운동 기록은 강도에 맞춰 계산해요.`, `The WHO recommends ${targetMinutes}–${stretchMinutes} minutes of moderate activity a week. Steps count as light activity, at half time; workouts count by intensity.`)}</p>`;
 }
 
 // ===== 러닝 마일리지 (2026-11-21 대표) =====
