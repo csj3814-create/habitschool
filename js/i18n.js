@@ -1,6 +1,6 @@
-import { buildLocalizedUrl, getLocale as getRouteLocale } from './app-mode.js?v=641';
-import { KO_MESSAGES } from './i18n-ko.js?v=641';
-import { EN_MESSAGES } from './i18n-en.js?v=641';
+import { buildLocalizedUrl, getLocale as getRouteLocale } from './app-mode.js?v=642';
+import { KO_MESSAGES } from './i18n-ko.js?v=642';
+import { EN_MESSAGES } from './i18n-en.js?v=642';
 
 const DEFAULT_LOCALE = 'ko';
 const ENGLISH_LOCALE = 'en';
