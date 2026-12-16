@@ -8,11 +8,20 @@
 /* 소모임 카드는 단계별 잠금이 켜진 회원에게는 첫걸음 배지가 정한다(아래 data-locked-features). */
 html:not([data-feature-unlock="on"]) #dashboard[data-lifecycle="repeat"] .social-challenge-dashboard-card:not(.is-member-visible),
 #dashboard[data-lifecycle="repeat"] .dashboard-referral-shortcut,
-#dashboard[data-lifecycle="repeat"] .dashboard-more-tools,
+#dashboard[data-lifecycle="repeat"]:not([data-streak-milestone]) .dashboard-more-tools,
 html:not([data-feature-unlock="on"]) #dashboard[data-lifecycle="forming"] .social-challenge-dashboard-card:not(.is-member-visible),
 #dashboard[data-lifecycle="forming"] .dashboard-referral-shortcut,
-#dashboard[data-lifecycle="forming"] .dashboard-more-tools {
+#dashboard[data-lifecycle="forming"]:not([data-streak-milestone]) .dashboard-more-tools {
     display: none !important;
+}
+
+/* 3일 연속을 달성한 날에는 「받기」가 있는 마일스톤만 편다. 나머지(미션 배지·커뮤니티)는 그대로 접어 둔다. */
+#dashboard:is([data-lifecycle="repeat"], [data-lifecycle="forming"])[data-streak-milestone] :is(.dashboard-more-tools-head, .dashboard-more-tools-body > :not(.milestone-section)) {
+    display: none !important;
+}
+
+#dashboard:is([data-lifecycle="repeat"], [data-lifecycle="forming"])[data-streak-milestone] .dashboard-more-tools-body {
+    padding-top: 12px;
 }
 
 #dashboard[data-lifecycle="first"] .dashboard-action-chip[hidden] {

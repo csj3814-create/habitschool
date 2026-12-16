@@ -2905,192 +2905,192 @@ html:where(.clinic-theme):not(.locale-en) .profile-language-card .english-profil
     background: var(--clinic-brand);
     border-color: var(--clinic-brand)
 }
-/*  styles-guest-demo.css:29  */
+/*  styles-guest-demo.css:38  */
 :where(html.clinic-theme) #dashboard[data-mission-gate="closed"] .mission-gate-teaser {
     background: var(--clinic-brand-wash);
     border: 1px dashed var(--clinic-brand-light)
 }
-/*  styles-guest-demo.css:58  */
+/*  styles-guest-demo.css:67  */
 :where(html.clinic-theme) .mission-gate-open {
     border: 1px solid var(--clinic-brand-light);
     color: var(--clinic-brand-dark)
 }
-/*  styles-guest-demo.css:116  */
+/*  styles-guest-demo.css:125  */
 :where(html.clinic-theme) .feature-badge-slot {
     border: 1px solid var(--clinic-brand-pale);
     background: var(--clinic-brand-wash)
 }
-/*  styles-guest-demo.css:124  */
+/*  styles-guest-demo.css:133  */
 :where(html.clinic-theme) .feature-badge-head strong {
     color: var(--clinic-brand-dark)
 }
-/*  styles-guest-demo.css:137  */
+/*  styles-guest-demo.css:146  */
 :where(html.clinic-theme) .feature-unlock-card {
     border: 1px solid var(--clinic-brand-pale);
     background: var(--clinic-brand-wash)
 }
-/*  styles-guest-demo.css:142  */
+/*  styles-guest-demo.css:151  */
 :where(html.clinic-theme) .feature-unlock-head strong {
     color: var(--clinic-brand-dark)
 }
-/*  styles-guest-demo.css:172  */
+/*  styles-guest-demo.css:181  */
 :where(html.clinic-theme) .feature-unlock-progress {
     background: var(--clinic-brand-pale)
 }
-/*  styles-guest-demo.css:180  */
+/*  styles-guest-demo.css:189  */
 :where(html.clinic-theme) .feature-unlock-progress > span {
     background: linear-gradient(90deg, var(--clinic-brand-soft), var(--clinic-brand-soft))
 }
-/*  styles-guest-demo.css:194  */
+/*  styles-guest-demo.css:203  */
 :where(html.clinic-theme) .feature-unlock-go,
 :where(html.clinic-theme) .feature-unlock-health {
     border: 1px solid var(--clinic-brand-light);
     color: var(--clinic-brand-dark)
 }
-/*  styles-guest-demo.css:220  */
+/*  styles-guest-demo.css:229  */
 :where(html.clinic-theme) .feature-unlock-later {
     border-top: 1px solid var(--clinic-brand-pale)
 }
-/*  styles-guest-demo.css:272  */
+/*  styles-guest-demo.css:281  */
 :where(html.clinic-theme) .feature-badge-claim {
     background: linear-gradient(135deg, var(--clinic-brand-soft), var(--clinic-brand-soft))
 }
-/*  styles-guest-demo.css:296  */
+/*  styles-guest-demo.css:305  */
 :where(html.clinic-theme) body.dark-mode .feature-unlock-head strong,
 :where(html.clinic-theme) body.dark-mode .feature-badge-head strong,
 :where(html.clinic-theme) body.dark-mode .feature-unlock-name {
     color: var(--clinic-brand-pale)
 }
-/*  styles-guest-demo.css:376  */
+/*  styles-guest-demo.css:385  */
 html:where(.clinic-theme).guest-demo-active #user-greeting,
 html:where(.clinic-theme).guest-demo-active .tab-btn.active {
     color: var(--clinic-brand-dark)
 }
-/*  styles-guest-demo.css:385  */
+/*  styles-guest-demo.css:394  */
 html:where(.clinic-theme).guest-demo-active .tab-btn.active {
     border-bottom-color: var(--clinic-brand-dark)
 }
-/*  styles-guest-demo.css:393  */
+/*  styles-guest-demo.css:402  */
 :where(html.clinic-theme) .guest-demo-host {
     background: linear-gradient(180deg, var(--clinic-brand-wash) 0%, #fff 38%)
 }
-/*  styles-guest-demo.css:407  */
+/*  styles-guest-demo.css:416  */
 :where(html.clinic-theme) .guest-demo-notice {
     border: 1px solid var(--clinic-brand-soft);
     background: color-mix(in srgb, var(--clinic-brand-wash) 96%, transparent);
     box-shadow: 0 5px 18px color-mix(in srgb, var(--clinic-brand-dark) 10%, transparent)
 }
-/*  styles-guest-demo.css:425  */
+/*  styles-guest-demo.css:434  */
 :where(html.clinic-theme) .guest-demo-notice strong {
     color: var(--clinic-brand-dark)
 }
-/*  styles-guest-demo.css:554  */
+/*  styles-guest-demo.css:563  */
 :where(html.clinic-theme) .guest-demo-example-badge {
     color: var(--clinic-brand-dark);
     background: var(--clinic-brand-pale);
     border: 1px solid var(--clinic-brand-light)
 }
-/*  styles-guest-demo.css:602  */
+/*  styles-guest-demo.css:611  */
 :where(html.clinic-theme) .guest-demo-button.is-next-action,
 :where(html.clinic-theme) .guest-demo-media-button.is-next-action,
 :where(html.clinic-theme) .action-btn.is-next-action {
     border-color: var(--clinic-brand);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--clinic-brand) 22%, transparent)
 }
-/*  styles-guest-demo.css:641  */
+/*  styles-guest-demo.css:650  */
 :where(html.clinic-theme) .guest-demo-button-primary,
 :where(html.clinic-theme) .first-record-primary {
     background: linear-gradient(135deg, var(--clinic-brand), var(--clinic-brand));
     box-shadow: 0 6px 15px color-mix(in srgb, var(--clinic-brand) 20%, transparent)
 }
-/*  styles-guest-demo.css:650  */
+/*  styles-guest-demo.css:659  */
 :where(html.clinic-theme) .guest-demo-link-button {
     color: var(--clinic-brand-dark)
 }
-/*  styles-guest-demo.css:733  */
+/*  styles-guest-demo.css:742  */
 :where(html.clinic-theme) .guest-demo-card-body button {
     background: var(--clinic-brand-wash);
     color: var(--clinic-brand-dark)
 }
-/*  styles-guest-demo.css:743  */
+/*  styles-guest-demo.css:752  */
 :where(html.clinic-theme) .guest-demo-card-body button[aria-pressed='true'] {
     background: var(--clinic-brand-pale);
     color: var(--clinic-brand-dark)
 }
-/*  styles-guest-demo.css:853  */
+/*  styles-guest-demo.css:862  */
 :where(html.clinic-theme) .guest-demo-coupon-card progress {
     accent-color: var(--clinic-brand)
 }
-/*  styles-guest-demo.css:874  */
+/*  styles-guest-demo.css:883  */
 :where(html.clinic-theme) .onboarding-kicker,
 :where(html.clinic-theme) .first-record-result-kicker {
     color: var(--clinic-brand)
 }
-/*  styles-guest-demo.css:926  */
+/*  styles-guest-demo.css:935  */
 :where(html.clinic-theme) .onboarding-habit-choice[aria-pressed='true'] {
     border-color: var(--clinic-brand);
     background: var(--clinic-brand-wash);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--clinic-brand) 12%, transparent)
 }
-/*  styles-guest-demo.css:932  */
+/*  styles-guest-demo.css:941  */
 :where(html.clinic-theme) .onboarding-welcome-gift {
     color: var(--clinic-brand-dark);
     background: var(--clinic-brand-pale)
 }
-/*  styles-guest-demo.css:985  */
+/*  styles-guest-demo.css:994  */
 :where(html.clinic-theme) .onboarding-remind-btn {
     border: 1px solid var(--clinic-brand-light);
     background: var(--clinic-brand-wash);
     color: var(--clinic-brand-dark)
 }
-/*  styles-guest-demo.css:1003  */
+/*  styles-guest-demo.css:1012  */
 :where(html.clinic-theme) .first-record-return {
     border: 1px solid var(--clinic-brand-light);
     background: var(--clinic-brand-wash)
 }
-/*  styles-guest-demo.css:1018  */
+/*  styles-guest-demo.css:1027  */
 :where(html.clinic-theme) .first-record-return-title {
     color: var(--clinic-brand-dark)
 }
-/*  styles-guest-demo.css:1093  */
+/*  styles-guest-demo.css:1102  */
 :where(html.clinic-theme) body.dark-mode .asset-advanced-details > summary {
     color: var(--clinic-brand-pale)
 }
-/*  styles-guest-demo.css:1097  */
+/*  styles-guest-demo.css:1106  */
 :where(html.clinic-theme) body.dark-mode .wallet-convert-card h3 {
     color: var(--clinic-brand-light)
 }
-/*  styles-guest-demo.css:1101  */
+/*  styles-guest-demo.css:1110  */
 :where(html.clinic-theme) body.dark-mode .wallet-convert-desc {
     color: var(--clinic-brand-soft)
 }
-/*  styles-guest-demo.css:1129  */
+/*  styles-guest-demo.css:1138  */
 :where(html.clinic-theme) .guest-demo-real-bonus-note strong {
     color: var(--clinic-brand-dark)
 }
-/*  styles-guest-demo.css:1142  */
+/*  styles-guest-demo.css:1151  */
 :where(html.clinic-theme) .guest-demo-steps {
     border: 1px solid var(--clinic-brand-light);
     box-shadow: 0 6px 18px color-mix(in srgb, var(--clinic-brand) 10%, transparent)
 }
-/*  styles-guest-demo.css:1154  */
+/*  styles-guest-demo.css:1163  */
 :where(html.clinic-theme) .guest-demo-steps.is-here::before {
     background: linear-gradient(180deg, var(--clinic-brand), var(--clinic-brand))
 }
-/*  styles-guest-demo.css:1175  */
+/*  styles-guest-demo.css:1184  */
 :where(html.clinic-theme) .guest-demo-steps-badge {
     background: var(--clinic-brand-wash);
     color: var(--clinic-brand-dark)
 }
-/*  styles-guest-demo.css:1216  */
+/*  styles-guest-demo.css:1225  */
 :where(html.clinic-theme) .guest-demo-steps-bar {
     background: var(--clinic-brand-pale)
 }
-/*  styles-guest-demo.css:1224  */
+/*  styles-guest-demo.css:1233  */
 :where(html.clinic-theme) .guest-demo-steps-bar i {
     background: linear-gradient(90deg, var(--clinic-brand-soft), var(--clinic-brand))
 }
-/*  styles-guest-demo.css:1236  */
+/*  styles-guest-demo.css:1245  */
 :where(html.clinic-theme) .guest-demo-steps-jump {
     background: linear-gradient(135deg, var(--clinic-brand), var(--clinic-brand));
     box-shadow: 0 4px 12px color-mix(in srgb, var(--clinic-brand) 28%, transparent)

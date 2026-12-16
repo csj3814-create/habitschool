@@ -4,21 +4,26 @@ import { t } from './i18n.js?v=646';
  * 플레이 앱 회원에게 평점을 부탁한다 (2026-10-30).
  *
  * 최근 30일 가입 31명 중 12명이 플레이 앱으로 왔는데 스토어 평점은 아직 비어 있다.
- * 기분 좋은 순간 — 연속 기록 보상(3·7·14·30일)을 받은 직후 — 에 부탁한다.
+ * 기분 좋은 순간 — 연속 기록(3·7·14·30일)을 달성한 순간 — 에 부탁한다.
+ *
+ * 부르는 자리 (2026-12-16): 처음에는 「받기」를 눌러 보상을 받은 직후에만 불렀다. 단추가 내 기록 탭
+ * 맨 아래라 한 달 반 동안 최대 7명에게만 닿았고, 달성하고도 안 누른 앱 회원이 60명이었다(평점 0개).
+ * 그래서 기록이 정산된 뒤 달성한 연속 기록을 보고 부른다(promptPlayReviewAfterRecord). 이미 달성해 둔
+ * 회원도 다음 기록 때 가장 높은 단계로 한 번 부탁받는다. 「받기」 직후의 부탁도 그대로 둔다.
  *
  * - 1.0.12(15) 이상 셸: 앱 안 평점 창 (habitschool://review/request → ReviewActivity).
- *   띄울지는 구글이 정한다. 그래서 단추에 걸지 않고 보상 직후에 저절로 부른다.
+ *   띄울지는 구글이 정한다. 그래서 단추에 걸지 않고 저절로 부른다.
  * - 그 전 셸: 앱 안 창이 없으니 스토어로 보내는 카드를 보여 준다.
  * - 웹·아이폰(셸 밖)에서는 아무것도 하지 않는다.
  *
  * 다시 부탁하기 (2026-10-30 대표): 실수로 넘기거나 나중에 추천하고 싶어질 수 있으니,
- * 반응하지 않은 회원에게는 다음 연속 기록 보상 때 한 번 더 부탁한다.
+ * 반응하지 않은 회원에게는 다음 연속 기록 때 한 번 더 부탁한다.
  * - 카드에서 "평가하기"를 눌러 스토어로 간 회원에게는 더 부탁하지 않는다.
  *   (스토어에서 실제로 남겼는지는 알 수 없다 — 간 것을 반응으로 본다.)
- * - 앱 안 평점 창은 회원이 남겼는지 구글이 알려 주지 않는다. 그래서 보상마다 부르고,
+ * - 앱 안 평점 창은 회원이 남겼는지 구글이 알려 주지 않는다. 그래서 단계마다 부르고,
  *   이미 남긴 사람·최근에 본 사람에게 다시 띄울지는 구글의 횟수 제한에 맡긴다.
- * - 같은 보상으로는 한 번만, 하루에는 한 번만 — 밀린 보상(3일·7일)을 한꺼번에 받아도
- *   부탁이 겹치지 않는다.
+ * - 같은 단계로는 한 번만, 하루에는 한 번만. 높은 단계로 부탁했으면 그 아래 단계로는 다시
+ *   부탁하지 않는다 — 밀린 보상(3일·7일)을 며칠에 나눠 받아도 부탁이 겹치지 않는다.
  *
  * 플레이 정책: 평점의 대가로 포인트를 주지 않는다. "앱이 마음에 드세요?" 처럼 먼저
  * 물어 좋다는 사람만 보내지도 않는다. 카드 문구에 보상 얘기를 넣지 않는 것도 그래서다.
@@ -37,6 +42,9 @@ export function buildPlayStoreIntentUrl(listingUrl) {
 export const PLAY_STORE_INTENT_URL = buildPlayStoreIntentUrl(PLAY_STORE_LISTING_URL);
 const STATE_KEY_PREFIX = 'habitschoolPlayReview:';
 const PROMPT_DELAY_MS = 1500;
+// 기록 뒤의 부탁은 회원이 손을 놓은 때를 기다린다. 2초마다 보고, 1분 안에 틈이 없으면 다음 기록으로 미룬다.
+const QUIET_CHECK_INTERVAL_MS = 2000;
+const QUIET_CHECK_ATTEMPTS = 30;
 
 function todayKst() {
     return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
@@ -58,7 +66,24 @@ export function decidePlayReviewPrompt({ milestoneId, nativeSource, nativeVersio
 }
 
 export function recordPlayReviewAsked(state = {}, milestoneId, today = todayKst()) {
-    return { ...state, asked: { ...(state.asked || {}), [milestoneId]: today }, lastAskedDate: today };
+    const asked = { ...(state.asked || {}) };
+    PLAY_REVIEW_MILESTONE_IDS
+        .slice(0, PLAY_REVIEW_MILESTONE_IDS.indexOf(milestoneId) + 1)
+        .forEach((id) => { asked[id] = asked[id] || today; });
+    return { ...state, asked, lastAskedDate: today };
+}
+
+/** 달성한 연속 기록 가운데 가장 높은 단계. 없으면 null. milestones 는 회원 문서의 milestones. */
+export function highestReachedStreakMilestone(milestones = {}) {
+    return [...PLAY_REVIEW_MILESTONE_IDS].reverse().find((id) => milestones?.[id]?.achieved === true) || null;
+}
+
+/** 글을 쓰는 중이거나, 다른 창이 떠 있거나, 화면을 떠나 있으면(카메라·사진 고르기) 부탁하지 않는다. */
+export function isQuietForPlayReview(doc = document) {
+    if (doc.visibilityState !== 'visible') return false;
+    if (doc.activeElement?.matches?.('input, textarea, select, [contenteditable="true"]')) return false;
+    return ![...doc.querySelectorAll('[role="dialog"], .modal-overlay, [id$="-modal"]')]
+        .some((el) => el.getClientRects().length > 0);
 }
 
 function readState(uid) {
@@ -119,8 +144,30 @@ function showStoreCard(uid) {
     open.focus({ preventScroll: true });
 }
 
+/**
+ * 기록이 정산되고 마일스톤을 새로 확인한 뒤에 부른다. 부탁할 것이 있으면 조용한 순간을 기다렸다 띄운다.
+ * 띄우지 못한 부탁은 기억하지 않으므로 다음 기록 때 다시 본다.
+ * 돌려주는 값은 maybePromptPlayReview 와 같다.
+ */
+export async function promptPlayReviewAfterRecord({
+    uid, milestones, nativeSource, nativeVersion,
+    isStillCurrent = () => true,
+    isQuiet = isQuietForPlayReview,
+    wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+} = {}) {
+    const milestoneId = highestReachedStreakMilestone(milestones);
+    if (!uid || !milestoneId) return null;
+    if (!decidePlayReviewPrompt({ milestoneId, nativeSource, nativeVersion, state: readState(uid) })) return null;
+    for (let attempt = 0; attempt < QUIET_CHECK_ATTEMPTS; attempt += 1) {
+        await wait(QUIET_CHECK_INTERVAL_MS);
+        if (!isStillCurrent()) return null;
+        if (isQuiet()) return maybePromptPlayReview({ uid, milestoneId, nativeSource, nativeVersion, delayMs: 0 });
+    }
+    return null;
+}
+
 /** 연속 기록 보상을 받은 직후에 부른다. 대상이 아니면 아무것도 하지 않는다. */
-export function maybePromptPlayReview({ uid, milestoneId, nativeSource, nativeVersion }) {
+export function maybePromptPlayReview({ uid, milestoneId, nativeSource, nativeVersion, delayMs = PROMPT_DELAY_MS }) {
     if (!uid) return null;
     const state = readState(uid);
     const how = decidePlayReviewPrompt({ milestoneId, nativeSource, nativeVersion, state });
@@ -133,6 +180,6 @@ export function maybePromptPlayReview({ uid, milestoneId, nativeSource, nativeVe
         } else {
             showStoreCard(uid);
         }
-    }, PROMPT_DELAY_MS);
+    }, delayMs);
     return how;
 }

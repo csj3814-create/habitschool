@@ -135,6 +135,12 @@ node scripts/check-deployed-rules.mjs        # 스테이징과 운영. prod 만 
   12.19.0 에 모두 있는 것을 확인하고 올렸다. 버전을 바꿀 때는 이 확인을 다시 한다.
 - 이미 top-level에서 import된 모듈을 재사용할 것
 
+### 서버 부품 버전 (functions)
+- 서버 부품 버전은 **`functions/package-lock.json` 에서 고정한다**(저장소에 들어 있다. tests/functions-lockfile.test.js).
+- 부품을 더하거나 올리면 `functions/` 에서 `npm install` 하고 **`package-lock.json` 도 같이 커밋한다.** 빼먹으면 배포의 `npm ci` 가 실패한다.
+- 지우고 새로 만들지 않는다. 범위 안의 최신이 한꺼번에 들어와 express 4 → 5 같은 큰 변화가 섞인다. 보안 경고는 `npm audit fix` 로 필요한 것만 올린다.
+- 2026-12-16 이전에는 `.gitignore` 에 막혀 저장소에 없었고, 4월에 만든 파일이 여덟 달 동안 그대로 서버에 올라가 경고 26건이 쌓여 있었다.
+
 ### 새 기능 추가 시 인프라 체크
 - 새 Storage 경로 → `storage.rules`에 규칙 추가 **+ 배포**
 - 새 Firestore 필드 → `firestore.rules` 화이트리스트에 추가 **+ 배포**

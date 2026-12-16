@@ -186,7 +186,7 @@ import { decideWeeklyMissionGate, describeWeeklyMissionGate } from './mission-ga
 import { decideFeatureAccess, hasHealthProfileData, hasMeasuredScoreData, lockedFeatureList, resolveFeatureUnlockConfig } from './feature-unlock.js?v=646';
 import { parseHealthConnectBodyPayload, describeHealthConnectBody, supportsHealthConnectBody, isOlderThanSavedBody, compareHealthConnectHeight, describeHealthConnectHeight, healthConnectHeightButtonLabel } from './health-connect-body.js?v=646';
 import { MEDITATION_HR_PARAM_KEYS, parseMeditationHrPayload, supportsMeditationHr, practiceWindowFromLog, computeMeditationHrChange, buildMeditationHrRecord, normalizeMeditationHrRecord, describeMeditationHr, canRetryMeditationHr } from './meditation-hr.js?v=646';
-import { buildPlayStoreIntentUrl, maybePromptPlayReview } from './play-review.js?v=646';
+import { buildPlayStoreIntentUrl, isQuietForPlayReview, maybePromptPlayReview, promptPlayReviewAfterRecord } from './play-review.js?v=646';
 import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=646';
 import { createSharedImportTimeline } from './shared-import-timing.js?v=646';
 import { buildHealthConnectAutoSavePatch, carryAiAnalysis, describeHealthConnectAutoSave } from './health-connect-autosave.js?v=646';
@@ -8776,6 +8776,7 @@ async function checkMilestones(userId) {
 }
 
 // 마일스톤 UI 렌더링 (프로그레시브)
+// 돌려주는 값: 그린 milestones. 읽거나 그리지 못했으면 null.
 async function renderMilestones(userId, prefetchedData) {
     try {
         let userData;
@@ -8790,9 +8791,10 @@ async function renderMilestones(userId, prefetchedData) {
             today: getKstDateString()
         });
         const milestones = reconciled.milestones;
+        syncStreakMilestoneOnDashboard(milestones);
 
         const grid = document.getElementById('badges-grid');
-        if (!grid) return;
+        if (!grid) return milestones;
         grid.innerHTML = '';
         let hasClaimed = false;
 
@@ -8851,11 +8853,23 @@ async function renderMilestones(userId, prefetchedData) {
         const expandBtn = document.getElementById('ms-expand-btn');
         if (expandBtn) expandBtn.style.display = hasClaimed ? '' : 'none';
         document.getElementById('milestone-section').style.display = 'block';
+        return milestones;
     } catch (error) {
         console.error('마일스톤 렌더링 오류:', error);
         const section = document.getElementById('milestone-section');
         if (section) section.style.display = 'none';
+        return null;
     }
+}
+
+// 기록이 3일 이하인 회원에게는 마일스톤이 든 묶음을 통째로 접어 둔다(styles-guest-demo.css). 그래서 3일 연속을
+// 달성한 날에는 「받기」가 없었다(2026-12-16). 3일 연속을 달성했으면 마일스톤만 편다. 첫날부터 달성되는
+// 1일짜리(시작·식단 시작 …)로는 펴지 않는다 — 처음 며칠은 화면을 단순하게 둔다.
+function syncStreakMilestoneOnDashboard(milestones = {}) {
+    const dashboard = document.getElementById('dashboard');
+    if (!dashboard) return;
+    if (milestones.streak3?.achieved) dashboard.dataset.streakMilestone = 'true';
+    else delete dashboard.dataset.streakMilestone;
 }
 
 // 연속 기록 보상을 받은 순간에 친구 초대를 권한다(2026-11-03). 보상마다 한 번, 기기에 기억한다.
@@ -12023,7 +12037,17 @@ async function refreshMilestonesAfterSettlement(uid, docId, settledLog = null) {
     try {
         if (!await checkMilestones(uid)) return;
         if (categories !== null) _milestoneCheckedCategories.set(docId, categories);
-        await renderMilestones(uid);
+        const milestones = await renderMilestones(uid);
+        // 연속 기록을 달성한 순간에 플레이 평점을 부탁한다(이미 달성해 둔 회원은 이번 기록 때). 앱 밖이면 아무 일도 없다.
+        await promptPlayReviewAfterRecord({
+            uid,
+            milestones,
+            nativeSource: getRememberedNativeAppSource(),
+            nativeVersion: getRememberedNativeAppVersion(),
+            isStillCurrent: () => auth.currentUser?.uid === uid,
+            // 앱을 부르는 주소로 가면 beforeunload 가 불려 갤러리 목록을 비운다(cleanupGalleryResources). 갤러리를 보는 중에는 미룬다.
+            isQuiet: () => getVisibleTabName() !== 'gallery' && isQuietForPlayReview(),
+        });
     } catch (error) {
         console.warn('[저장 후] 마일스톤 갱신 실패:', error?.message || error);
     }

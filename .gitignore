@@ -1,6 +1,8 @@
 # Dependencies
 node_modules/
 package-lock.json
+# 서버 부품 버전은 저장소에서 고정한다 (어느 폴더에서 배포해도 같은 버전)
+!functions/package-lock.json
 
 # Build artifacts
 dist/
