@@ -105,8 +105,35 @@ class HealthConnectManager(private val context: Context) {
      */
     suspend fun readHeartRateSamples(windowStartMillis: Long, windowEndMillis: Long): List<MeditationHeartRateCodec.Sample> {
         val client = getClientOrNull() ?: return emptyList()
-        val range = TimeRangeFilter.between(Instant.ofEpochMilli(windowStartMillis), Instant.ofEpochMilli(windowEndMillis))
-        val out = mutableListOf<MeditationHeartRateCodec.Sample>()
+        return readHeartRateRecords(
+            client = client,
+            start = Instant.ofEpochMilli(windowStartMillis),
+            end = Instant.ofEpochMilli(windowEndMillis),
+            leadMinutes = MEDITATION_HEART_RATE_LEAD_MINUTES
+        ).flatMap { record ->
+            val origin = record.metadata.dataOrigin.packageName
+            record.samples.map { sample ->
+                MeditationHeartRateCodec.Sample(origin, sample.time.toEpochMilli(), sample.beatsPerMinute.toDouble())
+            }
+        }
+    }
+
+    /**
+     * [start]~[end] 에 걸친 심박 기록. [leadMinutes] 만큼 앞에서 시작한 기록까지 함께 읽는다.
+     *
+     * Health Connect 는 기록을 **시작 시각으로만** 거른다(AOSP RecordHelper.getReadTableWhereClause).
+     * 창보다 몇 초라도 먼저 시작한 기록은 창 안의 표본까지 통째로 빠진다 — 12-04 13분 달리기의
+     * 첫 칸이 비었다. 창 밖 표본은 부르는 쪽의 순수 함수(WorkoutDetailCodec·MeditationHeartRateCodec)가 버린다.
+     */
+    private suspend fun readHeartRateRecords(
+        client: HealthConnectClient,
+        start: Instant,
+        end: Instant,
+        leadMinutes: Long,
+        dataOriginFilter: Set<DataOrigin> = emptySet()
+    ): List<HeartRateRecord> {
+        val range = TimeRangeFilter.between(start.minus(leadMinutes, ChronoUnit.MINUTES), end)
+        val out = mutableListOf<HeartRateRecord>()
         var pageToken: String? = null
         var pages = 0
         do {
@@ -114,15 +141,11 @@ class HealthConnectManager(private val context: Context) {
                 ReadRecordsRequest(
                     recordType = HeartRateRecord::class,
                     timeRangeFilter = range,
+                    dataOriginFilter = dataOriginFilter,
                     pageToken = pageToken
                 )
             )
-            response.records.forEach { record ->
-                val origin = record.metadata.dataOrigin.packageName
-                record.samples.forEach { sample ->
-                    out += MeditationHeartRateCodec.Sample(origin, sample.time.toEpochMilli(), sample.beatsPerMinute.toDouble())
-                }
-            }
+            out += response.records
             pageToken = response.pageToken
             pages += 1
         } while (!pageToken.isNullOrBlank() && pages < MAX_HEART_RATE_PAGES)
@@ -273,13 +296,13 @@ class HealthConnectManager(private val context: Context) {
                     // 동선(경로)은 1.0.18, 속도(구간 페이스)는 1.0.19 부터 읽지 않는다 — 매니페스트 주석 참고.
                     // 다시 넣으려면 그 데이터를 1분보다 촘촘히 실제로 쓰는 워치 앱부터 확인한다(Nothing X 는 운동마다 평균 하나).
                     val heartRate = if (!detailed || !heartRateGranted) IntArray(0) else runCatching {
-                        val samples = client.readRecords(
-                            ReadRecordsRequest(
-                                recordType = HeartRateRecord::class,
-                                timeRangeFilter = range,
-                                dataOriginFilter = origin
-                            )
-                        ).records.flatMap { r -> r.samples.map { it.time.toEpochMilli() to it.beatsPerMinute.toDouble() } }
+                        val samples = readHeartRateRecords(
+                            client = client,
+                            start = record.startTime,
+                            end = record.endTime,
+                            leadMinutes = WORKOUT_HEART_RATE_LEAD_MINUTES,
+                            dataOriginFilter = origin
+                        ).flatMap { r -> r.samples.map { it.time.toEpochMilli() to it.beatsPerMinute.toDouble() } }
                         WorkoutDetailCodec.heartRateSeries(samples, startMs, endMs)
                     }.onFailure { Log.w(TAG, "heart rate read failed", it) }.getOrDefault(IntArray(0))
                     HealthConnectExerciseSession(
@@ -481,8 +504,14 @@ class HealthConnectManager(private val context: Context) {
         // 1.0.20: 명상 심박 변화(2026-12-15). 운동 심박과 같은 권한 하나만 쓴다 — 새로 늘리지 않는다.
         val meditationHeartRatePermissions: Set<String> = workoutDetailPermissions
 
-        // 8분 창이라 한 쪽이면 끝난다. 혹시 잘게 나뉜 기록이 와도 무한히 넘기지 않는다.
+        // 한 쪽이 기록 1,000개다. 보통 한 쪽이면 끝난다. 혹시 잘게 나뉜 기록이 와도 무한히 넘기지 않는다.
         private const val MAX_HEART_RATE_PAGES = 5
+
+        // 창보다 먼저 시작한 기록을 얼마나 앞까지 찾을까(readHeartRateRecords).
+        // 운동은 앱을 열 때 1.5초 안에 읽어야 해(AUTO_HEALTH_SYNC_TIMEOUT_MS) 짧게 둔다.
+        // 명상은 단추를 누른 뒤라 넉넉히 — 쉬는 동안의 심박은 한 기록을 길게 묶어 쓰는 앱이 있을 수 있다.
+        private const val WORKOUT_HEART_RATE_LEAD_MINUTES = 10L
+        private const val MEDITATION_HEART_RATE_LEAD_MINUTES = 60L
 
         // 심박이 뜻이 있는 운동만 자세히 읽는다.
         private val DETAIL_EXERCISE_TYPES = setOf("walking", "running", "running_treadmill", "hiking", "biking")

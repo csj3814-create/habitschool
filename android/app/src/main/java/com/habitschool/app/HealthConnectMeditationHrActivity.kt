@@ -10,7 +10,9 @@ import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.lifecycleScope
 import com.habitschool.app.health.HealthConnectAvailabilityState
 import com.habitschool.app.health.HealthConnectManager
+import com.habitschool.app.health.HealthReadRetry
 import com.habitschool.app.health.MeditationHeartRateCodec
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -87,10 +89,12 @@ class HealthConnectMeditationHrActivity : ComponentActivity() {
         val windowEnd = end + MeditationHeartRateCodec.TAIL_MILLIS
         val result = try {
             MeditationHeartRateCodec.summarize(
-                healthConnectManager.readHeartRateSamples(windowStart, windowEnd),
+                HealthReadRetry.run { healthConnectManager.readHeartRateSamples(windowStart, windowEnd) },
                 windowStart,
                 windowEnd
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             Log.e(TAG, "meditation heart rate read failed", error)
             returnToWeb(STATUS_FAILED)
