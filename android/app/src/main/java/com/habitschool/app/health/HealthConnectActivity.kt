@@ -23,7 +23,9 @@ data class HealthConnectSleepSession(
     val hasStages: Boolean,
     val originPackage: String,
     // 단계 조각 [시작(세션 시작부터 분), 길이(분), 종류 코드]. 시간축 수면 그래프용 (2026-11-27).
-    val stageSegments: List<IntArray> = emptyList()
+    val stageSegments: List<IntArray> = emptyList(),
+    // 1.0.20: 자는 동안 심박 요약. 권한·기록이 없거나 제때 못 읽으면 null.
+    val heartRate: SleepHeartRateCodec.Result? = null
 )
 
 data class HealthConnectExerciseSession(
@@ -84,6 +86,11 @@ object HealthConnectActivityCodec {
                             val seg = JSONArray()
                             s.stageSegments.forEach { seg.put(JSONArray().put(it[0]).put(it[1]).put(it[2])) }
                             put("seg", seg)
+                        }
+                        s.heartRate?.let {
+                            put("hrAvg", it.avgBpm)
+                            put("hrMin", it.minBpm)
+                            put("hrN", it.buckets)
                         }
                     }
             )

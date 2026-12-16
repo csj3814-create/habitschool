@@ -521,7 +521,7 @@ describe('Android 1.0.20: 먼저 시작한 심박 기록과 첫 동기화', () =
         expect(MANAGER.match(/recordType = HeartRateRecord::class/g)).toHaveLength(1);
         expect(MANAGER).toContain('TimeRangeFilter.between(start.minus(leadMinutes, ChronoUnit.MINUTES), end)');
         expect(MANAGER).toContain('leadMinutes = WORKOUT_HEART_RATE_LEAD_MINUTES');
-        expect(MANAGER).toContain('leadMinutes = MEDITATION_HEART_RATE_LEAD_MINUTES');
+        expect(MANAGER).toContain('leadMinutes = RESTING_HEART_RATE_LEAD_MINUTES');
     });
 
     it('당겨 읽은 창 밖 표본은 순수 함수가 버린다', () => {

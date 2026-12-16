@@ -59,3 +59,16 @@ English:
 - [x] 권한 허용 직후 첫 동기화 실패 창: 0.7초·1.5초 쉬고 두 번까지 다시 읽는다(`HealthReadRetry`).
 - 스테이징: 2026-12-16 웹·규칙 배포. 셸은 운영 주소로만 돌아오므로(`NativeEntryActivity` returnTo 검사) 워치 왕복은 운영 웹에서만 확인할 수 있다.
 - 운영 배포·플레이 내부 테스트는 업데이트를 모은 뒤 한 번에.
+
+## 자는 동안 심박 (2단계, 2026-12-17, 대표 "수면 중 심박도 넣고 한 번에 확인하자")
+- [x] 셸: 잠마다 그 잠을 쓴 앱의 심박을 5분 칸으로 묶어 평균·최저(가장 낮은 5분 평균)·칸 수만 보낸다(`SleepHeartRateCodec`, `hrAvg`·`hrMin`·`hrN`). 새 권한 없음.
+- [x] 앱을 열 때는 0.6초만 기다린다. 늦으면 심박만 빠지고 수면·운동은 그대로 온다.
+- [x] 웹: 누워 있던 시간의 1/4 이상 쟀을 때만 `sleepSync.hrAvg·hrMin` 으로 남긴다. 규칙은 sleepSync 안쪽을 보지 않아 바꿀 것이 없다.
+- [x] 같은 밤이 심박 없이 다시 오면 저장된 값을 지키고, 밤이 달라지면 지운다.
+- [x] 본인 기록 카드에만 보인다. 갤러리·AI 분석에는 보내지 않는다.
+- [ ] 폰 확인: 자고 일어나 앱을 열어 수면 카드 아래 두 숫자가 나오는지. 안 나오면 수면 탭의 Health Connect 단추로 다시 가져와 본다.
+
+### Play 신고 문구에 더할 것 (심박 읽기)
+> 수면 기록을 가져올 때, 그 수면 시간의 심박수만 읽어 평균과 가장 낮은 심박 두 숫자를 사용자 본인의 수면 카드에 보여 줍니다. 다른 사용자에게 공개되거나 광고·제3자 제공에 쓰이지 않습니다.
+
+> When sleep is imported, the app reads heart-rate records only for that sleep period and shows two numbers, average and lowest heart rate, on the user's own sleep card. They are never shown to other users, used for advertising or shared with third parties.

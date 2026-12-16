@@ -231,8 +231,9 @@ export function formatPace(minutes, distanceKm) {
 /**
  * 수면 카드. night 는 sleepSync 또는 pickNightSleep 결과.
  * formatClock(ms) 는 회원 시간대의 "HH:MM" 을 돌려준다.
+ * showHeartRate 는 본인 기록 화면에서만 켠다 — 갤러리 카드에는 심박을 싣지 않는다.
  */
-export function buildHealthSleepCardHtml(night, { english = false, formatClock = null, compact = false } = {}) {
+export function buildHealthSleepCardHtml(night, { english = false, formatClock = null, compact = false, showHeartRate = false } = {}) {
     if (!night || typeof night !== 'object') return '';
     const asleep = num(night.asleepMinutes, 24 * 60);
     if (!(asleep > 0)) return '';
@@ -266,10 +267,17 @@ export function buildHealthSleepCardHtml(night, { english = false, formatClock =
         ? `<div class="hc-hyp-axis"><span>${esc(start)}</span><span>${esc(end)}</span></div>`
         : '';
 
+    // 자는 동안 심박(2026-12-17). 숫자만 보여 주고 좋다·나쁘다는 말하지 않는다.
+    const hrAvg = Math.round(num(night.hrAvg, 230));
+    const hrMin = Math.round(num(night.hrMin, 230));
+    const heart = showHeartRate && hrAvg > 0 && hrMin > 0
+        ? `<div class="hc-card-stats"><span><em>${english ? 'Avg HR asleep' : '자는 동안 평균 심박'}</em>${hrAvg}bpm</span><span><em>${english ? 'Lowest HR' : '가장 낮은 심박'}</em>${hrMin}bpm</span></div>`
+        : '';
+
     return `<div class="hc-card hc-sleep-card${compact ? ' hc-card-compact' : ''}">
         <div class="hc-card-head"><span class="hc-card-kind">🌙 ${english ? 'Sleep' : '수면'}</span><span class="hc-card-src">${esc(provider)}</span></div>
         <div class="hc-card-main"><strong>${esc(duration(asleep, english))}</strong>${start && end ? `<span>${esc(start)} ~ ${esc(end)}${piecesNote}</span>` : ''}</div>
-        ${hypnogram ? hypnogram + axis : bar}${legend}
+        ${hypnogram ? hypnogram + axis : bar}${legend}${heart}
     </div>`;
 }
 

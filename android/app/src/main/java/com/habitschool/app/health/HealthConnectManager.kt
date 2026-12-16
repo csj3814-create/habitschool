@@ -27,6 +27,10 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import kotlin.reflect.KClass
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 
 enum class HealthConnectAvailabilityState {
     AVAILABLE,
@@ -109,7 +113,7 @@ class HealthConnectManager(private val context: Context) {
             client = client,
             start = Instant.ofEpochMilli(windowStartMillis),
             end = Instant.ofEpochMilli(windowEndMillis),
-            leadMinutes = MEDITATION_HEART_RATE_LEAD_MINUTES
+            leadMinutes = RESTING_HEART_RATE_LEAD_MINUTES
         ).flatMap { record ->
             val origin = record.metadata.dataOrigin.packageName
             record.samples.map { sample ->
@@ -236,9 +240,14 @@ class HealthConnectManager(private val context: Context) {
      *
      * 수면은 어제 정오부터 지금까지 끝난 세션을 전부 보낸다. 어느 것이 어젯밤인지는
      * 웹이 고른다(깬 날짜 기준). 운동은 오늘 0시 이후 시작한 세션이다.
+     *
+     * 자는 동안 심박은 곁다리다. 운동과 나란히 읽고 [sleepHeartRateBudgetMillis] 안에 못 끝내면
+     * 심박만 빼고 보낸다 — 앱을 열 때는 전체가 1.5초라, 심박 때문에 수면·운동까지 잃으면 안 된다.
      */
-    suspend fun readTodayActivity(): HealthConnectActivitySnapshot {
-        val client = getClientOrNull() ?: return HealthConnectActivitySnapshot()
+    suspend fun readTodayActivity(
+        sleepHeartRateBudgetMillis: Long = SLEEP_HEART_RATE_BUDGET_MILLIS
+    ): HealthConnectActivitySnapshot = coroutineScope {
+        val client = getClientOrNull() ?: return@coroutineScope HealthConnectActivitySnapshot()
         val granted = client.permissionController.getGrantedPermissions()
         val sleepGranted = HealthPermission.getReadPermission(SleepSessionRecord::class) in granted
         val exerciseGranted = HealthPermission.getReadPermission(ExerciseSessionRecord::class) in granted
@@ -263,6 +272,10 @@ class HealthConnectManager(private val context: Context) {
                 .filter { !it.endTime.isAfter(now) }
                 .map(HealthConnectActivityCodec::summarizeSleep)
         }.onFailure { Log.w(TAG, "sleep read failed", it) }.getOrDefault(emptyList())
+
+        val sleepHeartRates = if (!heartRateGranted || sleepSessions.isEmpty()) null else async {
+            readSleepHeartRates(client, sleepSessions, sleepHeartRateBudgetMillis)
+        }
 
         val exerciseSessions = if (!exerciseGranted) emptyList() else runCatching {
             client.readRecords(
@@ -319,13 +332,48 @@ class HealthConnectManager(private val context: Context) {
                 }
         }.onFailure { Log.w(TAG, "exercise read failed", it) }.getOrDefault(emptyList())
 
-        return HealthConnectActivitySnapshot(
-            sleepSessions = sleepSessions,
+        val heartRates = sleepHeartRates?.await() ?: emptyMap()
+        HealthConnectActivitySnapshot(
+            sleepSessions = sleepSessions.map { it.copy(heartRate = heartRates[it]) },
             exerciseSessions = exerciseSessions,
             sleepGranted = sleepGranted,
             exerciseGranted = exerciseGranted,
             syncedAtEpochMillis = System.currentTimeMillis()
         )
+    }
+
+    /**
+     * 잠마다 그 잠을 쓴 앱의 심박 요약. 늦게 끝난 잠(어젯밤)부터 읽고, 시간이 다 되면 읽은 데까지만 준다.
+     * 하나가 실패해도 다른 잠은 읽는다.
+     */
+    private suspend fun readSleepHeartRates(
+        client: HealthConnectClient,
+        sessions: List<HealthConnectSleepSession>,
+        budgetMillis: Long
+    ): Map<HealthConnectSleepSession, SleepHeartRateCodec.Result> {
+        val out = mutableMapOf<HealthConnectSleepSession, SleepHeartRateCodec.Result>()
+        val finished = withTimeoutOrNull(budgetMillis) {
+            sessions.sortedByDescending { it.endEpochMillis }.forEach { session ->
+                try {
+                    val samples = readHeartRateRecords(
+                        client = client,
+                        start = Instant.ofEpochMilli(session.startEpochMillis),
+                        end = Instant.ofEpochMilli(session.endEpochMillis),
+                        leadMinutes = RESTING_HEART_RATE_LEAD_MINUTES,
+                        dataOriginFilter = setOf(DataOrigin(session.originPackage))
+                    ).flatMap { r -> r.samples.map { it.time.toEpochMilli() to it.beatsPerMinute.toDouble() } }
+                    SleepHeartRateCodec.summarize(samples, session.startEpochMillis, session.endEpochMillis)
+                        ?.let { out[session] = it }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Log.w(TAG, "sleep heart rate read failed", error)
+                }
+            }
+            true
+        }
+        if (finished == null) Log.w(TAG, "sleep heart rate did not finish in ${budgetMillis}ms")
+        return out
     }
 
     suspend fun syncTodaySteps(): HealthConnectSnapshot {
@@ -509,9 +557,13 @@ class HealthConnectManager(private val context: Context) {
 
         // 창보다 먼저 시작한 기록을 얼마나 앞까지 찾을까(readHeartRateRecords).
         // 운동은 앱을 열 때 1.5초 안에 읽어야 해(AUTO_HEALTH_SYNC_TIMEOUT_MS) 짧게 둔다.
-        // 명상은 단추를 누른 뒤라 넉넉히 — 쉬는 동안의 심박은 한 기록을 길게 묶어 쓰는 앱이 있을 수 있다.
+        // 명상·수면은 넉넉히 — 쉬는 동안의 심박은 한 기록을 길게 묶어 쓰는 앱이 있을 수 있다.
         private const val WORKOUT_HEART_RATE_LEAD_MINUTES = 10L
-        private const val MEDITATION_HEART_RATE_LEAD_MINUTES = 60L
+        private const val RESTING_HEART_RATE_LEAD_MINUTES = 60L
+
+        // 자는 동안 심박에 쓰는 시간. 회원이 누른 동기화는 넉넉히, 앱을 열 때는 짧게(전체가 1.5초다).
+        private const val SLEEP_HEART_RATE_BUDGET_MILLIS = 5_000L
+        const val LAUNCH_SLEEP_HEART_RATE_BUDGET_MILLIS = 600L
 
         // 심박이 뜻이 있는 운동만 자세히 읽는다.
         private val DETAIL_EXERCISE_TYPES = setOf("walking", "running", "running_treadmill", "hiking", "biking")

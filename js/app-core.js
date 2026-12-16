@@ -195,7 +195,7 @@ import { buildHealthSleepCardHtml, buildHealthExerciseCardHtml } from './health-
 import { AGE_MAX, AGE_MIN, buildAgePatch, currentAge, maxHeartRate, parseAge } from './heart-zones.js?v=648';
 import { bindHeartRateReadout, buildWorkoutCardHtml, toggleWorkoutCard } from './workout-detail.js?v=648';
 import { buildSleepTileModel, buildWorkoutTileModel, drawSleepTile, drawWorkoutTile } from './health-share-tiles.js?v=648';
-import { parseHealthConnectActivity, buildSleepSyncRecord, formatKstClock, supportsHealthConnectActivity, hasHealthConnectSleepCredit, hasHealthConnectExerciseCredit, sanitizeWorkoutDetail } from './health-connect-activity.js?v=648';
+import { parseHealthConnectActivity, buildSleepSyncRecord, carrySleepHeartRate, formatKstClock, supportsHealthConnectActivity, hasHealthConnectSleepCredit, hasHealthConnectExerciseCredit, sanitizeWorkoutDetail } from './health-connect-activity.js?v=648';
 import { DIET_CHECK_KEYS, summarizeDietChecks, bestDietCheckImprovement } from './diet-checks.js?v=648';
 import { DIET_SLOTS, DIET_URL_KEYS } from './diet-slots.js?v=648';
 import { calculateLE8Score, pickBodyWeightForDailyLog, renderLE8ScoreCard, resolveAnalysisSleepHours, resolveDailyActivityMinutes, summarizeWeeklyActivity, WEEKLY_ACTIVITY_TARGET_MINUTES, WEEKLY_ACTIVITY_STRETCH_MINUTES } from './le8-score.js?v=648';
@@ -4936,7 +4936,7 @@ function renderHealthSleepNote({ night = null, kept = false, message = '' } = {}
         return;
     }
     // 워치·폰 수면을 카드로 (2026-11-27). 캡처를 따로 올리지 않아도 된다.
-    const card = buildHealthSleepCardHtml(night, { english, formatClock: formatKstClock });
+    const card = buildHealthSleepCardHtml(night, { english, formatClock: formatKstClock, showHeartRate: true });
     const keptLine = kept
         ? `<div class="hc-card-note">${english ? 'Kept the hours you entered' : '이미 적힌 시간을 그대로 뒀어요'}</div>`
         : '';
@@ -5033,12 +5033,13 @@ function applyHealthActivityImport(payload, { explainSleep = false } = {}) {
         const current = getCurrentSleepHoursFromUi();
         const fromHealthApp = !!_healthSleepSync && current === Number(_healthSleepSync.sleepHours);
         const kept = input.value !== '' && !fromHealthApp && current !== payload.sleep.sleepHours;
+        const night = carrySleepHeartRate(payload.sleep, _healthSleepSync);
         if (!kept) {
             input.value = String(payload.sleep.sleepHours);
-            _healthSleepSync = buildSleepSyncRecord(payload.sleep, { syncedAtEpochMillis: payload.syncedAtEpochMillis });
+            _healthSleepSync = buildSleepSyncRecord(night, { syncedAtEpochMillis: payload.syncedAtEpochMillis });
             applied.sleep = true;
         }
-        renderHealthSleepNote({ night: payload.sleep, kept });
+        renderHealthSleepNote({ night, kept });
     } else if (explainSleep) {
         renderHealthSleepNote({
             message: payload.sleepPermitted
