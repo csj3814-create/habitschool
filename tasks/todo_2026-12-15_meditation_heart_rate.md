@@ -18,7 +18,8 @@
 - [x] 웹: i18n ko/en, en/index.html 재생성, sw.js precache
 - [x] 규칙: sleepAndMind 화이트리스트에 meditationHr + isValidMeditationHr
 - [x] 테스트: tests/meditation-hr.test.js (16개). 전체 실행 시 기존과 같은 24개 파일만 모듈 부족으로 실패
-- [ ] Android 빌드 확인 (이 작업 환경엔 SDK 가 없어 Kotlin 을 컴파일하지 못함) — NB-055 에서 `./gradlew :app:assembleDebug`
+- [x] Android 빌드 확인 (2026-12-16, 대표 PC): debug·서명한 release 번들 모두 성공. 1.0.20(23), 권한은 1.0.19 와 같음
+- [x] 규칙 확인: `npm run test:emulator` 44개 통과. 앱이 만드는 meditationHr 를 본인만 저장하고, 범위 밖 값·모르는 칸은 거부
 - [ ] 원장님 폰에서 실제 측정 확인 (아래 0단계)
 - [ ] 배포 (아래 승인 항목)
 
@@ -46,3 +47,7 @@ English:
 > When the user taps "See watch heart rate change" after finishing a meditation in the app, the app reads heart-rate records only for that meditation window (plus 2 minutes before and 1 minute after) and shows the average heart rate at the start and end of the session. The result (start, end and lowest heart rate) is stored only in the user's own daily log; it is never shown to other users, used for advertising or shared with third parties. The app only reads heart rate and never writes it.
 
 시연 영상 순서 제안: 명상 탭 → 5분 명상 완료 → "워치 심박 변화 보기" → (처음이면 Health Connect 권한 화면) → 결과 한 줄 표시.
+
+## 결정 (2026-12-16)
+- 같은 기능이 두 벌이었다(이 브랜치, 그리고 대표 PC 에서 12-14 에 만든 시안). 대표 결정으로 **이 브랜치(PR 12)로 정했다**.
+  PC 시안은 화면에만 보여 주는 1분 칸 방식이라 옮길 코드가 없다. PC 의 로컬 브랜치 `worktree-meditation-heart-rate` 에만 보관한다.
