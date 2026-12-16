@@ -508,3 +508,31 @@ describe('같은 시간 운동은 하나로 합친다 — 휴대폰 동선 + 워
         expect(parsed.exercises[0].providerLabel).not.toContain('+');
     });
 });
+
+describe('Android 1.0.20: 먼저 시작한 심박 기록과 첫 동기화', () => {
+    const base = 'android/app/src/main/java/com/habitschool/app';
+    const MANAGER = readRepoFile(`${base}/health/HealthConnectManager.kt`);
+    const RETRY = readRepoFile(`${base}/health/HealthReadRetry.kt`);
+    const PERMISSION = readRepoFile(`${base}/HealthConnectPermissionActivity.kt`);
+    const MEDITATION = readRepoFile(`${base}/HealthConnectMeditationHrActivity.kt`);
+
+    it('심박은 창보다 앞에서 시작한 기록까지 한 함수로만 읽는다', () => {
+        // Health Connect 는 기록을 시작 시각으로만 거른다 — 창 그대로 읽으면 몇 초 먼저 시작한 기록이 빠진다.
+        expect(MANAGER.match(/recordType = HeartRateRecord::class/g)).toHaveLength(1);
+        expect(MANAGER).toContain('TimeRangeFilter.between(start.minus(leadMinutes, ChronoUnit.MINUTES), end)');
+        expect(MANAGER).toContain('leadMinutes = WORKOUT_HEART_RATE_LEAD_MINUTES');
+        expect(MANAGER).toContain('leadMinutes = RESTING_HEART_RATE_LEAD_MINUTES');
+    });
+
+    it('당겨 읽은 창 밖 표본은 순수 함수가 버린다', () => {
+        expect(readRepoFile(`${base}/health/WorkoutDetailCodec.kt`)).toContain('if (time < startMillis || time > endMillis');
+        expect(readRepoFile(`${base}/health/MeditationHeartRateCodec.kt`)).toContain('s.timeMillis in windowStartMillis..windowEndMillis');
+    });
+
+    it('사람이 누른 읽기는 실패하면 저절로 다시 읽고, 화면이 닫히면 멈춘다', () => {
+        expect(PERMISSION).toContain('HealthReadRetry.run { healthConnectManager.syncTodaySteps() }');
+        expect(MEDITATION).toContain('HealthReadRetry.run { healthConnectManager.readHeartRateSamples(windowStart, windowEnd) }');
+        expect(RETRY).toMatch(/catch \(cancelled: CancellationException\) \{\s*throw cancelled/);
+        expect(PERMISSION).toContain('renderSyncFailure(previousSnapshot)');
+    });
+});

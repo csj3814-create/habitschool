@@ -18,7 +18,9 @@ import com.habitschool.app.health.HealthConnectManager
 import com.habitschool.app.health.HealthConnectSnapshot
 import com.habitschool.app.health.HealthConnectSnapshotStore
 import com.habitschool.app.health.HealthConnectUiText
+import com.habitschool.app.health.HealthReadRetry
 import com.habitschool.app.widget.NativeSurfaceUpdater
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 class HealthConnectPermissionActivity : AppCompatActivity() {
@@ -109,7 +111,9 @@ class HealthConnectPermissionActivity : AppCompatActivity() {
         setLoading(true)
         val previousSnapshot = snapshotStore.read()
         val snapshot = try {
-            healthConnectManager.syncTodaySteps()
+            HealthReadRetry.run { healthConnectManager.syncTodaySteps() }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             Log.e("HealthConnectSync", "manual sync failed", error)
             setLoading(false)

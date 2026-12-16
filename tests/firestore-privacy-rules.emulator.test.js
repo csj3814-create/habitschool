@@ -20,6 +20,7 @@ import {
     updateDoc,
     where,
 } from 'firebase/firestore';
+import { buildMeditationHrRecord } from '../js/meditation-hr.js';
 
 const emulatorHost = process.env.FIRESTORE_EMULATOR_HOST || '';
 const shouldRun = /^.+:\d+$/.test(emulatorHost);
@@ -109,6 +110,28 @@ describe.skipIf(!shouldRun)('Firestore privacy and economy boundaries', () => {
         await assertFails(getDoc(doc(anonymousDb, 'daily_logs/owner_2026-07-11')));
         await assertSucceeds(getDoc(doc(ownerDb, 'daily_logs/owner_2026-07-11')));
         await assertFails(getDoc(doc(otherDb, 'daily_logs/owner_2026-07-11')));
+    });
+
+    // 앱이 실제로 만드는 모양을 그대로 쓴다. 규칙이 막으면 화면은 멀쩡하고 저장만 조용히 빠진다.
+    it('lets the owner save the meditation heart rate the app builds, and nothing malformed', async () => {
+        const ownerDb = testEnv.authenticatedContext('owner').firestore();
+        const otherDb = testEnv.authenticatedContext('other').firestore();
+        const path = 'daily_logs/owner_2026-07-08';
+        const completedAt = '2026-07-08T01:05:00.000Z';
+        const record = buildMeditationHrRecord({
+            status: 'ok', startBpm: 72, endBpm: 64, minBpm: 61, coverage: 0.9,
+            originPackage: 'com.nothing.smartcenter',
+        }, { forCompletedAt: completedAt });
+
+        await assertSucceeds(setDoc(doc(ownerDb, path), {
+            userId: 'owner',
+            date: '2026-07-08',
+            sleepAndMind: { meditationDone: true, meditationDurationSec: 300, meditationCompletedAt: completedAt },
+        }));
+        await assertSucceeds(updateDoc(doc(ownerDb, path), { 'sleepAndMind.meditationHr': record }));
+        await assertFails(updateDoc(doc(otherDb, path), { 'sleepAndMind.meditationHr': record }));
+        await assertFails(updateDoc(doc(ownerDb, path), { 'sleepAndMind.meditationHr': { ...record, startBpm: 999 } }));
+        await assertFails(updateDoc(doc(ownerDb, path), { 'sleepAndMind.meditationHr': { ...record, extra: 'x' } }));
     });
 
     it('allows only public activity stats to signed-out visitors', async () => {

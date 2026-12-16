@@ -13,8 +13,8 @@
  * 주소는 누구든 만들 수 있다. 말이 안 되는 값은 버린다.
  * 의존성이 없는 순수 모듈이다.
  */
-import { healthConnectOriginLabel } from './health-connect-body.js?v=649';
-import { formatClockInZone, getActiveMemberTimeZone, getDateStringInZone } from './member-time.js?v=649';
+import { healthConnectOriginLabel } from './health-connect-body.js?v=650';
+import { formatClockInZone, getActiveMemberTimeZone, getDateStringInZone } from './member-time.js?v=650';
 
 // 이 번호 이상의 Android 셸만 수면·운동 권한을 선언한다. 체성분과 같이 1.0.10(13)에서
 // 선언한다 — 프로덕션 액세스 재신청 전에 건강 권한을 늘리지 않기로 했다. 1.0.9(12)에는
@@ -175,8 +175,44 @@ function sanitizeSleepSession(raw) {
         light: minutes(raw?.light, inBed) ?? 0,
         staged: raw?.staged === true,
         origin: String(raw?.origin || '').slice(0, 200),
-        segments: sanitizeStageSegments(raw?.seg, inBed)
+        segments: sanitizeStageSegments(raw?.seg, inBed),
+        heartRate: sanitizeSleepHeartRate(raw, inBed)
     };
+}
+
+// 자는 동안 심박(1.0.20, 2026-12-17). 네이티브 SleepHeartRateCodec 이 5분 칸으로 요약해 보낸다.
+const SLEEP_HR_BUCKET_MINUTES = 5;
+// 누워 있던 시간의 이만큼은 재야 그 밤의 심박이라 부른다. 10분마다 재는 갤럭시 워치는 절반쯤 찬다.
+const MIN_SLEEP_HR_COVERAGE = 0.25;
+
+function sanitizeSleepHeartRate(raw, inBed) {
+    const [avg, min, buckets] = [raw?.hrAvg, raw?.hrMin, raw?.hrN].map(Number);
+    if (![avg, min, buckets].every(Number.isInteger)) return null;
+    if (min < 30 || avg > 230 || min > avg) return null;
+    if (buckets < 1 || buckets > Math.ceil(inBed / SLEEP_HR_BUCKET_MINUTES) + 1) return null;
+    return { avg, min, buckets };
+}
+
+/** 밤을 이루는 조각들의 심박을 하나로. 잰 시간이 모자라면 null. */
+function nightHeartRate(pieces, inBedMinutes) {
+    const measured = pieces.map((s) => s.heartRate).filter(Boolean);
+    const buckets = measured.reduce((total, hr) => total + hr.buckets, 0);
+    if (!buckets || buckets * SLEEP_HR_BUCKET_MINUTES < inBedMinutes * MIN_SLEEP_HR_COVERAGE) return null;
+    return {
+        hrAvg: Math.round(measured.reduce((total, hr) => total + hr.avg * hr.buckets, 0) / buckets),
+        hrMin: Math.min(...measured.map((hr) => hr.min))
+    };
+}
+
+/**
+ * 같은 밤이 심박 없이 다시 오면(앱을 열 때 제때 못 읽음) 저장해 둔 심박을 이어 붙인다.
+ * 밤이 달라졌으면 지난 심박을 null 로 지운다 — 저장이 merge 라 빼기만 하면 옛 값이 남는다.
+ */
+export function carrySleepHeartRate(night, saved) {
+    if (!night || Number(night.hrAvg) > 0 || !(Number(saved?.hrAvg) > 0)) return night;
+    const sameNight = Number(saved.startEpochMillis) === Number(night.startEpochMillis)
+        && Number(saved.endEpochMillis) === Number(night.endEpochMillis);
+    return { ...night, hrAvg: sameNight ? saved.hrAvg : null, hrMin: sameNight ? saved.hrMin : null };
 }
 
 // 수면 단계 번호 — 네이티브 HealthConnectActivityCodec.STAGE_CODE_* 와 같다.
@@ -278,6 +314,7 @@ function buildNight(candidates, todayStr) {
         startEpochMillis: clusterStart,
         endEpochMillis: clusterEnd,
         ...(stages.length ? { stages } : {}),
+        ...(nightHeartRate(night, inBedMinutes) || {}),
         asleepMinutes,
         inBedMinutes,
         awakeMinutes: sum('awake'),
@@ -490,6 +527,7 @@ export function buildSleepSyncRecord(night, { syncedAtEpochMillis = 0 } = {}) {
         hasStages: night.hasStages,
         ...(Number(night.pieces) > 1 ? { pieces: Math.min(12, Math.round(Number(night.pieces))) } : {}),
         ...(Array.isArray(night.stages) && night.stages.length ? { stages: night.stages.slice(0, MAX_NIGHT_SEGMENTS * 3) } : {}),
+        ...(night.hrAvg !== undefined ? { hrAvg: night.hrAvg, hrMin: night.hrMin ?? null } : {}),
         sleepHours: night.sleepHours,
         syncedAtEpochMillis: Number(syncedAtEpochMillis) || 0
     };

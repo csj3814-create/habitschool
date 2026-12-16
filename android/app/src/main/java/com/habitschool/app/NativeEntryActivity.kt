@@ -47,6 +47,21 @@ class NativeEntryActivity : Activity() {
             }
 
             data?.scheme == "habitschool" &&
+                data.host == "health-connect" &&
+                data.path == "/meditation-hr" -> {
+                startActivity(
+                    HealthConnectMeditationHrActivity.createIntent(
+                        context = this,
+                        source = source,
+                        returnTo = returnToUri ?: AppRoutes.sleepUri(source),
+                        startEpochMillis = data.getQueryParameter("start")?.toLongOrNull() ?: 0L,
+                        endEpochMillis = data.getQueryParameter("end")?.toLongOrNull() ?: 0L,
+                        forKey = data.getQueryParameter("for")?.takeUnless { it.isBlank() }?.take(40)
+                    )
+                )
+            }
+
+            data?.scheme == "habitschool" &&
                 data.host == "review" &&
                 data.path == "/request" -> {
                 startActivity(android.content.Intent(this, ReviewActivity::class.java))

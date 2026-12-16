@@ -19,9 +19,9 @@ import {
     HEALTH_CONNECT_SOURCE,
     buildHealthConnectStepData,
     buildPersistableStepData
-} from './health-connect-utils.js?v=649';
-import { buildSleepSyncRecord, sanitizeWorkoutDetail } from './health-connect-activity.js?v=649';
-import { withJosa } from './korean.js?v=649';
+} from './health-connect-utils.js?v=650';
+import { buildSleepSyncRecord, carrySleepHeartRate, sanitizeWorkoutDetail } from './health-connect-activity.js?v=650';
+import { withJosa } from './korean.js?v=650';
 
 const MAX_HEALTH_SESSIONS = 12;
 
@@ -114,14 +114,17 @@ export function buildHealthConnectAutoSavePatch({ savedLog = {}, stepImport = nu
     const night = activity?.sleep;
     const savedMind = log.sleepAndMind && typeof log.sleepAndMind === 'object' ? log.sleepAndMind : {};
     if (night && night.wakeDate === todayStr && !isUserEnteredSleep(savedMind)) {
-        const sync = buildSleepSyncRecord(night, { syncedAtEpochMillis: activity?.syncedAtEpochMillis });
         const savedSync = savedMind.sleepSync;
+        const sync = buildSleepSyncRecord(carrySleepHeartRate(night, savedSync), { syncedAtEpochMillis: activity?.syncedAtEpochMillis });
         const unchanged = Number(savedMind.sleepHours) === sync.sleepHours
             && savedSync
             && Number(savedSync.startEpochMillis) === sync.startEpochMillis
             && Number(savedSync.endEpochMillis) === sync.endEpochMillis
             && Number(savedSync.asleepMinutes) === sync.asleepMinutes
             // 단계 조각을 보내는 앱(2026-11-27)으로 바뀌면 같은 밤이라도 다시 저장해 그래프를 채운다.
+            // 자는 동안 심박(1.0.20)은 워치가 늦게 넘기기도 한다. 새로 왔으면 다시 저장한다.
+            && (Number(savedSync.hrAvg) || 0) === (Number(sync.hrAvg) || 0)
+            && (Number(savedSync.hrMin) || 0) === (Number(sync.hrMin) || 0)
             && (Array.isArray(savedSync.stages) ? savedSync.stages.length : 0) === (sync.stages ? sync.stages.length : 0);
         if (!unchanged) {
             patch.sleepAndMind = { sleepHours: sync.sleepHours, sleepSync: sync };

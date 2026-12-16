@@ -116,6 +116,7 @@ service cloud.firestore {
             'meditationMethodId',
             'meditationDurationSec',
             'meditationCompletedAt',
+            'meditationHr',
             'gratitude'
           ])
           && (!('sleepImageUrl' in sleepAndMind) || sleepAndMind.sleepImageUrl == null || sleepAndMind.sleepImageUrl is string)
@@ -140,7 +141,21 @@ service cloud.firestore {
               ))
           && (!('meditationDurationSec' in sleepAndMind) || sleepAndMind.meditationDurationSec == null || sleepAndMind.meditationDurationSec is number)
           && (!('meditationCompletedAt' in sleepAndMind) || sleepAndMind.meditationCompletedAt == null || sleepAndMind.meditationCompletedAt is string)
+          // 명상 앞뒤 워치 심박(2026-12-15, js/meditation-hr.js buildMeditationHrRecord). 포인트와 상관없다.
+          && (!('meditationHr' in sleepAndMind) || sleepAndMind.meditationHr == null || isValidMeditationHr(sleepAndMind.meditationHr))
           && (!('gratitude' in sleepAndMind) || sleepAndMind.gratitude == null || sleepAndMind.gratitude is string);
+    }
+
+    function isValidMeditationHr(hr) {
+      return hr is map
+          && hr.keys().hasOnly(['startBpm', 'endBpm', 'minBpm', 'coverage', 'origin', 'forCompletedAt', 'readAt'])
+          && hr.startBpm is number && hr.startBpm >= 30 && hr.startBpm <= 230
+          && hr.endBpm is number && hr.endBpm >= 30 && hr.endBpm <= 230
+          && (!('minBpm' in hr) || (hr.minBpm is number && hr.minBpm >= 30 && hr.minBpm <= 230))
+          && (!('coverage' in hr) || (hr.coverage is number && hr.coverage >= 0 && hr.coverage <= 1))
+          && (!('origin' in hr) || (hr.origin is string && hr.origin.size() <= 120))
+          && (!('forCompletedAt' in hr) || (hr.forCompletedAt is string && hr.forCompletedAt.size() <= 40))
+          && (!('readAt' in hr) || (hr.readAt is string && hr.readAt.size() <= 40));
     }
 
     // 헬퍼 함수: 포인트 검증 (클라이언트 조작으로 코인 무한 발행 방지)

@@ -152,7 +152,11 @@ class HabitschoolLauncherActivity : AppCompatActivity() {
         val (snapshot, activityJson) = coroutineScope {
             val activity = async {
                 withTimeoutOrNull(AUTO_HEALTH_SYNC_TIMEOUT_MS) {
-                    runCatching { HealthConnectActivityCodec.toJson(healthConnectManager.readTodayActivity()) }
+                    runCatching {
+                        HealthConnectActivityCodec.toJson(
+                            healthConnectManager.readTodayActivity(HealthConnectManager.LAUNCH_SLEEP_HEART_RATE_BUDGET_MILLIS)
+                        )
+                    }
                         .onFailure { error -> Log.w(TAG, "Launch activity read failed", error) }
                         .getOrNull()
                 }
