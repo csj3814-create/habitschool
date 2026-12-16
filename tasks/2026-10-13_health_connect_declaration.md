@@ -1,4 +1,9 @@
-# Health Connect 권한 선언 · 데이터 보안 (1.0.19)
+# Health Connect 권한 선언 · 데이터 보안 (1.0.20)
+
+> **2026-12-17 1.0.20 준비 — 콘솔에는 아직 저장하지 않았다.** 새 권한은 없고 심박 쓰임만 둘 늘었다(명상 심박 변화, 자는 동안 평균·최저 심박).
+> 고칠 칸은 **심박수** 하나(아래 상자)와 로그인 세부정보의 짧은 안내다. 건강 앱 양식에는 임시저장이 없고 관리형 게시가 꺼져 있어
+> 「저장」하면 곧바로 검토로 간다. 운영 번들(1.0.19)에는 이 기능이 없으므로 **프로덕션 1.0.20 제출과 같은 때** 저장한다(12-04 제출 34 거부와 같은 일을 피한다).
+> 그 전에 개인정보처리방침(1-라)을 먼저 운영에 올린다.
 
 처음 작성 2026-10-13(1.0.10). **2026-12-03 1.0.17, 2026-12-04 1.0.18 → 같은 날 1.0.19 로 고침.** Play Console → 앱 콘텐츠 → **건강 앱**(Health Connect 권한 질문이 이 양식 안에 있다), **데이터 보안**에 넣을 문구.
 코드와 맞춘 사실만 적었다 (`HealthConnectManager.kt`, `js/health-connect-*.js`, `js/health-cards.js`, `privacy.html` 1-라).
@@ -224,14 +229,17 @@ Removed in version 1.0.19 (versionCode 22). Only internal-test builds (1.0.16 to
 
 **심박수 (READ_HEART_RATE)**
 ```
-Habit School shows heart rate during a walk, run, hike or ride, averaged per minute, as the 'Avg HR N bpm' item and the 'Heart rate' graph on its workout card on the 'Exercise' tab. Heart rate is read only for the time of that workout.
+Habit School shows heart rate during a walk, run, hike or ride, averaged per minute, as the 'Avg HR N bpm' item and the 'Heart rate' graph on its workout card on the 'Exercise' tab. It also shows two more readings on the 'Mind' tab, to the member only: (1) average and lowest heart rate during last night's sleep on the sleep card, and (2) how heart rate changed from the start to the end of a meditation, only when the member taps 'See watch heart rate change' after finishing it. Heart rate is read only for the time of that workout, that sleep, or that meditation (from 2 minutes before it to 1 minute after).
 
-Where to see it: 'Exercise' tab → 'Today's steps' card → 'Import from Health Connect' (after the first import it reads 'Refresh from Health Connect') → allow → the card of a workout recorded with a watch.
+Where to see it: 'Exercise' tab → 'Today's steps' card → 'Import from Health Connect' (after the first import it reads 'Refresh from Health Connect') → allow → the card of a workout recorded with a watch. Sleep: 'Mind' tab → 'Sleep analysis' card → 'Avg HR asleep' and 'Lowest HR' at the bottom of the sleep card (shown when the watch recorded heart rate during that sleep). Meditation: 'Mind' tab → 'Today's meditation' card → finish a session → 'See watch heart rate change'.
+
+These readings describe the member's own record; the app gives no diagnosis or medical judgement and awards no points for them. Sleep and meditation heart rate are never shown to other members.
 
 Read only while the app is open; never written or deleted. Not used for advertising, sold, or shared with third parties.
 
-「운동」 탭 걷기·달리기·등산·자전거 운동 카드에 운동하는 동안의 심박을 1분 단위로 줄여 「평균 심박 N bpm」 칸과 「심박」 그래프로 보여 줍니다. 그 운동 시간의 심박만 읽습니다.
-보는 곳: 「운동」 탭 → 「오늘의 걸음수」 카드 → 「Health Connect에서 가져오기」(한 번 가져온 뒤에는 「Health Connect 다시 가져오기」) → 허용 → 워치로 기록한 운동 카드.
+「운동」 탭 걷기·달리기·등산·자전거 운동 카드에 운동하는 동안의 심박을 1분 단위로 줄여 「평균 심박 N bpm」 칸과 「심박」 그래프로 보여 줍니다. 「마음」 탭에서는 본인에게만 두 가지를 더 보여 줍니다. (1) 어젯밤 자는 동안의 평균·가장 낮은 심박(수면 카드), (2) 명상을 마친 회원이 「워치 심박 변화 보기」를 눌렀을 때만, 명상 처음과 끝의 심박 변화. 그 운동·그 수면·그 명상(앞 2분부터 뒤 1분까지) 시간의 심박만 읽습니다.
+보는 곳: 「운동」 탭 → 「오늘의 걸음수」 카드 → 「Health Connect에서 가져오기」(한 번 가져온 뒤에는 「Health Connect 다시 가져오기」) → 허용 → 워치로 기록한 운동 카드. 수면은 「마음」 탭 → 「수면 분석」 카드의 수면 카드 맨 아래 「자는 동안 평균 심박」·「가장 낮은 심박」(그 수면 동안 워치가 심박을 쟀을 때 보입니다). 명상은 「마음」 탭 → 「오늘의 명상」 카드 → 명상을 마친 뒤 「워치 심박 변화 보기」.
+본인의 기록을 보여 줄 뿐 진단이나 의학적 판단을 하지 않고, 포인트를 주지도 않습니다. 수면·명상 심박은 다른 회원에게 보이지 않습니다.
 앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
 ```
 
@@ -273,7 +281,7 @@ Google Drive 링크의 「/view」 뒤 「?usp=…」(Drive …/view 로 끝내�
 
 ```
 1) Exercise tab > Today's steps > Import (or Refresh) from Health Connect: steps; workout cards: km, pace, kcal, avg HR and HR graph (watch-recorded walk or run).
-2) Mind tab > Sleep analysis: sleep (stages if saved).
+2) Mind tab > Sleep analysis: sleep, avg/lowest HR. Today's meditation > finish > See watch heart rate change.
 3) My records tab > score strip > (first time) tap the consent note > Agree and use > My body composition > Health Connect: weight, body fat, BMR; height in the result box's last paragraph.
 Video: https://youtu.be/QTPXzYrnFIc
 ```
