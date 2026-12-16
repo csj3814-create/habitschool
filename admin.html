@@ -1505,6 +1505,8 @@
     // 치른 셈이다. 진행 중인 호출이 있으면 그 약속을 같이 쓴다.
     let adminMemberSnapshotInFlight = null;
     let adminMemberSnapshotCache = null;
+    // 새로고침을 눌렀으면 서버가 10분 동안 들고 있는 명단도 건너뛰고 새로 읽는다.
+    let adminMemberSnapshotStale = false;
     // 자산&HBT 한 화면에서 포인트 내역과 HBT 거래가 같은 payload 를 쓴다.
     let adminEconomyCache = null;
     let adminEconomyInFlight = null;
@@ -1530,10 +1532,11 @@
     async function fetchAdminMemberSnapshot(force = false) {
         if (!force && adminMemberSnapshotCache) return adminMemberSnapshotCache;
         if (!force && adminMemberSnapshotInFlight) return adminMemberSnapshotInFlight;
-        const request = getAdminMembersCallable({ force })
+        const request = getAdminMembersCallable({ force: force || adminMemberSnapshotStale })
             .then((response) => {
                 const snapshot = toMemberSnapshot(response.data?.members);
                 adminMemberSnapshotCache = snapshot;
+                adminMemberSnapshotStale = false;
                 return snapshot;
             })
             .finally(() => {
@@ -2553,6 +2556,7 @@
         cache = null;
         adminMemberSnapshotInFlight = null;
         adminMemberSnapshotCache = null;
+        adminMemberSnapshotStale = true;
         adminEconomyCache = null;
         document.getElementById(`tab-error-${name}`)?.remove();
         loadTab(name);
@@ -3631,6 +3635,7 @@
         // 매달려 있는 요청을 그대로 두면 '다시 시도' 가 같은 것을 또 기다린다.
         adminMemberSnapshotInFlight = null;
         adminMemberSnapshotCache = null;
+        adminMemberSnapshotStale = true;
         adminEconomyCache = null;
         tabLoaded['members'] = false;
         loadMembers();

@@ -218,6 +218,7 @@ const {
 const { GALLERY_COMMENT_NOTIFICATION_TYPES } = require("./gallery-comments");
 const { decideGalleryCommentPush, buildGalleryCommentPushPayload } = require("./gallery-comment-push");
 const { isChatbotFriendNotification, getNotificationFriendshipId, decideChatbotFriendPush } = require("./chatbot-friend-push");
+const { packAdminCache, unpackAdminCache } = require("./admin-cache-pack");
 
 // Firebase
 admin.initializeApp();
@@ -12744,8 +12745,8 @@ exports.getAdminMembers = onCall(
                 const cached = await cacheRef.get();
                 const data = cached.exists ? cached.data() : null;
                 const builtAt = data?.builtAt?.toMillis ? data.builtAt.toMillis() : 0;
-                if (data?.members && Date.now() - builtAt < ADMIN_MEMBERS_CACHE_MS) {
-                    return { members: data.members, total: data.total, cached: true, builtAt };
+                if (data?.packed && Date.now() - builtAt < ADMIN_MEMBERS_CACHE_MS) {
+                    return { ...unpackAdminCache(data.packed), cached: true, builtAt };
                 }
             } catch (error) {
                 console.warn("[getAdminMembers] 캐시 읽기 실패:", error?.message || error);
@@ -12754,9 +12755,9 @@ exports.getAdminMembers = onCall(
 
         const built = await buildAdminMemberList();
         try {
-            // 1MB 를 넘길 수 있다. 넘치면 캐시를 포기하고 계산 결과만 준다 —
-            // 쪼개 담는 복잡도보다, 캐시가 없는 편이 낫다(그래도 읽기는 서버에서 한다).
-            await cacheRef.set({ ...built, builtAt: FieldValue.serverTimestamp() });
+            // 그대로 담으면 1MB 를 넘는다(회원 1,510명에 1.6MB). 눌러 담으면 0.16MB.
+            // 그래도 실패하면 캐시 없이 계산 결과만 준다.
+            await cacheRef.set({ packed: packAdminCache(built), builtAt: FieldValue.serverTimestamp() });
         } catch (error) {
             console.warn("[getAdminMembers] 캐시 저장 건너뜀:", error?.message || error);
         }
