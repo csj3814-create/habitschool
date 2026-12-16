@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     IN_APP_REVIEW_MIN_NATIVE_VERSION,
     PLAY_STORE_INTENT_URL,
     buildInAppReviewUrl,
     decidePlayReviewPrompt,
+    highestReachedStreakMilestone,
+    isQuietForPlayReview,
+    promptPlayReviewAfterRecord,
     recordPlayReviewAsked,
 } from '../js/play-review.js';
 import { readRawRepoFile, readRepoFile } from './source-helpers.js';
@@ -47,6 +50,23 @@ describe('플레이 앱 평점 부탁', () => {
         expect(decidePlayReviewPrompt({ ...BASE, state: sameDay, today: '2026-10-31' })).toBe('in-app');
     });
 
+    it('높은 단계로 부탁했으면 아래 단계 보상을 받을 때 다시 묻지 않는다', () => {
+        const after14 = recordPlayReviewAsked({ asked: { streak3: '2026-10-01' } }, 'streak14', '2026-10-30');
+        expect(after14.asked).toEqual({ streak3: '2026-10-01', streak7: '2026-10-30', streak14: '2026-10-30' });
+        const later = { ...BASE, state: after14, today: '2026-11-02' };
+        expect(decidePlayReviewPrompt({ ...later, milestoneId: 'streak7' })).toBeNull();
+        expect(decidePlayReviewPrompt({ ...later, milestoneId: 'streak30' })).toBe('in-app');
+    });
+
+    it('달성한 연속 기록 가운데 가장 높은 단계로 부탁한다', () => {
+        const done = { achieved: true };
+        expect(highestReachedStreakMilestone({})).toBeNull();
+        expect(highestReachedStreakMilestone(null)).toBeNull();
+        expect(highestReachedStreakMilestone({ streak1: done, diet7: done })).toBeNull();
+        expect(highestReachedStreakMilestone({ streak1: done, streak3: done, streak7: { achieved: false } })).toBe('streak3');
+        expect(highestReachedStreakMilestone({ streak3: done, streak7: done, streak14: done, streak30: done, streak60: done })).toBe('streak30');
+    });
+
     it('앱 안 창 주소와 스토어 주소', () => {
         expect(buildInAppReviewUrl('streak7')).toBe('habitschool://review/request?source=milestone-streak7');
         expect(PLAY_STORE_INTENT_URL).toContain('scheme=market;package=com.android.vending');
@@ -58,6 +78,13 @@ describe('플레이 앱 평점 부탁', () => {
             /showToast\(t\('milestone\.bonusPaid', \{ n: reward \}\)\);\s*const reviewPrompt = maybePromptPlayReview\(\{\s*uid: currentUser\.uid,\s*milestoneId,\s*nativeSource: getRememberedNativeAppSource\(\),\s*nativeVersion: getRememberedNativeAppVersion\(\),/
         );
         expect(readRepoFile('sw.js')).toContain("'./js/play-review.js?v=");
+    });
+
+    it('정산 뒤 마일스톤을 확인한 자리에서 부른다 — 「받기」를 누르지 않아도 닿는다', () => {
+        const core = readRawRepoFile('js/app-core.js');
+        const fn = core.slice(core.indexOf('async function refreshMilestonesAfterSettlement('), core.indexOf('async function reconcileSettlementAfterSave('));
+        expect(fn).toMatch(/const milestones = await renderMilestones\(uid\);[\s\S]*await promptPlayReviewAfterRecord\(\{\s*uid,\s*milestones,/);
+        expect(fn).toContain("getVisibleTabName() !== 'gallery' && isQuietForPlayReview()");
     });
 
     it('카드 문구에 보상 얘기가 없다 (플레이 정책)', () => {
@@ -78,5 +105,99 @@ describe('플레이 앱 평점 부탁', () => {
         // 평점 창이 들어간 15 이상이면 된다 (1.0.13 = 16).
         expect(Number(gradle.match(/versionCode = (\d+)/)[1])).toBeGreaterThanOrEqual(15);
         expect(gradle).toContain('com.google.android.play:review-ktx');
+    });
+});
+
+describe('기록한 뒤에 부탁하기', () => {
+    const milestones = { streak1: { achieved: true }, streak3: { achieved: true }, streak7: { achieved: true } };
+    const ARGS = { uid: 'u1', milestones, nativeSource: 'android-shell', nativeVersion: '22' };
+    let store;
+    let location;
+
+    beforeEach(() => {
+        vi.useFakeTimers({ now: new Date('2026-12-16T03:00:00Z') });
+        store = new Map();
+        location = { href: '' };
+        vi.stubGlobal('localStorage', { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) });
+        vi.stubGlobal('window', { location });
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+    });
+
+    const run = async (args, ms = 70000) => {
+        const pending = promptPlayReviewAfterRecord({ ...ARGS, ...args });
+        await vi.advanceTimersByTimeAsync(ms);
+        return pending;
+    };
+    const saved = () => JSON.parse(store.get('habitschoolPlayReview:u1') || 'null');
+
+    it('조용한 순간이 오면 앱 안 평점 창을 부르고 한 번만 부탁한다', async () => {
+        let checks = 0;
+        expect(await run({ isQuiet: () => { checks += 1; return checks >= 3; } })).toBe('in-app');
+        expect(checks).toBe(3);
+        expect(location.href).toBe('habitschool://review/request?source=milestone-streak7');
+        expect(saved()).toEqual({ asked: { streak3: '2026-12-16', streak7: '2026-12-16' }, lastAskedDate: '2026-12-16' });
+
+        location.href = '';
+        vi.setSystemTime(new Date('2026-12-20T03:00:00Z'));
+        expect(await run({ isQuiet: () => true })).toBeNull();
+        expect(location.href).toBe('');
+    });
+
+    it('1분 동안 틈이 없으면 기억하지 않고 다음 기록으로 미룬다', async () => {
+        expect(await run({ isQuiet: () => false })).toBeNull();
+        expect(saved()).toBeNull();
+        expect(await run({ isQuiet: () => true })).toBe('in-app');
+    });
+
+    it('기다리는 사이 로그아웃했거나, 앱 밖이거나, 3일 연속을 못 했으면 부르지 않는다', async () => {
+        const isQuiet = vi.fn(() => true);
+        expect(await run({ isQuiet, isStillCurrent: () => false })).toBeNull();
+        expect(await run({ isQuiet, nativeSource: '' })).toBeNull();
+        expect(await run({ isQuiet, milestones: { streak1: { achieved: true } } })).toBeNull();
+        expect(await run({ isQuiet, milestones: null })).toBeNull();
+        expect(isQuiet).not.toHaveBeenCalled();
+        expect(saved()).toBeNull();
+        expect(location.href).toBe('');
+    });
+
+    it('글 쓰는 중·다른 창이 뜬 때·화면을 떠난 때는 조용한 순간이 아니다', () => {
+        const el = (shown) => ({ getClientRects: () => (shown ? [{}] : []) });
+        const doc = (over = {}) => ({ visibilityState: 'visible', activeElement: { matches: () => false }, querySelectorAll: () => [el(false)], ...over });
+        expect(isQuietForPlayReview(doc())).toBe(true);
+        expect(isQuietForPlayReview(doc({ activeElement: null }))).toBe(true);
+        expect(isQuietForPlayReview(doc({ visibilityState: 'hidden' }))).toBe(false);
+        expect(isQuietForPlayReview(doc({ activeElement: { matches: () => true } }))).toBe(false);
+        expect(isQuietForPlayReview(doc({ querySelectorAll: () => [el(false), el(true)] }))).toBe(false);
+    });
+});
+
+describe('「받기」는 3일 연속을 달성한 날부터 보인다', () => {
+    const css = readRawRepoFile('styles-guest-demo.css').replace(/\r\n/g, '\n');
+
+    it('3일 연속을 달성했으면 초기 회원에게도 마일스톤을 편다', () => {
+        for (const stage of ['repeat', 'forming']) {
+            expect(css).toContain(`#dashboard[data-lifecycle="${stage}"]:not([data-streak-milestone]) .dashboard-more-tools`);
+            expect(css).not.toContain(`#dashboard[data-lifecycle="${stage}"] .dashboard-more-tools`);
+        }
+    });
+
+    it('1일짜리 보상만 있으면 펴지 않고, 3일 연속을 달성하면 다 받을 때까지 펴 둔다', () => {
+        const core = readRawRepoFile('js/app-core.js').replace(/\r\n/g, '\n');
+        const start = core.indexOf('function syncStreakMilestoneOnDashboard(');
+        const source = core.slice(start, core.indexOf('\n}', start) + 2);
+        const dashboard = { dataset: {} };
+        // eslint-disable-next-line no-new-func
+        const sync = new Function('document', `${source}; return syncStreakMilestoneOnDashboard;`)({ getElementById: () => dashboard });
+        sync({ streak1: { achieved: true } });
+        expect(dashboard.dataset).toEqual({});
+        sync({ streak3: { achieved: true, bonusClaimed: false } });
+        expect(dashboard.dataset).toEqual({ streakMilestone: 'true' });
+        sync({ streak3: { achieved: true, bonusClaimed: true }, diet3: { achieved: true } });
+        expect(dashboard.dataset).toEqual({ streakMilestone: 'true' });
+        sync({});
+        expect(dashboard.dataset).toEqual({});
     });
 });
