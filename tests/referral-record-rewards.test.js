@@ -107,10 +107,9 @@ describe('화면', () => {
         expect(CORE).toContain('checkReferralProgressNotifications(user.uid)');
     });
 
-    it('연속 기록 보상을 받은 순간에 초대를 권한다 — 평점 요청이 뜬 때는 다음으로 미룬다', () => {
+    it('연속 기록 보상을 받은 순간에 초대를 권한다', () => {
         const claim = CORE.slice(CORE.indexOf('window.claimMilestoneBonus = async function'), CORE.indexOf('window.claimMilestoneBonus = async function') + 2500);
-        expect(claim).toContain('const reviewPrompt = maybePromptPlayReview(');
-        expect(claim).toContain('if (!reviewPrompt) maybeOfferInviteAfterStreakReward(');
+        expect(claim).toContain('maybeOfferInviteAfterStreakReward(currentUser.uid, milestoneId)');
         expect(HTML).toContain('id="invite-after-reward"');
     });
 });

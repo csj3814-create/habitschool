@@ -186,7 +186,7 @@ import { decideWeeklyMissionGate, describeWeeklyMissionGate } from './mission-ga
 import { decideFeatureAccess, hasHealthProfileData, hasMeasuredScoreData, lockedFeatureList, resolveFeatureUnlockConfig } from './feature-unlock.js?v=648';
 import { parseHealthConnectBodyPayload, describeHealthConnectBody, supportsHealthConnectBody, isOlderThanSavedBody, compareHealthConnectHeight, describeHealthConnectHeight, healthConnectHeightButtonLabel } from './health-connect-body.js?v=648';
 import { MEDITATION_HR_PARAM_KEYS, parseMeditationHrPayload, supportsMeditationHr, practiceWindowFromLog, computeMeditationHrChange, buildMeditationHrRecord, normalizeMeditationHrRecord, describeMeditationHr, canRetryMeditationHr } from './meditation-hr.js?v=648';
-import { buildPlayStoreIntentUrl, isQuietForPlayReview, maybePromptPlayReview, promptPlayReviewAfterRecord } from './play-review.js?v=648';
+import { askPlayReviewAfterSave, buildPlayStoreIntentUrl, isQuietForPlayReview } from './play-review.js?v=648';
 import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=648';
 import { createSharedImportTimeline } from './shared-import-timing.js?v=648';
 import { buildHealthConnectAutoSavePatch, carryAiAnalysis, describeHealthConnectAutoSave } from './health-connect-autosave.js?v=648';
@@ -8775,6 +8775,9 @@ async function checkMilestones(userId) {
     }
 }
 
+// 마지막으로 그린 마일스톤 { uid, milestones }. 저장 직후 별점 창을 띄울지 볼 때 쓴다.
+let _renderedMilestones = null;
+
 // 마일스톤 UI 렌더링 (프로그레시브)
 // 돌려주는 값: 그린 milestones. 읽거나 그리지 못했으면 null.
 async function renderMilestones(userId, prefetchedData) {
@@ -8791,6 +8794,7 @@ async function renderMilestones(userId, prefetchedData) {
             today: getKstDateString()
         });
         const milestones = reconciled.milestones;
+        _renderedMilestones = { uid: userId, milestones };
         syncStreakMilestoneOnDashboard(milestones);
 
         const grid = document.getElementById('badges-grid');
@@ -8914,13 +8918,7 @@ window.claimMilestoneBonus = async function (milestoneId) {
             : null;
 
         showToast(t('milestone.bonusPaid', { n: reward }));
-        const reviewPrompt = maybePromptPlayReview({
-            uid: currentUser.uid,
-            milestoneId,
-            nativeSource: getRememberedNativeAppSource(),
-        });
-        // 평점 요청이 뜬 때는 초대를 다음 보상으로 미룬다 — 한 순간에 하나만 부탁한다.
-        if (!reviewPrompt) maybeOfferInviteAfterStreakReward(currentUser.uid, milestoneId);
+        maybeOfferInviteAfterStreakReward(currentUser.uid, milestoneId);
         const pointEl = document.getElementById('point-balance');
         const currentPts = parseInt(pointEl?.textContent) || 0;
         const nextBalance = authoritativeBalance ?? (currentPts + reward);
@@ -12036,16 +12034,7 @@ async function refreshMilestonesAfterSettlement(uid, docId, settledLog = null) {
     try {
         if (!await checkMilestones(uid)) return;
         if (categories !== null) _milestoneCheckedCategories.set(docId, categories);
-        const milestones = await renderMilestones(uid);
-        // 연속 기록을 달성한 순간에 플레이 평점을 부탁한다(이미 달성해 둔 회원은 이번 기록 때). 앱 밖이면 아무 일도 없다.
-        await promptPlayReviewAfterRecord({
-            uid,
-            milestones,
-            nativeSource: getRememberedNativeAppSource(),
-            isStillCurrent: () => auth.currentUser?.uid === uid,
-            // 카드에서 스토어로 가면 beforeunload 가 불려 갤러리 목록을 비운다(cleanupGalleryResources). 갤러리를 보는 중에는 미룬다.
-            isQuiet: () => getVisibleTabName() !== 'gallery' && isQuietForPlayReview(),
-        });
+        await renderMilestones(uid);
     } catch (error) {
         console.warn('[저장 후] 마일스톤 갱신 실패:', error?.message || error);
     }
@@ -27342,8 +27331,23 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
             _dashboardCache.ts = 0;
             _assetCache.ts = 0;
             setTimeout(() => updateRecordFlowGuides(getVisibleTabName()), 0);
-            // 완료 토스트가 뜬 다음 한 박자 뒤에 공유를 권한다.
+            // 연속 기록을 달성한 앱 회원에게는 저장 직후에 플레이 별점 창을 띄운다(play-review.js).
+            let reviewAsked = null;
+            if (uploadFailures.length === 0) {
+                askPlayReviewAfterSave({
+                    uid: user.uid,
+                    getMilestones: () => (_renderedMilestones?.uid === user.uid ? _renderedMilestones.milestones : null),
+                    nativeSource: getRememberedNativeAppSource(),
+                    nativeVersion: getRememberedNativeAppVersion(),
+                    isStillCurrent: () => auth.currentUser?.uid === user.uid,
+                    // 앱 주소로 가면 beforeunload 가 불려 갤러리 목록을 비운다(cleanupGalleryResources). 갤러리를 보는 중에는 미룬다.
+                    isQuiet: () => getVisibleTabName() !== 'gallery' && isQuietForPlayReview(),
+                }).then((how) => { reviewAsked = how; })
+                    .catch((error) => console.warn('[저장 후] 별점 창을 띄우지 못함:', error?.message || error));
+            }
+            // 완료 토스트가 뜬 다음 한 박자 뒤에 공유를 권한다. 별점 창을 띄웠으면 다음 저장으로 미룬다 — 한 순간에 하나만 부탁한다.
             setTimeout(() => {
+                if (reviewAsked) return;
                 maybeShowShareAfterSave({
                     user,
                     savedLog: galleryHydrationData,

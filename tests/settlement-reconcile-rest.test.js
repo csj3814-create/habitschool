@@ -54,7 +54,7 @@ function loadReconcile({
         // 저장하지 않고 적고 있던 감사 일기
         'gratitude-journal': element({ value: '아직 저장 안 한 감사' })
     };
-    const calls = { milestoneChecks: [], milestoneRenders: 0, reviewPrompts: [], rest: [], sdkReads: 0, reload: 0, cache: [], info: [], dashboard: 0, profile: [] };
+    const calls = { milestoneChecks: [], milestoneRenders: 0, rest: [], sdkReads: 0, reload: 0, cache: [], info: [], dashboard: 0, profile: [] };
     const responses = [...dailyLogResponses];
     const env = {
         APP_ENV: appEnv,
@@ -86,9 +86,6 @@ function loadReconcile({
         onRefreshFailure: () => () => {},
         checkMilestones: async (uid) => { calls.milestoneChecks.push(uid); return milestoneCheckOk(); },
         renderMilestones: async () => { calls.milestoneRenders += 1; return { streak3: { achieved: true } }; },
-        promptPlayReviewAfterRecord: async (args) => { calls.reviewPrompts.push(args); return null; },
-        isQuietForPlayReview: () => true,
-        getRememberedNativeAppSource: () => 'android-shell',
         loadDataForSelectedDate: async () => { calls.reload += 1; },
         // 2.5초 기다림을 바로 넘긴다.
         setTimeout: (fn) => { fn(); return 0; },
@@ -267,8 +264,6 @@ describe('저장 뒤 정산 확인', () => {
         expect(r.calls.milestoneChecks).toEqual(['u1']);
         expect(r.calls.milestoneRenders).toBe(1);
         // 달성한 마일스톤을 그대로 넘겨 평점을 부탁한다(2026-12-16). 대상인지는 play-review.js 가 정한다.
-        expect(r.calls.reviewPrompts).toHaveLength(1);
-        expect(r.calls.reviewPrompts[0]).toMatchObject({ uid: 'u1', milestones: { streak3: { achieved: true } }, nativeSource: 'android-shell' });
     });
 
     it('점수 받은 분야가 그대로면 다시 묻지 않고, 늘면 다시 묻는다', async () => {
