@@ -72,3 +72,10 @@ English:
 > 수면 기록을 가져올 때, 그 수면 시간의 심박수만 읽어 평균과 가장 낮은 심박 두 숫자를 사용자 본인의 수면 카드에 보여 줍니다. 다른 사용자에게 공개되거나 광고·제3자 제공에 쓰이지 않습니다.
 
 > When sleep is imported, the app reads heart-rate records only for that sleep period and shows two numbers, average and lowest heart rate, on the user's own sleep card. They are never shown to other users, used for advertising or shared with third parties.
+
+## 운영 배포 기록 (2026-12-17, v650, 대표 승인)
+- [x] PR 12 를 main(v649, 별점 창)과 합쳐 머지. 전체 테스트 4,807개·규칙 테스트 통과, 스테이징 확인 뒤 운영.
+- [x] 운영 firestore.rules(`meditationHr`) → hosting 순서로 배포. 올라간 파일 98개가 저장소와 같음.
+- [x] functions 는 바뀐 것이 없어 배포하지 않음.
+- [ ] Android 1.0.20(23) 플레이 내부 테스트 업로드 → 대표 폰에서 명상·수면·운동 심박 확인.
+- [ ] 회원 출시 전: Play Health Connect 신고 문구에 명상·수면 심박 추가.
