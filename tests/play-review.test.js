@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-    IN_APP_REVIEW_MIN_NATIVE_VERSION,
     PLAY_STORE_INTENT_URL,
-    buildInAppReviewUrl,
     decidePlayReviewPrompt,
     highestReachedStreakMilestone,
     isQuietForPlayReview,
@@ -11,15 +9,19 @@ import {
 } from '../js/play-review.js';
 import { readRawRepoFile, readRepoFile } from './source-helpers.js';
 
-const BASE = { milestoneId: 'streak7', nativeSource: 'android-shell', nativeVersion: '15', state: {}, today: '2026-10-30' };
+const BASE = { milestoneId: 'streak7', nativeSource: 'android-shell', state: {}, today: '2026-10-30' };
 
 describe('플레이 앱 평점 부탁', () => {
-    it('1.0.12(15) 이상 셸은 앱 안 평점 창, 그 전 셸은 스토어 카드', () => {
-        expect(IN_APP_REVIEW_MIN_NATIVE_VERSION).toBe(15);
-        expect(decidePlayReviewPrompt(BASE)).toBe('in-app');
-        expect(decidePlayReviewPrompt({ ...BASE, nativeVersion: '14' })).toBe('store-card');
-        // 1.0.6 전 셸은 nativeVersion 을 붙이지 않는다.
-        expect(decidePlayReviewPrompt({ ...BASE, nativeVersion: '' })).toBe('store-card');
+    it('앱 회원에게는 눌러서 스토어로 가는 카드를 보여 준다', () => {
+        expect(decidePlayReviewPrompt(BASE)).toBe('store-card');
+    });
+
+    // 2026-12-16 v647: 누르지 않은 때에 habitschool://review/request 를 부르자 크롬이 앱 화면을 닫아 앱이 꺼졌다.
+    it('저절로 앱 주소를 부르지 않는다 — 이동은 카드 단추를 눌렀을 때뿐이다', () => {
+        const code = readRawRepoFile('js/play-review.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+        expect(code).not.toContain('habitschool://');
+        expect(code.match(/location/g)).toHaveLength(1);
+        expect(code).toMatch(/open\.addEventListener\('click', \(\) => \{[^}]*\}\);\s*window\.location\.href = PLAY_STORE_INTENT_URL;/);
     });
 
     it('셸 밖(웹·아이폰)과 연속 기록이 아닌 보상에서는 띄우지 않는다', () => {
@@ -28,7 +30,7 @@ describe('플레이 앱 평점 부탁', () => {
         expect(decidePlayReviewPrompt({ ...BASE, milestoneId: 'streak60' })).toBeNull();
         expect(decidePlayReviewPrompt({ ...BASE, milestoneId: 'diet7' })).toBeNull();
         ['streak3', 'streak7', 'streak14', 'streak30'].forEach((milestoneId) => {
-            expect(decidePlayReviewPrompt({ ...BASE, milestoneId })).toBe('in-app');
+            expect(decidePlayReviewPrompt({ ...BASE, milestoneId })).toBe('store-card');
         });
     });
 
@@ -38,8 +40,7 @@ describe('플레이 앱 평점 부탁', () => {
         // 같은 보상으로는 한 번만
         expect(decidePlayReviewPrompt({ ...BASE, milestoneId: 'streak3', state: after3 })).toBeNull();
         // 넘겼으면 7일 보상 때 다시
-        expect(decidePlayReviewPrompt({ ...BASE, state: after3 })).toBe('in-app');
-        expect(decidePlayReviewPrompt({ ...BASE, nativeVersion: '14', state: after3 })).toBe('store-card');
+        expect(decidePlayReviewPrompt({ ...BASE, state: after3 })).toBe('store-card');
         // 카드에서 스토어로 갔으면 더 묻지 않는다
         expect(decidePlayReviewPrompt({ ...BASE, state: { ...after3, wentToStore: true } })).toBeNull();
     });
@@ -47,7 +48,7 @@ describe('플레이 앱 평점 부탁', () => {
     it('밀린 보상을 한꺼번에 받아도 하루에 한 번만 부탁한다', () => {
         const sameDay = recordPlayReviewAsked({}, 'streak3', '2026-10-30');
         expect(decidePlayReviewPrompt({ ...BASE, state: sameDay })).toBeNull();
-        expect(decidePlayReviewPrompt({ ...BASE, state: sameDay, today: '2026-10-31' })).toBe('in-app');
+        expect(decidePlayReviewPrompt({ ...BASE, state: sameDay, today: '2026-10-31' })).toBe('store-card');
     });
 
     it('높은 단계로 부탁했으면 아래 단계 보상을 받을 때 다시 묻지 않는다', () => {
@@ -55,7 +56,7 @@ describe('플레이 앱 평점 부탁', () => {
         expect(after14.asked).toEqual({ streak3: '2026-10-01', streak7: '2026-10-30', streak14: '2026-10-30' });
         const later = { ...BASE, state: after14, today: '2026-11-02' };
         expect(decidePlayReviewPrompt({ ...later, milestoneId: 'streak7' })).toBeNull();
-        expect(decidePlayReviewPrompt({ ...later, milestoneId: 'streak30' })).toBe('in-app');
+        expect(decidePlayReviewPrompt({ ...later, milestoneId: 'streak30' })).toBe('store-card');
     });
 
     it('달성한 연속 기록 가운데 가장 높은 단계로 부탁한다', () => {
@@ -67,15 +68,14 @@ describe('플레이 앱 평점 부탁', () => {
         expect(highestReachedStreakMilestone({ streak3: done, streak7: done, streak14: done, streak30: done, streak60: done })).toBe('streak30');
     });
 
-    it('앱 안 창 주소와 스토어 주소', () => {
-        expect(buildInAppReviewUrl('streak7')).toBe('habitschool://review/request?source=milestone-streak7');
+    it('스토어 주소', () => {
         expect(PLAY_STORE_INTENT_URL).toContain('scheme=market;package=com.android.vending');
         expect(PLAY_STORE_INTENT_URL).toContain('S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.habitschool.app');
     });
 
     it('연속 기록 보상을 받은 직후에 부른다', () => {
         expect(readRawRepoFile('js/app-core.js')).toMatch(
-            /showToast\(t\('milestone\.bonusPaid', \{ n: reward \}\)\);\s*const reviewPrompt = maybePromptPlayReview\(\{\s*uid: currentUser\.uid,\s*milestoneId,\s*nativeSource: getRememberedNativeAppSource\(\),\s*nativeVersion: getRememberedNativeAppVersion\(\),/
+            /showToast\(t\('milestone\.bonusPaid', \{ n: reward \}\)\);\s*const reviewPrompt = maybePromptPlayReview\(\{\s*uid: currentUser\.uid,\s*milestoneId,\s*nativeSource: getRememberedNativeAppSource\(\),/
         );
         expect(readRepoFile('sw.js')).toContain("'./js/play-review.js?v=");
     });
@@ -110,9 +110,10 @@ describe('플레이 앱 평점 부탁', () => {
 
 describe('기록한 뒤에 부탁하기', () => {
     const milestones = { streak1: { achieved: true }, streak3: { achieved: true }, streak7: { achieved: true } };
-    const ARGS = { uid: 'u1', milestones, nativeSource: 'android-shell', nativeVersion: '22' };
+    const ARGS = { uid: 'u1', milestones, nativeSource: 'android-shell' };
     let store;
     let location;
+    let cards;
 
     beforeEach(() => {
         vi.useFakeTimers({ now: new Date('2026-12-16T03:00:00Z') });
@@ -120,6 +121,19 @@ describe('기록한 뒤에 부탁하기', () => {
         location = { href: '' };
         vi.stubGlobal('localStorage', { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) });
         vi.stubGlobal('window', { location });
+        cards = [];
+        const element = () => ({
+            children: [], listeners: {},
+            setAttribute() {}, focus() {},
+            addEventListener(type, fn) { this.listeners[type] = fn; },
+            append(...nodes) { this.children.push(...nodes); },
+            remove() { cards = cards.filter((card) => card !== this); },
+        });
+        vi.stubGlobal('document', {
+            querySelector: () => cards[0] || null,
+            createElement: element,
+            body: { appendChild: (card) => cards.push(card) },
+        });
     });
     afterEach(() => {
         vi.useRealTimers();
@@ -131,25 +145,45 @@ describe('기록한 뒤에 부탁하기', () => {
         await vi.advanceTimersByTimeAsync(ms);
         return pending;
     };
-    const saved = () => JSON.parse(store.get('habitschoolPlayReview:u1') || 'null');
+    const saved = () => JSON.parse(store.get('habitschoolPlayReviewCard:u1') || 'null');
 
-    it('조용한 순간이 오면 앱 안 평점 창을 부르고 한 번만 부탁한다', async () => {
+    it('조용한 순간이 오면 카드를 띄우고 한 번만 부탁한다. 누르기 전에는 이동하지 않는다', async () => {
         let checks = 0;
-        expect(await run({ isQuiet: () => { checks += 1; return checks >= 3; } })).toBe('in-app');
+        expect(await run({ isQuiet: () => { checks += 1; return checks >= 3; } })).toBe('store-card');
         expect(checks).toBe(3);
-        expect(location.href).toBe('habitschool://review/request?source=milestone-streak7');
+        expect(cards).toHaveLength(1);
+        expect(location.href).toBe('');
         expect(saved()).toEqual({ asked: { streak3: '2026-12-16', streak7: '2026-12-16' }, lastAskedDate: '2026-12-16' });
 
-        location.href = '';
+        cards = [];
         vi.setSystemTime(new Date('2026-12-20T03:00:00Z'));
         expect(await run({ isQuiet: () => true })).toBeNull();
-        expect(location.href).toBe('');
+        expect(cards).toHaveLength(0);
+    });
+
+    it('카드에서 평가하기를 누르면 스토어로 가고, 다음 단계에서 다시 묻지 않는다', async () => {
+        await run({ isQuiet: () => true });
+        const [, openButton] = cards[0].children[2].children;
+        openButton.listeners.click();
+        expect(location.href).toBe(PLAY_STORE_INTENT_URL);
+        expect(cards).toHaveLength(0);
+        expect(saved().wentToStore).toBe(true);
+        vi.setSystemTime(new Date('2026-12-30T03:00:00Z'));
+        expect(await run({ isQuiet: () => true, milestones: { ...milestones, streak30: { achieved: true } } })).toBeNull();
+    });
+
+    it('v647 까지 앱 안 창으로 부탁한 기록은 잇지 않고, 스토어에 간 회원만 빼 준다', async () => {
+        store.set('habitschoolPlayReview:u1', JSON.stringify({ asked: { streak7: '2026-12-16' }, lastAskedDate: '2026-12-16' }));
+        expect(await run({ isQuiet: () => true })).toBe('store-card');
+        store.clear();
+        store.set('habitschoolPlayReview:u1', JSON.stringify({ asked: { streak7: '2026-11-01' }, wentToStore: true }));
+        expect(await run({ isQuiet: () => true })).toBeNull();
     });
 
     it('1분 동안 틈이 없으면 기억하지 않고 다음 기록으로 미룬다', async () => {
         expect(await run({ isQuiet: () => false })).toBeNull();
         expect(saved()).toBeNull();
-        expect(await run({ isQuiet: () => true })).toBe('in-app');
+        expect(await run({ isQuiet: () => true })).toBe('store-card');
     });
 
     it('기다리는 사이 로그아웃했거나, 앱 밖이거나, 3일 연속을 못 했으면 부르지 않는다', async () => {
