@@ -12,17 +12,26 @@
  *
  * 비밀을 잃어버리면 v3로 옮긴 지갑은 복구할 수 없다. 값을 안전한 곳에 따로 보관해야 한다.
  *
- *   firebase functions:secrets:set WALLET_KEY_PEPPER
+ * **이 비밀을 새로 넣거나 지우지 말 것.** 운영은 Secret Manager 버전 2로 회원 지갑 전부가
+ * 잠겨 있다(2026-12-15). 아래는 모두 금지다.
+ *   - firebase functions:secrets:set WALLET_KEY_PEPPER   (새 버전이 생기고 다음 배포부터 그 값을 쓴다.
+ *     예전 버전을 지울지 물으면 반드시 No — Yes면 버전 2가 영구 삭제된다)
+ *   - firebase functions:secrets:prune / secrets:destroy, 콘솔의 버전 "Destroy"
+ * 새 값이 붙어 배포되면 아래 지문 확인이 pepper를 내주지 않고 멈춘다(wallet-key-fingerprint.js).
+ * 되돌리려면 보관해 둔 버전 2 값을 그대로 새 버전으로 넣고 다시 배포한다.
  */
 
 const crypto = require("crypto");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
+const { checkWalletSecret, currentProjectId } = require("./wallet-key-fingerprint");
 
 const WALLET_KEY_PEPPER = defineSecret("WALLET_KEY_PEPPER");
 
 // 버전을 재료에 넣는다. 나중에 파생 방식을 바꾸면 이 문자열만 올린다.
 const PEPPER_CONTEXT = "habitschool-wallet-key:v3";
+
+let warnedNotConfigured = false;
 
 function derivePepper(secret, uid) {
     return crypto.createHmac("sha256", secret).update(`${PEPPER_CONTEXT}:${uid}`).digest("hex");
@@ -45,9 +54,19 @@ exports.getWalletKeyPepper = onCall(
         const uid = request.auth.uid;
 
         const secret = WALLET_KEY_PEPPER.value();
-        if (!secret || secret.length < 32) {
+        const check = checkWalletSecret(secret, currentProjectId());
+        if (check.reason === "too-short") {
             console.error("WALLET_KEY_PEPPER 비밀이 없거나 너무 짧습니다.");
             throw new HttpsError("failed-precondition", "지갑 키 설정이 준비되지 않았습니다.");
+        }
+        if (check.reason === "mismatch") {
+            // 다른 값으로 pepper를 내주면 기존 지갑은 안 열리고 새 지갑은 다른 값으로 잠긴다.
+            console.error("WALLET_KEY_PEPPER 지문이 다릅니다. 회원 지갑을 잠근 비밀이 아닌 값이 배포됐습니다. pepper를 내주지 않습니다.");
+            throw new HttpsError("failed-precondition", "지갑 키 설정을 확인하는 중입니다. 잠시 후 다시 시도해 주세요.");
+        }
+        if (check.reason === "not-configured" && !warnedNotConfigured) {
+            warnedNotConfigured = true;
+            console.warn("WALLET_KEY_PEPPER 지문이 아직 등록되지 않아 확인 없이 내려줍니다(functions/wallet-key-fingerprint.js).");
         }
 
         return { pepper: derivePepper(secret, uid), walletVersion: 3 };

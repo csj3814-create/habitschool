@@ -6,7 +6,8 @@
 //   실제로 옮기기 (대표 승인 후에만):
 //     WALLET_KEY_PEPPER=... node scripts/migrate-wallet-keys-v2-to-v3.js <서비스계정키.json> --apply
 //
-//   비밀값은 `firebase functions:secrets:access WALLET_KEY_PEPPER --project prod` 로 본다.
+//   비밀값은 `gcloud secrets versions access 2 --secret=WALLET_KEY_PEPPER --project=habitschool-8497b` 로 본다.
+//   (운영 회원 지갑은 버전 2로 잠겨 있다. 버전 번호 없이 꺼내면 최신 버전이 나온다.)
 //   쓰기 전에 이미 v3인 회원 지갑을 그 비밀로 열어 보고, 열리지 않으면 아무것도 쓰지 않고 멈춘다.
 //
 // 왜 필요한가.

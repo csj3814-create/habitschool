@@ -128,6 +128,12 @@ node scripts/check-deployed-rules.mjs        # 스테이징과 운영. prod 만 
 - `gemini-2.0-flash`·`gemini-2.5-flash` 사용 금지 — 2.5 는 2026-12-01 부터 구글이 3.5-flash-lite 로 돌려 답하고 있었다.
 - **이름만 바꾸지 말 것.** 3.x 는 `thinkingBudget: 0` 을 400 오류로 거절한다. 생각 끄기는 `thinkingConfig: { thinkingLevel: 'minimal' }`. 모델을 바꾸면 실제로 불러 보고 배포한다.
 
+### 지갑 비밀 WALLET_KEY_PEPPER (절대 준수)
+- 회원 앱 지갑(v3)은 Secret Manager `WALLET_KEY_PEPPER` **버전 2** 없이는 열리지 않는다. 잃으면 복구할 수 없다(2026-12-15, 509개 전부 버전 2).
+- 금지: `firebase functions:secrets:set WALLET_KEY_PEPPER`, `functions:secrets:prune`, `functions:secrets:destroy`, 콘솔의 버전 Destroy, 비밀 삭제. 배포나 명령이 예전 비밀 버전을 지울지 물으면 **No**.
+- 새 값이 붙어 배포되면 `getWalletKeyPepper` 가 지문(`functions/wallet-key-fingerprint.js`)을 보고 멈춘다. 되돌리려면 SJ가 보관한 버전 2 값을 새 버전으로 넣고 다시 배포한다.
+- 비밀 값은 채팅·로그·메모리·커밋에 적지 않는다. 지문은 `scripts/wallet-key-fingerprint.js` 로 계산한다.
+
 ### Firebase SDK
 - 프로젝트 전체 버전: `12.19.0` — 다른 버전 동적 import 금지 (모든 `firebasejs/<버전>/` 이 같아야 한다. tests/firebase-sdk-version.test.js)
 - 2026-10-01 10.8.0 → 12.19.0. 10.8.0 의 Firestore 는 연결이 멈추거나 "INTERNAL ASSERTION FAILED:
