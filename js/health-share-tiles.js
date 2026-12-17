@@ -43,6 +43,35 @@ function durationText(minutes, english) {
     return h ? (m ? `${h}시간 ${m}분` : `${h}시간`) : `${m}분`;
 }
 
+// 이만큼까지 비면(워치가 몇 분 못 잰 것) 이어 그리고, 더 길게 비면 선을 끊는다.
+const HR_JOIN_CELLS = 3;
+// 세로 폭의 최소값. 심박이 거의 그대로인 걷기가 크게 출렁인 것처럼 보이지 않게 한다.
+const HR_MIN_SPAN = 30;
+
+/**
+ * 심박 칸(운동 시간을 고르게 나눈 평균, 0 은 못 잰 칸) → 그릴 선.
+ * runs 는 이어진 점 [{ t: 0~1, bpm }] 의 목록, from·to 는 그래프 세로 범위. 그릴 것이 없으면 null.
+ */
+export function heartRateCurve(hr) {
+    if (!Array.isArray(hr) || hr.length < 2 || hr.length > 600) return null;
+    const runs = [];
+    let last = -Infinity;
+    hr.forEach((raw, i) => {
+        const bpm = Number(raw);
+        if (!(bpm >= 30 && bpm <= 230)) return;
+        if (i - last > HR_JOIN_CELLS + 1) runs.push([]);
+        runs[runs.length - 1].push({ t: (i + 0.5) / hr.length, bpm });
+        last = i;
+    });
+    const drawable = runs.filter((run) => run.length >= 2);
+    if (!drawable.length) return null;
+    const beats = drawable.flat().map((p) => p.bpm);
+    const low = Math.min(...beats);
+    const high = Math.max(...beats);
+    const spare = Math.max(0, HR_MIN_SPAN - (high - low)) / 2;
+    return { runs: drawable, low, high, from: low - spare, to: high + spare };
+}
+
 /** 운동 타일에 쓸 글자·숫자. 그리기와 떼어 두어 테스트한다. */
 export function buildWorkoutTileModel(item, { english = false, startClock = '' } = {}) {
     if (!item || typeof item !== 'object') return null;
@@ -65,6 +94,7 @@ export function buildWorkoutTileModel(item, { english = false, startClock = '' }
         unit: km > 0 ? 'km' : '',
         stats,
         route: routePoints(item.route),
+        heart: heartRateCurve(item.hr),
         provider: String(item.providerLabel || 'Health Connect').slice(0, 30)
     };
 }
@@ -186,7 +216,79 @@ function drawRoute(ctx, points, box) {
     dot(ctx, ex, ey, '#FF6D00');
 }
 
-/** 동선이 없을 때(러닝머신·권한 없음·워치 앱이 안 씀) 그리는 육상 트랙. */
+/**
+ * 점 사이를 부드럽게 잇는다. 점보다 높이 솟거나 낮게 꺼지지 않는 곡선(단조 3차)이라
+ * 재지 않은 심박을 그려 넣지 않는다.
+ */
+function traceSmooth(ctx, points) {
+    const slopes = points.slice(1).map(([x, y], i) => (y - points[i][1]) / (x - points[i][0]));
+    const tangents = points.map((_, i) => {
+        if (i === 0) return slopes[0];
+        if (i === points.length - 1) return slopes[i - 1];
+        const [a, b] = [slopes[i - 1], slopes[i]];
+        return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+    });
+    ctx.moveTo(...points[0]);
+    for (let i = 1; i < points.length; i++) {
+        const [x0, y0] = points[i - 1];
+        const [x1, y1] = points[i];
+        const third = (x1 - x0) / 3;
+        ctx.bezierCurveTo(x0 + third, y0 + tangents[i - 1] * third, x1 - third, y1 - tangents[i] * third, x1, y1);
+    }
+}
+
+/** 운동하는 동안의 심박 (2026-12-17 대표: "운동 카드에는 수면 카드처럼 맥박수 그래프를"). 왼쪽 숫자는 최고·최저. */
+function drawHeartRate(ctx, heart, area) {
+    const box = { x: area.x + 20, y: area.y + 20, w: area.w - 20, h: area.h - 50 };
+    const bottom = area.y + area.h;
+    const xOf = (t) => box.x + t * box.w;
+    const yOf = (bpm) => box.y + (heart.to - bpm) / (heart.to - heart.from) * box.h;
+
+    ctx.save();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.font = `700 34px ${FONT}`;
+    ctx.textAlign = 'right';
+    // 최고와 최저가 붙어 있으면 숫자가 겹친다 — 최고만 적는다.
+    const marks = yOf(heart.low) - yOf(heart.high) >= 40 ? [heart.high, heart.low] : [heart.high];
+    marks.forEach((bpm) => {
+        const y = yOf(bpm);
+        ctx.beginPath();
+        ctx.moveTo(box.x, y);
+        ctx.lineTo(box.x + box.w, y);
+        ctx.stroke();
+        ctx.fillText(String(Math.round(bpm)), box.x - 14, y + 12);
+    });
+
+    const fill = ctx.createLinearGradient(0, box.y, 0, bottom);
+    fill.addColorStop(0, 'rgba(255, 82, 82, 0.42)');
+    fill.addColorStop(1, 'rgba(255, 82, 82, 0.02)');
+    const lines = heart.runs.map((run) => run.map(({ t, bpm }) => [xOf(t), yOf(bpm)]));
+    lines.forEach((points) => {
+        ctx.beginPath();
+        traceSmooth(ctx, points);
+        ctx.lineTo(points[points.length - 1][0], bottom);
+        ctx.lineTo(points[0][0], bottom);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+    });
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(255, 82, 82, 0.6)';
+    ctx.shadowBlur = 18;
+    ctx.strokeStyle = '#FF7A70';
+    ctx.lineWidth = 9;
+    lines.forEach((points) => {
+        ctx.beginPath();
+        traceSmooth(ctx, points);
+        ctx.stroke();
+    });
+    ctx.restore();
+}
+
+/** 동선도 심박도 없을 때(러닝머신·권한 없음·워치 앱이 안 씀) 그리는 육상 트랙. */
 function drawTrack(ctx, box) {
     const w = box.w;
     const h = Math.min(box.h, w * 0.5);
@@ -228,6 +330,7 @@ export function drawWorkoutTile(canvas, model) {
 
     const box = { x: SAFE.x + 70, y: SAFE.y + 120, w: SAFE.w - 140, h: 330 };
     if (model.route.length >= 2) drawRoute(ctx, model.route, box);
+    else if (model.heart) drawHeartRate(ctx, model.heart, box);
     else drawTrack(ctx, box);
 
     ctx.textAlign = 'center';

@@ -196,7 +196,7 @@ describe('시간축 수면 그래프', () => {
 
 describe('러닝 동선 · 심박 · 페이스 (1.0.16)', async () => {
     const { sanitizeWorkoutDetail } = await import('../js/health-connect-activity.js');
-    const { buildWorkoutTileModel, buildSleepTileModel, formatClockDuration } = await import('../js/health-share-tiles.js');
+    const { buildWorkoutTileModel, buildSleepTileModel, formatClockDuration, heartRateCurve } = await import('../js/health-share-tiles.js');
     const route = [0, 500, 200, 300, 400, 100, 700, 200, 900, 500, 700, 800, 400, 900, 100, 700];
     const detailed = { ...run, route, hr: [0, 120, 135, 142, 150, 148], pace: [400, 390, 0, 380, 370] };
 
@@ -247,6 +247,31 @@ describe('러닝 동선 · 심박 · 페이스 (1.0.16)', async () => {
         expect(formatClockDuration(0, 0, 3723000)).toBe('1:02:03');
         expect(JSON.stringify(buildWorkoutTileModel(detailed, { english: true }))).not.toMatch(/[가-힣]/);
         expect(buildWorkoutTileModel({ minutes: 0 })).toBeNull();
+    });
+
+    it('운동 타일 심박 그래프 — 짧은 빈칸은 잇고, 길게 비면 끊고, 없으면 그리지 않는다', () => {
+        // 1분 칸 12개: 3칸 빈 곳은 한 선, 4칸 빈 곳은 새 선
+        const curve = heartRateCurve([100, 120, 0, 0, 0, 140, 0, 0, 0, 0, 150, 130]);
+        expect(curve.runs.map((run) => run.map((p) => p.bpm))).toEqual([[100, 120, 140], [150, 130]]);
+        expect(curve.runs[0][0].t).toBeCloseTo(0.5 / 12);
+        expect([curve.low, curve.high, curve.from, curve.to]).toEqual([100, 150, 100, 150]);
+        // 거의 그대로인 심박은 세로 폭을 30 으로 넓혀 크게 출렁여 보이지 않게
+        const flat = heartRateCurve([100, 104, 102]);
+        expect(flat.to - flat.from).toBe(30);
+        // 이을 점이 없거나 말이 안 되는 값
+        for (const bad of [undefined, [], [120], [0, 0, 0], [120, 0, 0, 0, 0, 130], ['x', 999, 5]]) {
+            expect(heartRateCurve(bad)).toBeNull();
+        }
+        expect(buildWorkoutTileModel(run).heart).toBeNull();
+        expect(buildWorkoutTileModel({ ...run, hr: [120, 130] }).heart.high).toBe(130);
+    });
+
+    it('운동 타일: 동선 → 심박 → 트랙 순서로 있는 것을 그린다', () => {
+        const draw = readFileSync('js/health-share-tiles.js').split('export function drawWorkoutTile(canvas, model) {')[1];
+        const at = (text) => draw.indexOf(text);
+        expect(at('drawRoute(ctx')).toBeGreaterThan(-1);
+        expect(at('else if (model.heart) drawHeartRate(ctx')).toBeGreaterThan(at('drawRoute(ctx'));
+        expect(at('else drawTrack(ctx')).toBeGreaterThan(at('drawHeartRate(ctx'));
     });
 
     it('공유 카드 수면 타일 모델', () => {
