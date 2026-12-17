@@ -158,6 +158,15 @@ describe('셸과 웹이 같은 말을 한다 (1.0.21)', () => {
         expect([...order].sort((a, b) => a - b)).toEqual(order);
         expect(Number(CODEC.match(/MAX_ENCODED_LENGTH = ([\d_]+)/)[1].replace('_', ''))).toBeLessThanOrEqual(6500);
     });
+    it('동의 뒤에만 열리는 단추로 한 번 가져온 폰에서만 체성분을 저절로 읽는다 (방침 1-라)', () => {
+        expect(LAUNCHER).toContain('if (!healthConnectManager.isBodyImportUsed()) return null');
+        expect(readRepoFile(`${base}/HealthConnectBodyActivity.kt`)).toContain('healthConnectManager.markBodyImportUsed()');
+        expect(readRepoFile('privacy.html')).toContain('「헬스커넥트」 단추를 누르셨을 때 처음 읽습니다');
+        expect(readRepoFile('en/privacy.html')).toContain('From then on, opening the app reads the latest value from the last 30 days');
+        const core = readRepoFile('js/app-core.js');
+        const button = core.slice(core.indexOf('window.importBodyFromHealthConnect'));
+        expect(button.slice(0, 900)).toContain('hasSensitiveDataConsent');
+    });
     it('체성분은 걸음수 권한과 따로이고, 단추로 돌아온 길에는 싣지 않는다', () => {
         expect(LAUNCHER).toContain('val body = async { readLaunchBodyJson(launchingUrl) }');
         expect(LAUNCHER).toContain('if (launchingUrl.getQueryParameter("hcStatus") != null) return null');

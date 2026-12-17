@@ -33,7 +33,7 @@
     <string name="native_health_onboarding_cta">연결 시작</string>
 
     <string name="native_health_privacy_title">Health Connect 권한 안내</string>
-    <string name="native_health_privacy_copy">해빛스쿨은 Health Connect에서 걸음 수, 수면, 운동(칼로리·거리·심박), 체성분(체중·체지방률·기초대사량·키)을 읽기만 하며, 쓰거나 지우지 않습니다. 걸음 수·수면·운동은 앱을 열 때 그날 기록에 저장되며 회원님이 직접 넣은 값은 덮지 않습니다. 체성분은 내 기록 탭의 체성분 칸을 채우고, 회원님이 저장을 누른 값만 계정에 저장됩니다. 광고에 쓰거나 판매하지 않습니다. 권한은 Health Connect 설정에서 언제든 끌 수 있습니다.</string>
+    <string name="native_health_privacy_copy">해빛스쿨은 Health Connect에서 걸음 수, 수면, 운동(칼로리·거리·심박), 체성분(체중·체지방률·기초대사량·키)을 읽기만 하며, 쓰거나 지우지 않습니다. 걸음 수·수면·운동은 앱을 열 때 그날 기록에 저장되며 회원님이 직접 넣은 값은 덮지 않습니다. 체성분은 내 기록 탭의 헬스커넥트 단추로 처음 가져오며, 그 뒤로는 앱을 열 때 새로 잰 값이 잰 날짜로 저장됩니다. 광고에 쓰거나 판매하지 않습니다. 권한은 Health Connect 설정에서 언제든 끌 수 있습니다.</string>
     <string name="native_health_privacy_cta">개인정보처리방침 보기</string>
     <string name="privacy_policy_path">/privacy.html</string>
 

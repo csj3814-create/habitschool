@@ -118,9 +118,9 @@ describe('앱을 열 때 실제로 저장한다', () => {
     });
 
     it('화면이 아니라 서버 기록을 보고, 못 보면 쓰지 않는다', () => {
-        const read = app.slice(app.indexOf('async function readTodayLogForHealthAutoSave('));
+        const read = app.slice(app.indexOf('async function readDailyLogForHealthAutoSave('));
         expect(read.slice(0, 600)).toContain('getDocFromServer(doc(db, \'daily_logs\', docId))');
-        expect(fn.match(/await readTodayLogForHealthAutoSave\(/g)).toHaveLength(3);
+        expect(fn.match(/await readDailyLogForHealthAutoSave\(/g)).toHaveLength(3);
         expect(fn.match(/if \(!savedLog\) return '';/g)).toHaveLength(3);
     });
 

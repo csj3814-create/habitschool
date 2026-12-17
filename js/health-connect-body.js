@@ -29,6 +29,8 @@ import { t } from './i18n.js?v=650';
 // 권한을 더하는 1.0.10(13)부터 버튼을 보인다.
 // (1.0.7 은 공유 대상 주소, 1.0.8 은 공유 파일을 서버로 올리는 데 먼저 썼다.)
 export const HEALTH_CONNECT_BODY_MIN_NATIVE_VERSION = 13;
+// 1.0.21: 단추로 한 번 가져온 뒤에는 앱을 열 때 저절로 저장한다.
+export const HEALTH_CONNECT_BODY_AUTOSAVE_MIN_NATIVE_VERSION = 24;
 
 const RANGES = Object.freeze({
     weight: [20, 300],

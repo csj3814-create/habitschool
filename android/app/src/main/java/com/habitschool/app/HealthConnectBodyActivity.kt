@@ -70,6 +70,7 @@ class HealthConnectBodyActivity : ComponentActivity() {
             returnToWeb(STATUS_FAILED)
             return
         }
+        healthConnectManager.markBodyImportUsed()
         if (!snapshot.hasAnyValue()) {
             returnToWeb(STATUS_EMPTY)
             return

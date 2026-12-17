@@ -158,6 +158,7 @@ class HabitschoolLauncherActivity : AppCompatActivity() {
     private suspend fun readLaunchBodyJson(launchingUrl: Uri): String? {
         // 체성분 단추로 막 가져온 길이다. 회원이 칸을 보고 저장한다.
         if (launchingUrl.getQueryParameter("hcStatus") != null) return null
+        if (!healthConnectManager.isBodyImportUsed()) return null
         return withTimeoutOrNull(AUTO_HEALTH_SYNC_TIMEOUT_MS) {
             runCatching {
                 HealthConnectBodyCodec.toJson(

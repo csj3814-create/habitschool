@@ -1,4 +1,7 @@
-# Health Connect 권한 선언 · 데이터 보안 (1.0.20)
+# Health Connect 권한 선언 · 데이터 보안 (1.0.21)
+
+> **2026-12-17 1.0.21 로 묶음.** 회원에게는 1.0.20 을 건너뛰고 1.0.21 하나로 낸다(새 권한 없음). 1.0.20 에서 바뀌는 **심박수** 칸에 더해,
+> 체성분이 앱을 열 때 저절로 저장되므로 **기초 대사율·체중·체지방** 칸과 **운동** 칸(어제 운동), 앱 설명도 아래 상자로 함께 바꾼다.
 
 > **2026-12-17 1.0.20 준비 — 콘솔에는 아직 저장하지 않았다.** 새 권한은 없고 심박 쓰임만 둘 늘었다(명상 심박 변화, 자는 동안 평균·최저 심박).
 > 고칠 칸은 **심박수** 하나(아래 상자)와 로그인 세부정보의 짧은 안내다. 건강 앱 양식에는 임시저장이 없고 관리형 게시가 꺼져 있어
@@ -63,8 +66,9 @@
 
 - **읽기만** 한다. 쓰기·삭제 권한 없음. 백그라운드 읽기(`READ_HEALTH_DATA_IN_BACKGROUND`) 없음
 - 읽는 때: 앱을 열 때, 운동 탭 「Health Connect에서 가져오기」, 마음 탭 「Health Connect에서 수면 가져오기」, 운동 카드 「💓 심박도 가져오기」, 「📊 내 기록」 탭 「🔗 헬스커넥트」 — 모두 앱이 앞에 있을 때
-- **걸음수·수면·운동은 앱을 열 때 그날 기록에 저장**된다(2026-10-14 부터). 회원이 직접 넣은 값은 덮지 않는다
-- **체성분은 칸만 채우고** 회원이 저장을 눌러야 계정(Firestore, 서울)에 저장된다
+- **걸음수·수면·운동은 앱을 열 때 그날 기록에 저장**된다(2026-10-14 부터). 어제 시작한 운동은 어제 기록에 더한다(1.0.21). 회원이 직접 넣은 값은 덮지 않는다
+- **체성분**: 「헬스커넥트」 단추를 누르면 칸만 채우고 회원이 저장한다. 그 단추를 한 번 쓴 폰에서는(1.0.21) 앱을 열 때 최근 30일의 가장 최근 값을 읽어 **잰 날짜로 저절로 저장**한다. 직접 넣은 날의 값은 덮지 않고, 건강정보 동의가 없으면 저장하지 않는다
+- **키는 저절로 저장하지 않는다** — 단추를 누를 때만 읽는다
 - 운동 경로는 읽지 않는다(1.0.18 부터), 운동 속도도 읽지 않는다(1.0.19 부터) — 위 2026-12-04 참고
 - 걸음수 요약만 위젯 표시용으로 기기에 캐시
 - 광고·마케팅 사용 없음, 판매 없음, 제3자 제공 없음
@@ -78,7 +82,7 @@
 해빛스쿨은 식단·운동·수면·마음 습관을 매일 기록하고 건강습관 점수(미국심장협회 Life's Essential 8 기반)와
 대사건강 점수로 변화를 보여 주는 습관 관리 앱입니다. Health Connect 에서 걸음수·수면·운동(칼로리·거리·심박)을
 읽어 「운동」 탭과 「마음」 탭의 그날 기록에 보여 주고 저장합니다. 체중·체지방률·기초대사량·키는 「내 기록」 탭의
-체성분 칸을 채우고, 회원이 저장을 눌렀을 때만 기록됩니다. 해빛스쿨은 Health Connect 에 쓰거나 지우지 않으며,
+「헬스커넥트」 버튼으로 가져오며, 그 뒤로는 새로 잰 체중·체지방률·기초대사량이 앱을 열 때 잰 날짜로 저장됩니다. 해빛스쿨은 Health Connect 에 쓰거나 지우지 않으며,
 받은 데이터를 광고에 쓰거나 판매·제3자 제공하지 않습니다.
 
 **English**
@@ -86,11 +90,11 @@ Habit School is a habit-tracking app where members log their diet, exercise, sle
 day and see their progress through a health habit score (based on the American Heart Association's Life's Essential 8)
 and a metabolic health score. It reads steps, sleep and exercise (calories, distance and heart rate)
 from Health Connect and shows and saves them in that day's log on the 'Exercise' and 'Mind' tabs. Weight, body fat,
-basal metabolic rate and height fill the body composition fields on the 'My records' tab and are saved only when the
-member taps Save. Habit School never writes to or deletes from Health Connect, and does not use the data for advertising,
+basal metabolic rate and height are imported with the 'Health Connect' button on the 'My records' tab; after that, new weight,
+body fat and basal metabolic rate measurements are saved under the date they were taken when the app opens. Habit School never writes to or deletes from Health Connect, and does not use the data for advertising,
 sell it, or share it with third parties.
 
-## 콘솔 칸별 문구 — 「건강 앱」 2단계 「건강 데이터 권한」 (1.0.19)
+## 콘솔 칸별 문구 — 「건강 앱」 2단계 「건강 데이터 권한」 (1.0.21)
 
 2026-12-04 정리. Play Console → 앱 콘텐츠 → 건강 앱 → 2단계 칸마다 아래 상자를 통째로 붙여 넣는다(영어 다음 한국어).
 화면 이름은 앱 글자 그대로다(한국어 `index.html`, 영어 `en/index.html`·`js/i18n-en.js`·`js/health-cards.js`).
@@ -105,11 +109,11 @@ Habit School fills the 'Basal metabolic rate' field of the 'My body composition'
 
 Where to see it: 'My records' tab → tap the score strip at the top ('Healthy habits …') → (first time) 'Health features need your consent …' → 'Agree and use' → 'My body composition' card → 'Health Connect' button → allow.
 
-Values only fill the fields; they are saved to the member's account only when the member taps Save. Read only while the app is open; never written or deleted. Not used for advertising, sold, or shared with third parties.
+The button fills the fields and the member taps Save. After that first import, a new measurement is saved under the date it was taken when the app opens, without overwriting values the member entered. Read only while the app is open; never written or deleted. Not used for advertising, sold, or shared with third parties.
 
 「내 기록」 탭 「나의 체성분」 카드의 「기초대사량」 칸을 Health Connect 최신 값으로 채웁니다.
 보는 곳: 「내 기록」 탭 → 맨 위 점수 띠(「건강습관 …」) → (처음이면) 「건강정보 기능은 동의가 필요해요 …」 → 「동의하고 사용하기」 → 「나의 체성분」 카드 → 「헬스커넥트」 버튼 → 허용.
-칸만 채우고, 회원이 저장을 누를 때만 계정에 저장합니다. 앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
+버튼을 누르면 칸을 채우고 회원이 저장합니다. 그렇게 한 번 가져온 뒤에는 새로 잰 값을 앱을 열 때 잰 날짜로 저장하며, 회원이 직접 넣은 값은 덮지 않습니다. 앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
 ```
 
 **체중 (READ_WEIGHT)**
@@ -118,11 +122,11 @@ Habit School fills the 'Weight' field of the 'My body composition' card and toda
 
 Where to see it: 'My records' tab → tap the score strip at the top ('Healthy habits …') → (first time) 'Health features need your consent …' → 'Agree and use' → 'My body composition' card → 'Health Connect' button → allow.
 
-Values only fill the fields; they are saved to the member's account only when the member taps Save. Read only while the app is open; never written or deleted. Not used for advertising, sold, or shared with third parties.
+The button fills the fields and the member taps Save. After that first import, a new measurement is saved under the date it was taken when the app opens, without overwriting values the member entered. Read only while the app is open; never written or deleted. Not used for advertising, sold, or shared with third parties.
 
 「나의 체성분」 카드의 「체중」 칸과 「식단」 탭의 오늘 체중 칸을 Health Connect 최신 값으로 채워 BMI·건강습관 점수에 씁니다.
 보는 곳: 「내 기록」 탭 → 맨 위 점수 띠(「건강습관 …」) → (처음이면) 「건강정보 기능은 동의가 필요해요 …」 → 「동의하고 사용하기」 → 「나의 체성분」 카드 → 「헬스커넥트」 버튼 → 허용.
-칸만 채우고, 회원이 저장을 누를 때만 계정에 저장합니다. 앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
+버튼을 누르면 칸을 채우고 회원이 저장합니다. 그렇게 한 번 가져온 뒤에는 새로 잰 값을 앱을 열 때 잰 날짜로 저장하며, 회원이 직접 넣은 값은 덮지 않습니다. 앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
 ```
 
 **체지방 (READ_BODY_FAT)**
@@ -131,11 +135,11 @@ Habit School fills the 'Body fat (%)' field of the 'My body composition' card wi
 
 Where to see it: 'My records' tab → tap the score strip at the top ('Healthy habits …') → (first time) 'Health features need your consent …' → 'Agree and use' → 'My body composition' card → 'Health Connect' button → allow.
 
-Values only fill the fields; they are saved to the member's account only when the member taps Save. Read only while the app is open; never written or deleted. Not used for advertising, sold, or shared with third parties.
+The button fills the fields and the member taps Save. After that first import, a new measurement is saved under the date it was taken when the app opens, without overwriting values the member entered. Read only while the app is open; never written or deleted. Not used for advertising, sold, or shared with third parties.
 
 「나의 체성분」 카드의 「체지방률」 칸을 Health Connect 최신 값으로 채우고, 체중과 함께 「체지방량」을 계산해 대사건강 점수에 씁니다.
 보는 곳: 「내 기록」 탭 → 맨 위 점수 띠(「건강습관 …」) → (처음이면) 「건강정보 기능은 동의가 필요해요 …」 → 「동의하고 사용하기」 → 「나의 체성분」 카드 → 「헬스커넥트」 버튼 → 허용.
-칸만 채우고, 회원이 저장을 누를 때만 계정에 저장합니다. 앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
+버튼을 누르면 칸을 채우고 회원이 저장합니다. 그렇게 한 번 가져온 뒤에는 새로 잰 값을 앱을 열 때 잰 날짜로 저장하며, 회원이 직접 넣은 값은 덮지 않습니다. 앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
 ```
 
 **키 (READ_HEIGHT)**
@@ -176,13 +180,13 @@ Read only while the app is open; never written or deleted. Not used for advertis
 
 **운동 (READ_EXERCISE)**
 ```
-Habit School shows each workout recorded today as a workout card (type, duration, start time) at the bottom of the 'Today's steps' card on the 'Exercise' tab, and counts active minutes for the physical-activity part of the health habit score. For members of a running group, a run read from Health Connect (e.g. recorded with a watch; distance and time) can also count as that day's group check-in (1 km or more, at 12 min/km or faster) and is added to the member's weekly running mileage.
+Habit School shows each workout recorded today as a workout card (a workout done yesterday is added to yesterday's log) (type, duration, start time) at the bottom of the 'Today's steps' card on the 'Exercise' tab, and counts active minutes for the physical-activity part of the health habit score. For members of a running group, a run read from Health Connect (e.g. recorded with a watch; distance and time) can also count as that day's group check-in (1 km or more, at 12 min/km or faster) and is added to the member's weekly running mileage.
 
 Where to see it: 'Exercise' tab → 'Today's steps' card → 'Import from Health Connect' (after the first import it reads 'Refresh from Health Connect') → allow.
 
 Read only while the app is open; never written or deleted. Not used for advertising, sold, or shared with third parties.
 
-오늘 한 운동을 「운동」 탭 「오늘의 걸음수」 카드 맨 아래 운동 카드(종류·운동 시간·시작 시각)로 보여 주고, 건강습관 점수의 신체활동 시간을 계산합니다. 달리기 모임 회원은 Health Connect 에서 읽은 달리기(예: 워치 기록, 거리·시간)가 그날 모임 인증(1km 이상, 1km에 12분 안)에도 쓰이고 이번 주 러닝 마일리지에도 더해집니다.
+오늘 한 운동을 「운동」 탭 「오늘의 걸음수」 카드 맨 아래 운동 카드(종류·운동 시간·시작 시각)로 보여 주고(어제 한 운동은 어제 기록에 더함), 건강습관 점수의 신체활동 시간을 계산합니다. 달리기 모임 회원은 Health Connect 에서 읽은 달리기(예: 워치 기록, 거리·시간)가 그날 모임 인증(1km 이상, 1km에 12분 안)에도 쓰이고 이번 주 러닝 마일리지에도 더해집니다.
 보는 곳: 「운동」 탭 → 「오늘의 걸음수」 카드 → 「Health Connect에서 가져오기」(한 번 가져온 뒤에는 「Health Connect 다시 가져오기」) → 허용.
 앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
 ```

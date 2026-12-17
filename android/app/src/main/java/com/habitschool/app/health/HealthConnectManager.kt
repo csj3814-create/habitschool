@@ -101,6 +101,19 @@ class HealthConnectManager(private val context: Context) {
         return client.permissionController.getGrantedPermissions().any { it in bodyPermissions }
     }
 
+    /**
+     * 체성분 단추로 한 번이라도 읽었는가. 그 단추는 웹에서 건강정보 동의를 한 회원에게만 열린다.
+     * 앱을 열 때의 자동 읽기는 이 뒤에만 한다 — Health Connect 설정에서 권한만 켠 사람의 체중을
+     * 동의 없이 읽지 않는다(개인정보처리방침 1-라).
+     */
+    fun isBodyImportUsed(): Boolean = bodyPrefs().getBoolean(KEY_BODY_IMPORT_USED, false)
+
+    fun markBodyImportUsed() {
+        bodyPrefs().edit().putBoolean(KEY_BODY_IMPORT_USED, true).apply()
+    }
+
+    private fun bodyPrefs() = context.getSharedPreferences(BODY_PREFS_NAME, Context.MODE_PRIVATE)
+
     suspend fun hasHeartRatePermission(): Boolean {
         val client = getClientOrNull() ?: return false
         return client.permissionController.getGrantedPermissions().containsAll(meditationHeartRatePermissions)
@@ -621,6 +634,8 @@ class HealthConnectManager(private val context: Context) {
         private val DETAIL_EXERCISE_TYPES = setOf("walking", "running", "running_treadmill", "hiking", "biking")
 
         private const val TAG = "HealthConnectManager"
+        private const val BODY_PREFS_NAME = "habitschool_health_body"
+        private const val KEY_BODY_IMPORT_USED = "import_used"
         private const val BODY_LOOKBACK_DAYS = 180L
         // 키는 자주 바꾸지 않는다. 몇 년 전에 넣은 값도 맞는 값이다.
         private const val HEIGHT_LOOKBACK_DAYS = 3650L

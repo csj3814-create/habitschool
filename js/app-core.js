@@ -184,7 +184,7 @@ import { isMeaningfulChange } from './metric-change.js?v=650';
 import { openRecordViewer, storageFileKind, pickFilesForDate, bloodTestSourceUrls } from './record-viewer.js?v=650';
 import { decideWeeklyMissionGate, describeWeeklyMissionGate } from './mission-gate.js?v=650';
 import { decideFeatureAccess, hasHealthProfileData, hasMeasuredScoreData, lockedFeatureList, resolveFeatureUnlockConfig } from './feature-unlock.js?v=650';
-import { parseHealthConnectBodyPayload, parseHealthConnectLaunchBody, describeHealthConnectBody, supportsHealthConnectBody, isOlderThanSavedBody, compareHealthConnectHeight, describeHealthConnectHeight, healthConnectHeightButtonLabel } from './health-connect-body.js?v=650';
+import { parseHealthConnectBodyPayload, parseHealthConnectLaunchBody, HEALTH_CONNECT_BODY_AUTOSAVE_MIN_NATIVE_VERSION, describeHealthConnectBody, supportsHealthConnectBody, isOlderThanSavedBody, compareHealthConnectHeight, describeHealthConnectHeight, healthConnectHeightButtonLabel } from './health-connect-body.js?v=650';
 import { MEDITATION_HR_PARAM_KEYS, parseMeditationHrPayload, supportsMeditationHr, practiceWindowFromLog, computeMeditationHrChange, buildMeditationHrRecord, normalizeMeditationHrRecord, describeMeditationHr, canRetryMeditationHr } from './meditation-hr.js?v=650';
 import { askPlayReviewAfterSave, buildPlayStoreIntentUrl, isQuietForPlayReview } from './play-review.js?v=650';
 import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=650';
@@ -5158,7 +5158,7 @@ const HEALTH_AUTOSAVE_READ_TIMEOUT_MS = 8000;
 const HEALTH_AUTOSAVE_WRITE_TIMEOUT_MS = 10000;
 let _healthAutoSaveInFlight = null;
 
-async function readTodayLogForHealthAutoSave(docId) {
+async function readDailyLogForHealthAutoSave(docId) {
     try {
         const snap = await withRejectingTimeout(
             getDocFromServer(doc(db, 'daily_logs', docId)),
@@ -5168,7 +5168,7 @@ async function readTodayLogForHealthAutoSave(docId) {
         return snap.exists() ? (snap.data() || {}) : {};
     } catch (error) {
         // 서버 기록을 못 보면 쓰지 않는다. 회원 값을 덮을 수 있다. 다음 실행 때 다시 한다.
-        console.warn('[health-autosave] 오늘 기록을 서버에서 읽지 못해 이번에는 건너뜀:', error?.message || error);
+        console.warn('[health-autosave] 기록을 서버에서 읽지 못해 이번에는 건너뜀:', docId.slice(-10), error?.message || error);
         return null;
     }
 }
@@ -5193,7 +5193,7 @@ async function autoSaveHealthConnectLaunchImport(params = {}) {
         const say = (message) => {
             if (!message) return;
             messages.push(message);
-            showToast(messages.join('\n'));
+            showToast(messages.join('\n'), { durationMs: 2000 + messages.length * 1500 });
         };
         if (stepImport || activity) say(await autoSaveTodayHealthLog(uid, todayStr, { stepImport, activity }));
         if (activity?.yesterdayExercises.length) {
@@ -5247,7 +5247,7 @@ async function commitHealthAutoSave(uid, dateStr, savedLog, patch) {
 
 async function autoSaveTodayHealthLog(uid, todayStr, { stepImport, activity }) {
     const docId = `${uid}_${todayStr}`;
-    const savedLog = await readTodayLogForHealthAutoSave(docId);
+    const savedLog = await readDailyLogForHealthAutoSave(docId);
     if (!savedLog) return '';
 
     const result = buildHealthConnectAutoSavePatch({ savedLog, stepImport, activity, todayStr });
@@ -5265,7 +5265,7 @@ async function autoSaveTodayHealthLog(uid, todayStr, { stepImport, activity }) {
 /** 어제 앱을 닫은 뒤에 한 운동 (1.0.21). 어제 기록에 더하기만 한다. */
 async function autoSaveYesterdayWorkouts(uid, yesterdayStr, exercises) {
     const docId = `${uid}_${yesterdayStr}`;
-    const savedLog = await readTodayLogForHealthAutoSave(docId);
+    const savedLog = await readDailyLogForHealthAutoSave(docId);
     if (!savedLog) return '';
 
     const result = buildYesterdayWorkoutPatch({ savedLog, exercises, yesterdayStr });
@@ -5323,7 +5323,7 @@ async function autoSaveLaunchBody(uid, todayStr, raw) {
     // 건강정보 동의가 없으면 쓰지 않는다. 처리했다고 적지도 않는다 — 동의하면 다음에 넣는다.
     if (userData.consents?.sensitive?.agreed !== true) return '';
 
-    const savedLog = await readTodayLogForHealthAutoSave(`${uid}_${date}`);
+    const savedLog = await readDailyLogForHealthAutoSave(`${uid}_${date}`);
     if (!savedLog) return '';
     const plan = planBodyAutoSave({ payload, latestDate, savedRecord, loggedWeight: savedLog.metrics?.weight, todayStr });
     if (!plan) {
@@ -18730,7 +18730,7 @@ async function saveBodyWeightToDailyLog(uid, recordDate, { bodyWeight, importedW
     // 서버를 보기 전에 넣을 값이 없다고 판명되면 읽지도 않는다.
     if (pickBodyWeightForDailyLog(inputs) === null) return true;
 
-    const savedLog = await readTodayLogForHealthAutoSave(docId);
+    const savedLog = await readDailyLogForHealthAutoSave(docId);
     if (!savedLog) return false;
     const weight = pickBodyWeightForDailyLog({ ...inputs, loggedWeight: savedLog.metrics?.weight });
     if (weight === null) return true;
@@ -19634,6 +19634,7 @@ window.applyPendingBodyCompositionImport = function () {
     setBodyCompositionStatus(`<div style="padding:10px 12px; background:#E0F2F1; border-radius:8px; font-size:13px; color:#004D40; line-height:1.6;">`
         + `🔗 ${escapeHtml(filled.join(', ') || t('profile.hc.values'))}${escapeHtml(derived)}. `
         + `${escapeHtml(describeHealthConnectBody(payload))}`
+        + (Number(getRememberedNativeAppVersion()) >= HEALTH_CONNECT_BODY_AUTOSAVE_MIN_NATIVE_VERSION ? ` ${escapeHtml(t('hcBody.autoNext'))}` : '')
         + (heightNote ? `<span id="hc-height-note" role="status" aria-live="polite" style="display:block; margin-top:6px;">${escapeHtml(heightNote)}`
             + (heightButton ? `<button type="button" onclick="window.useHealthConnectHeight()" style="display:block; margin-top:8px; padding:6px 12px; border:1px solid #80CBC4; border-radius:8px; background:#fff; color:#004D40; font-size:12px; cursor:pointer;">${escapeHtml(heightButton)}</button>` : '')
             + `</span>` : '')

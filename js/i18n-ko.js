@@ -310,6 +310,7 @@ export const KO_MESSAGES = {
     'hcAuto.bodyFat': '체지방률 {n}%',
     'hcAuto.bmr': '기초대사량 {n}kcal',
     'hcBody.ok': '{origin}에서 가져왔어요{when}. 골격근량·내장지방은 Health Connect 에 없어서 그대로 뒀어요. 확인하고 저장을 눌러 주세요.',
+    'hcBody.autoNext': '이제부터는 새로 재면 앱을 열 때 저절로 저장돼요.',
     'hcBody.none': 'Health Connect 에 최근 180일 체성분 기록이 없어요. 체중계 앱에서 Health Connect 연동을 켰는지 확인해 주세요.',
     'hcBody.permission': '체성분을 읽을 권한이 없어요. Health Connect 에서 해빛스쿨에 체중·체지방 읽기를 허용해 주세요.',
     'hcBody.unavailable': '이 폰에서는 Health Connect 를 쓸 수 없어요.',
