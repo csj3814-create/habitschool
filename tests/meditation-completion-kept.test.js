@@ -39,6 +39,7 @@ const slice = (header, endMarker) => {
 const DATE = '2026-12-03';
 const DRAFT_KEY = 'habitschool-meditation-draft-v1';
 const TIMER_KEY = 'habitschool-meditation-timer-v1';
+const METHOD_KEY = 'habitschool-meditation-method-v1';
 
 function createLocalStorage() {
     const map = new Map();
@@ -63,7 +64,10 @@ function loadMachine({
     nativeVersion = '',
     hrReady = true,
     sensitiveConsent = true,
-    cachedLog = docExists ? EXISTING_DOC_CACHE : NO_DOC_CACHE
+    cachedLog = docExists ? EXISTING_DOC_CACHE : NO_DOC_CACHE,
+    recentLogs = [],
+    tabBroughtBack = false,
+    localStorage = createLocalStorage()
 } = {}) {
     const sources = [
         slice('function createMeditationUiState(', '\nfunction readMeditationJson('),
@@ -77,8 +81,7 @@ function loadMachine({
         slice('window.cancelMeditationSession = function', '\nwindow.toggleMeditationSound = function')
     ].join('\n');
 
-    const calls = { toast: [], warn: [], info: [], writes: [], reconcile: [], cache: [], serverReads: 0, updateAttempts: 0, reload: 0 };
-    const localStorage = createLocalStorage();
+    const calls = { toast: [], warn: [], info: [], writes: [], reconcile: [], cache: [], serverReads: 0, updateAttempts: 0, reload: 0, logQueries: 0 };
     const timers = [];
     const listeners = {};
     const window = {
@@ -91,6 +94,7 @@ function loadMachine({
     const env = {
         window,
         localStorage,
+        sessionStorage: { getItem: (key) => (key === 'habitschoolTabBroughtBack' && tabBroughtBack ? '1' : null) },
         navigator: {},
         console: {
             ...console,
@@ -103,6 +107,12 @@ function loadMachine({
         normalizeMeditationLog,
         MEDITATION_DRAFT_STORAGE_KEY: DRAFT_KEY,
         MEDITATION_TIMER_STORAGE_KEY: TIMER_KEY,
+        MEDITATION_METHOD_STORAGE_KEY: METHOD_KEY,
+        collection: () => 'daily_logs', where: () => '', orderBy: () => '', limit: () => '', query: () => 'q',
+        getDocs: async () => {
+            calls.logQueries += 1;
+            return { docs: recentLogs.map((log) => ({ data: () => log })) };
+        },
         HEALTH_AUTOSAVE_READ_TIMEOUT_MS: 1000,
         HEALTH_AUTOSAVE_WRITE_TIMEOUT_MS: 1000,
         getSelectedRecordDateStr: () => DATE,
@@ -624,5 +634,87 @@ describe('명상 심박을 다음에 앱을 열 때 저절로 채운다', () => 
         expect(m.state().completedAt).toBe(DONE_AT);
         expect(hrWrites(m)).toHaveLength(1);
         expect(m.localStorage.has(WATCH_KEY)).toBe(false);
+    });
+});
+
+// 2026-12-17 대표: "호흡 명상 방법 기존에 했던 걸로 저장되어 있게 해줘. 복식호흡으로 바뀌어 있더라고."
+describe('지난번에 한 명상 방법으로 시작한다', () => {
+    const { ABDOMINAL, BOX, FOUR_SEVEN_EIGHT } = MEDITATION_METHOD_IDS;
+    const done = (date, methodId) => ({ date, sleepAndMind: { meditationDone: true, meditationMethodId: methodId, meditationDurationSec: 300 } });
+
+    it('「시작」한 방법이 앱을 새로 열어도 골라져 있다', () => {
+        const localStorage = createLocalStorage();
+        const first = loadMachine({ localStorage });
+        first.select(BOX);
+        first.start();
+        first.cancel();
+        const next = loadMachine({ localStorage });
+        next.apply({});
+        expect(next.state()).toMatchObject({ status: 'idle', done: false, methodId: BOX, durationSec: 300 });
+    });
+
+    it('칩만 눌러 본 방법은 기억하지 않는다', () => {
+        const localStorage = createLocalStorage();
+        const first = loadMachine({ localStorage });
+        first.select(BOX);
+        expect(localStorage.has(METHOD_KEY)).toBe(false);
+    });
+
+    it('이 기기에 기억이 없으면 최근 기록에서 한 번만 찾는다', async () => {
+        const recentLogs = [{ date: DATE, sleepAndMind: {} }, done('2026-12-02', FOUR_SEVEN_EIGHT), done('2026-12-01', BOX)];
+        const m = loadMachine({ recentLogs });
+        m.apply({});
+        expect(m.state().methodId).toBe(ABDOMINAL);
+        await m.flush();
+        expect(m.state()).toMatchObject({ status: 'idle', methodId: FOUR_SEVEN_EIGHT });
+        m.apply({});
+        await m.flush();
+        expect(m.state().methodId).toBe(FOUR_SEVEN_EIGHT);
+        expect(m.calls.logQueries).toBe(1);
+    });
+
+    it('찾는 사이 「시작」했으면 하던 명상을 바꾸지 않는다', async () => {
+        const m = loadMachine({ recentLogs: [done('2026-12-02', FOUR_SEVEN_EIGHT)] });
+        m.apply({});
+        m.select(BOX);
+        m.start();
+        await m.flush();
+        expect(m.state()).toMatchObject({ status: 'running', methodId: BOX });
+        expect(JSON.parse(m.localStorage.getItem(METHOD_KEY)).methodId).toBe(BOX);
+    });
+
+    it('명상한 적이 없으면 복식호흡이고, 다음에 다시 읽지 않는다', async () => {
+        const localStorage = createLocalStorage();
+        const m = loadMachine({ localStorage });
+        m.apply({});
+        await m.flush();
+        expect(m.state().methodId).toBe(ABDOMINAL);
+        const next = loadMachine({ localStorage });
+        next.apply({});
+        await next.flush();
+        expect(next.calls.logQueries).toBe(0);
+    });
+
+    it('지난 날짜를 열어 본 것이 더 새로운 기억을 덮지 않는다', () => {
+        const m = loadMachine();
+        m.localStorage.setItem(METHOD_KEY, JSON.stringify({ methodId: BOX, date: '2026-12-10' }));
+        m.apply(done(DATE, FOUR_SEVEN_EIGHT).sleepAndMind);
+        expect(JSON.parse(m.localStorage.getItem(METHOD_KEY)).methodId).toBe(BOX);
+    });
+});
+
+// 2026-12-17 에뮬레이터(크롬 147): 폰이 정리했다가 되살린 탭에서는 새로 고치거나 한 번 누른 뒤에도 "Continue to Habit School?" 창이 떴다.
+describe('크롬이 막는 화면에서는 셸을 부르지 않는다', () => {
+    const canOpen = (tabBroughtBack) => {
+        const m = loadMachine({ nativeVersion: '24', tabBroughtBack });
+        m.localStorage.setItem('habitschool_meditation_hr_watch', JSON.stringify({
+            uid: 'u1', dateStr: DATE, completedAt: new Date(Date.now() - 600000).toISOString(), durationSec: 300
+        }));
+        const opened = m.reopen();
+        return { opened, tries: JSON.parse(m.localStorage.getItem('habitschool_meditation_hr_watch')).reopenTries || 0 };
+    };
+    it('되살린 적 없는 탭에서만 부르고, 막힐 때는 횟수도 쓰지 않는다', () => {
+        expect(canOpen(false)).toEqual({ opened: true, tries: 1 });
+        expect(canOpen(true)).toEqual({ opened: false, tries: 0 });
     });
 });

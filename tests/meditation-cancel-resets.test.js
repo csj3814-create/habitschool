@@ -47,6 +47,7 @@ function loadMachine({ timerState }) {
         getMeditationMethodMeta: () => ({ id: 'abdominal_breathing', durationSec: 300 }),
         setMeditationCueTokenFromState: () => {},
         renderMeditationUi: () => {},
+        recallMeditationMethodFromLogs: async () => {},
         showToast: (m) => calls.toast.push(m),
         isEnglishLocale: () => false,
         MEDITATION_TIMER_STORAGE_KEY: 'k'

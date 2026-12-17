@@ -681,6 +681,7 @@ describe('준비 시간', () => {
             maybePlayMeditationRunningCue: () => calls.push('cue'),
             playMeditationCue: (kind) => calls.push(`play:${kind}`),
             startMeditationTimerTick: () => calls.push('tick'),
+            rememberMeditationMethod: () => {},
             rememberMeditationForHeartRate: () => {}
         };
         const names = Object.keys(env);

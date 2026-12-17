@@ -248,6 +248,7 @@ const MEDITATION_TIMER_STORAGE_KEY = 'habitschool-meditation-timer-v1';
 const MEDITATION_DRAFT_STORAGE_KEY = 'habitschool-meditation-draft-v1';
 const MEDITATION_SOUND_STORAGE_KEY = 'habitschool-meditation-sound-v1';
 const MEDITATION_VIDEO_STORAGE_KEY = 'habitschool-mindfulness-video-v1';
+const MEDITATION_METHOD_STORAGE_KEY = 'habitschool-meditation-method-v1';
 const MEDITATION_VIDEO_RANDOM_START_MAX_SEC = 240;
 const MEDITATION_VOICE_INTRO_CYCLES = 3;
 const MEDITATION_TTS_VOLUME = 0.72;
@@ -16293,7 +16294,7 @@ function createMeditationUiState(overrides = {}) {
     const methodMeta = getMeditationMethodMeta(
         overrides.methodId
         || explicitMethodId
-        || DEFAULT_MEDITATION_METHOD_ID
+        || getLastMeditationMethodId()
     );
     const rawDuration = Number(
         overrides.durationSec
@@ -16336,6 +16337,48 @@ function createMeditationUiState(overrides = {}) {
             ? overrides.completedAt
             : (typeof overrides.meditationCompletedAt === 'string' ? overrides.meditationCompletedAt : '')
     };
+}
+
+// 지난번에 한 명상 방법 (2026-12-17 대표: "기존에 했던 걸로 저장되어 있게 해줘. 복식호흡으로 바뀌어 있더라고").
+// 「시작」한 방법을 이 기기에 적어 둔다. 칩만 눌러 본 것은 적지 않는다.
+function getLastMeditationMethodId() {
+    return String(readMeditationJson(MEDITATION_METHOD_STORAGE_KEY)?.methodId || '') || DEFAULT_MEDITATION_METHOD_ID;
+}
+
+/** 방법을 적는다. date 가 있으면(지난 기록에서 배운 것) 이미 아는 것보다 새 기록일 때만 바꾼다. */
+function rememberMeditationMethod(methodId, date = getKstDateString(), { fromLog = false } = {}) {
+    const id = String(methodId || '').trim();
+    if (!id || getMeditationMethodMeta(id).id !== id) return false;
+    const known = readMeditationJson(MEDITATION_METHOD_STORAGE_KEY);
+    if (fromLog && known && String(known.date || '') >= date) return false;
+    writeMeditationJson(MEDITATION_METHOD_STORAGE_KEY, { methodId: id, date });
+    return true;
+}
+
+// 이 기기에 적어 둔 방법이 없으면(새 폰, 이 기능 전부터 쓰던 회원) 최근 기록에서 한 번만 찾는다.
+const MEDITATION_METHOD_LOOKUP_LOGS = 14;
+let _meditationMethodLookedUp = false;
+
+async function recallMeditationMethodFromLogs() {
+    const uid = auth.currentUser?.uid;
+    if (!uid || _meditationMethodLookedUp || readMeditationJson(MEDITATION_METHOD_STORAGE_KEY)) return;
+    _meditationMethodLookedUp = true;
+    const snapshot = await getDocs(query(
+        collection(db, 'daily_logs'), where('userId', '==', uid), orderBy('date', 'desc'), limit(MEDITATION_METHOD_LOOKUP_LOGS)
+    ));
+    const last = snapshot.docs
+        .map((entry) => ({ date: entry.data()?.date, ...normalizeMeditationLog(entry.data()?.sleepAndMind || {}) }))
+        .find((log) => log.meditationDone && log.meditationMethodId);
+    if (!last) {
+        // 다음에 또 읽지 않게 없다는 것도 적는다. 기다리는 사이 「시작」했으면 그대로 둔다.
+        if (!readMeditationJson(MEDITATION_METHOD_STORAGE_KEY)) writeMeditationJson(MEDITATION_METHOD_STORAGE_KEY, { methodId: '', date: '' });
+        return;
+    }
+    if (!rememberMeditationMethod(last.meditationMethodId, last.date, { fromLog: true })) return;
+    const state = _meditationUiState;
+    if (state?.status === 'idle' && !state.done && state.methodId === DEFAULT_MEDITATION_METHOD_ID) {
+        window.selectMeditationMethod(last.meditationMethodId);
+    }
 }
 
 function readMeditationJson(storageKey) {
@@ -17495,6 +17538,7 @@ function applyMeditationLogToUi(sleepAndMind = null, { selectedDateStr = getSele
 
     const saved = normalizeMeditationLog(sleepAndMind || {});
     rememberSavedMeditationHr(sleepAndMind, saved.meditationCompletedAt);
+    if (saved.meditationDone) rememberMeditationMethod(saved.meditationMethodId, selectedDateStr, { fromLog: true });
     let nextState = createMeditationUiState({
         dateStr: selectedDateStr,
         methodId: saved.meditationMethodId,
@@ -17566,6 +17610,9 @@ function applyMeditationLogToUi(sleepAndMind = null, { selectedDateStr = getSele
         startMeditationTimerTick();
     }
     resolvePendingMeditationHr();
+    recallMeditationMethodFromLogs().catch((error) => {
+        console.warn('[명상] 지난번에 한 방법을 찾지 못했다:', error?.message || error);
+    });
 }
 
 // ── 워치 심박 변화 (2026-12-15 워치 연동 계획 1단계, js/meditation-hr.js) ──
@@ -17739,6 +17786,15 @@ const MEDITATION_HR_REOPEN_MAX_TRIES = 3;
 const MEDITATION_HR_REOPEN_FALLBACK_MS = 4000;
 
 /**
+ * 누르지 않아도 크롬이 셸을 바로 열어 주는 탭인가. 폰이 정리했다가 되살린 탭은 새로 고치거나 한 번 누른 뒤에도
+ * "해빛스쿨로 계속할까요?" 창이 뜨고 멈춘다(2026-12-17 에뮬레이터, 크롬 147). 그때는 회원이 심박 단추를 누른다.
+ * 되살린 표시는 index.html head 가 탭에 남긴다.
+ */
+function canOpenShellWithoutTap() {
+    try { return sessionStorage.getItem('habitschoolTabBroughtBack') !== '1'; } catch (_) { return false; }
+}
+
+/**
  * 오래 비웠다 돌아와 어차피 새로 고칠 때, 채울 명상 심박이 있으면 셸을 거쳐 다시 연다. 거쳤으면 true.
  *
  * 앱이 뒤에 떠 있으면 아이콘을 눌러도 있던 화면만 앞으로 오고 셸은 돌지 않는다(2026-12-17 에뮬레이터, 크롬 147).
@@ -17749,6 +17805,7 @@ function reopenForMeditationHr() {
     if (!getRememberedNativeAppSource() || !supportsAutoMeditationHr(getRememberedNativeAppVersion())) return false;
     if (!getRememberedMeditationHrReady() || !window.hasSensitiveDataConsent?.()) return false;
     if (isActiveMeditationStatus(_meditationUiState?.status)) return false;
+    if (!canOpenShellWithoutTap()) return false;
     const watch = readMeditationWatch();
     const tries = Number(watch?.reopenTries) || 0;
     if (!watch || watch.record || tries >= MEDITATION_HR_REOPEN_MAX_TRIES) return false;
@@ -18343,6 +18400,7 @@ window.startMeditationSession = function() {
         endAtMs: Date.now() + (countdownSec * 1000)
     });
     writeMeditationTimerState(_meditationUiState);
+    rememberMeditationMethod(methodMeta.id);
     _meditationLastCueToken = '';
     if (_meditationUiState.methodId === MEDITATION_METHOD_IDS.MINDFULNESS) {
         prepareMindfulnessVideoStart();
