@@ -13,6 +13,9 @@
  *  - 운동: exercise.healthSessions 는 Health Connect 만 쓰는 칸이라 늘 새 목록으로 바꾼다.
  *    회원이 올린 운동 사진·영상(cardioList·strengthList)은 건드리지 않는다.
  *
+ *  - 어제 운동(1.0.21): 더하기만 한다. 있던 것은 지우지 않는다.
+ *  - 체성분(1.0.21): 직접 입력·사진·CSV 로 넣은 날은 둔다.
+ *
  * 의존성이 없는 순수 모듈이다(테스트에서 그대로 불러온다).
  */
 import {
@@ -20,7 +23,8 @@ import {
     buildHealthConnectStepData,
     buildPersistableStepData
 } from './health-connect-utils.js?v=650';
-import { buildSleepSyncRecord, carrySleepHeartRate, sanitizeWorkoutDetail } from './health-connect-activity.js?v=650';
+import { buildSleepSyncRecord, carrySleepHeartRate, exerciseDetail, isSameWorkout, sanitizeWorkoutDetail } from './health-connect-activity.js?v=650';
+import { isOlderThanSavedBody } from './health-connect-body.js?v=650';
 import { withJosa } from './korean.js?v=650';
 
 const MAX_HEALTH_SESSIONS = 12;
@@ -162,4 +166,94 @@ export function describeHealthConnectAutoSave(applied = {}, { english = false } 
     if (!parts.length) return '';
     // 조사는 마지막 말을 따른다 — 걸음만 반영한 날 「…3,335보을」 로 나갔다(2026-12-09).
     return `📲 Health Connect ${withJosa(parts.join(' · '), '을를')} 오늘 기록에 반영했어요.`;
+}
+
+/**
+ * 어제 기록에 더할 운동 (1.0.21). 저녁에 운동하고 다음 날 앱을 열면 그 운동이 빠졌다(2026-12-17).
+ *
+ * 오늘 운동과 달리 목록을 바꾸지 않고 더하기만 한다 — 어제 것은 시간이 모자라 다 못 읽고 올 수 있다.
+ * 같은 운동이 이미 있으면 새로 온 쪽에 정보가 더 많을 때만 바꾼다. 바꿀 것이 없으면 null.
+ */
+export function buildYesterdayWorkoutPatch({ savedLog = {}, exercises = [], yesterdayStr = '' } = {}) {
+    if (!yesterdayStr || !Array.isArray(exercises) || !exercises.length) return null;
+    const log = savedLog && typeof savedLog === 'object' ? savedLog : {};
+    if (log.date && log.date !== yesterdayStr) return null;
+
+    const saved = (Array.isArray(log.exercise?.healthSessions) ? log.exercise.healthSessions : [])
+        .filter((item) => item && typeof item === 'object');
+    const next = [...saved];
+    let added = 0;
+    let changed = false;
+    for (const item of sessionsForStorage(exercises)) {
+        const index = next.findIndex((kept) => isSameWorkout(kept, item));
+        if (index === -1) {
+            if (next.length >= MAX_HEALTH_SESSIONS) continue;
+            next.push(item);
+            added += 1;
+            changed = true;
+            continue;
+        }
+        const gain = exerciseDetail(item) - exerciseDetail(next[index]);
+        if (gain > 0 || (gain === 0 && item.minutes > (Number(next[index].minutes) || 0))) {
+            next[index] = item;
+            changed = true;
+        }
+    }
+    if (!changed) return null;
+    const sessions = carryAiAnalysis(next, saved).sort((a, b) => Number(a.startEpochMillis) - Number(b.startEpochMillis));
+    return { patch: { exercise: { healthSessions: sessions } }, added };
+}
+
+// 이보다 예전에 잰 체성분은 저절로 넣지 않는다. 「헬스커넥트」 단추로는 180일까지 가져올 수 있다.
+export const BODY_AUTOSAVE_MAX_AGE_DAYS = 30;
+
+function daysBetween(fromDateStr, toDateStr) {
+    return Math.round((Date.parse(`${toDateStr}T00:00:00Z`) - Date.parse(`${fromDateStr}T00:00:00Z`)) / 86400000);
+}
+
+/**
+ * 앱을 열 때 온 체성분을 어디에 쓸지 정한다 (1.0.21). 쓸 것이 없으면 null.
+ *
+ * payload       parseHealthConnectLaunchBody 결과
+ * latestDate    저장된 체성분 기록 중 가장 최근 날짜
+ * savedRecord   잰 날짜의 체성분 기록 (없으면 null)
+ * loggedWeight  잰 날짜의 일일 기록에 있는 체중
+ */
+export function planBodyAutoSave({ payload = null, latestDate = '', savedRecord = null, loggedWeight = null, todayStr = '' } = {}) {
+    const date = payload?.measuredDate;
+    if (!date || !todayStr) return null;
+    const age = daysBetween(date, todayStr);
+    if (!(age >= 0 && age <= BODY_AUTOSAVE_MAX_AGE_DAYS)) return null;
+    if (isOlderThanSavedBody(date, latestDate)) return null;
+
+    const has = (value) => value !== null && value !== undefined;
+    let keys = ['weight', 'bodyFatPct', 'fat', 'bmr'].filter((key) => has(payload[key]));
+    if (savedRecord) {
+        // 그날 것이 이미 있으면 같은 길로 들어온 값이고 더 나중에 잰 것일 때만 바꾼다.
+        const savedAt = Number(savedRecord.measuredAtEpochMillis) || 0;
+        if (savedRecord.source !== HEALTH_CONNECT_SOURCE || !savedAt || payload.measuredAtEpochMillis < savedAt) return null;
+        // 같은 측정이면 그때 안 온 값(체중만 먼저 오고 체지방률이 늦게 온 때)만 채운다.
+        if (payload.measuredAtEpochMillis === savedAt) keys = keys.filter((key) => !has(savedRecord[key]));
+        if (!keys.length) return null;
+    }
+
+    const measured = Object.fromEntries(keys.map((key) => [key, payload[key]]));
+    const logged = String(loggedWeight ?? '').trim();
+    const loggedByUs = savedRecord && logged !== '' && Number(logged) === Number(savedRecord.weight);
+    return {
+        date,
+        record: {
+            ...(savedRecord ? {} : { smm: null, fat: null, visceral: null, bmr: null }),
+            ...measured,
+            date,
+            source: HEALTH_CONNECT_SOURCE,
+            origin: payload.originLabel,
+            measuredAtEpochMillis: payload.measuredAtEpochMillis
+        },
+        profile: { ...measured, ...(measured.weight !== undefined ? { weightDate: date } : {}) },
+        // 일일 기록의 체중은 비어 있거나 우리가 넣은 값일 때만 쓴다. 직접 적은 값은 회원의 값이다.
+        logWeight: measured.weight !== undefined && (logged === '' || loggedByUs) && Number(logged || NaN) !== measured.weight
+            ? measured.weight
+            : null
+    };
 }

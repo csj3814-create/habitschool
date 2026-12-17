@@ -120,6 +120,6 @@ describe('Android 셸', () => {
         expect(MANAGER).toContain('withTimeoutOrNull(budgetMillis)');
         expect(MANAGER).toContain('const val LAUNCH_SLEEP_HEART_RATE_BUDGET_MILLIS = 600L');
         expect(readRepoFile(`${base}/HabitschoolLauncherActivity.kt`))
-            .toContain('readTodayActivity(HealthConnectManager.LAUNCH_SLEEP_HEART_RATE_BUDGET_MILLIS)');
+            .toContain('sleepHeartRateBudgetMillis = HealthConnectManager.LAUNCH_SLEEP_HEART_RATE_BUDGET_MILLIS');
     });
 });

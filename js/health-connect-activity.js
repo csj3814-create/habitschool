@@ -453,9 +453,17 @@ function fuseExercise(base, other) {
     return fused;
 }
 
-function exerciseDetail(item) {
+/** 운동 기록에 담긴 정보의 양. 같은 운동이면 이 값이 큰 쪽이 낫다. */
+export function exerciseDetail(item) {
     return (item.kcal ? 1 : 0) + (item.distanceKm ? 1 : 0)
         + (item.route ? 1 : 0) + (item.hr ? 1 : 0) + (item.pace ? 1 : 0);
+}
+
+/** 짧은 쪽 시간의 절반 넘게 겹치면 같은 운동이다. */
+export function isSameWorkout(a, b) {
+    const overlap = Math.min(a.endEpochMillis, b.endEpochMillis) - Math.max(a.startEpochMillis, b.startEpochMillis);
+    const shorter = Math.min(a.endEpochMillis - a.startEpochMillis, b.endEpochMillis - b.startEpochMillis);
+    return overlap > 0 && overlap * 2 > shorter;
 }
 
 /**
@@ -469,11 +477,7 @@ export function mergeOverlappingExercises(items = []) {
         ((b.route ? 1 : 0) - (a.route ? 1 : 0))
         || (exerciseDetail(b) - exerciseDetail(a)) || (b.minutes - a.minutes) || (a.startEpochMillis - b.startEpochMillis));
     for (const item of ordered) {
-        const index = kept.findIndex((k) => {
-            const overlap = Math.min(k.endEpochMillis, item.endEpochMillis) - Math.max(k.startEpochMillis, item.startEpochMillis);
-            const shorter = Math.min(k.endEpochMillis - k.startEpochMillis, item.endEpochMillis - item.startEpochMillis);
-            return overlap > 0 && overlap * 2 > shorter;
-        });
+        const index = kept.findIndex((k) => isSameWorkout(k, item));
         if (index === -1) kept.push(item);
         else kept[index] = fuseExercise(kept[index], item);
     }
@@ -483,7 +487,7 @@ export function mergeOverlappingExercises(items = []) {
 /**
  * 주소의 hcActivity 를 읽는다. 없거나 깨졌으면 null.
  */
-export function parseHealthConnectActivity(raw, { todayStr = '' } = {}) {
+export function parseHealthConnectActivity(raw, { todayStr = '', yesterdayStr = '' } = {}) {
     if (!raw || !todayStr) return null;
     let data;
     try {
@@ -493,19 +497,23 @@ export function parseHealthConnectActivity(raw, { todayStr = '' } = {}) {
     }
     if (!data || typeof data !== 'object' || data.v !== 1) return null;
 
-    const exercises = mergeOverlappingExercises(
-        (Array.isArray(data.exercise) ? data.exercise : [])
-            .slice(0, MAX_SESSIONS)
-            .map((item) => sanitizeExercise(item, todayStr))
-            .filter(Boolean)
+    const listOf = (raw) => (Array.isArray(raw) ? raw.slice(0, MAX_SESSIONS) : []);
+    const workoutsOn = (list, dateStr) => mergeOverlappingExercises(
+        list.map((item) => sanitizeExercise(item, dateStr)).filter(Boolean)
     ).sort((a, b) => a.startEpochMillis - b.startEpochMillis);
+    const exercises = workoutsOn(listOf(data.exercise), todayStr);
+    // 어제 운동(1.0.21). 휴대폰과 회원의 시간대가 다르면 휴대폰의 오늘 운동이 회원의 어제일 수 있어 함께 본다.
+    const yesterdayExercises = yesterdayStr
+        ? workoutsOn([...listOf(data.prev), ...listOf(data.exercise)], yesterdayStr)
+        : [];
 
     return {
         syncedAtEpochMillis: epoch(data.syncedAt) || 0,
         sleepPermitted: data.sleepOk === true,
         exercisePermitted: data.exerciseOk === true,
         sleep: pickNightSleep(Array.isArray(data.sleep) ? data.sleep.slice(0, MAX_SESSIONS) : [], todayStr),
-        exercises
+        exercises,
+        yesterdayExercises
     };
 }
 

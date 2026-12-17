@@ -408,7 +408,7 @@ describe('셸과 웹이 같은 말을 한다', () => {
         for (const key of ['v', 'syncedAt', 'sleepOk', 'exerciseOk', 'sleep', 'exercise',
             'start', 'end', 'asleep', 'awake', 'deep', 'rem', 'light', 'staged', 'origin',
             'type', 'kcal', 'dist']) {
-            expect(CODEC, key).toContain(`put("${key}"`);
+            expect(CODEC, key).toMatch(new RegExp(`(put|fill)\\("${key}"`));
         }
         for (const key of ['syncedAt', 'sleepOk', 'exerciseOk', 'asleep', 'awake', 'deep', 'rem',
             'light', 'staged', 'origin', 'kcal', 'dist']) {
@@ -426,7 +426,7 @@ describe('셸과 웹이 같은 말을 한다', () => {
         expect(ROUTES).toContain('"hcActivity" to activityJson');
         expect(PERMISSION).toContain('activityJson = activityJson');
         expect(LAUNCHER).toContain('activityJson = activityJson');
-        expect(APP).toContain("const HEALTH_CONNECT_ACTIVITY_PARAM_KEYS = ['hcActivity'];");
+        expect(APP).toContain("const HEALTH_CONNECT_ACTIVITY_PARAM_KEYS = ['hcActivity', 'hcBody'];");
         expect(APP).toContain('handleHealthActivityDeepLink(params, { initialTab });');
     });
 

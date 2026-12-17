@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.SystemClock
 import android.util.Log
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
@@ -30,6 +31,8 @@ import kotlin.reflect.KClass
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 
 enum class HealthConnectAvailabilityState {
@@ -157,7 +160,7 @@ class HealthConnectManager(private val context: Context) {
     }
 
     /**
-     * 최근 180일 안의 가장 최근 측정 하나.
+     * 최근 [lookbackDays]일(보통 180일) 안의 가장 최근 측정 하나.
      *
      * 항목마다 "가장 최근" 을 따로 고르면 오늘 잰 체중과 석 달 전 체지방률이 한 기록으로
      * 묶인다. 그래서 기준 기록을 하나 정하고, 그와 [SAME_MEASUREMENT_WINDOW_HOURS] 안에
@@ -166,11 +169,14 @@ class HealthConnectManager(private val context: Context) {
      *
      * 키는 측정이 아니라 한 번 넣어 두는 설정값이라 시각을 따지지 않는다.
      */
-    suspend fun readLatestBodyComposition(): HealthConnectBodySnapshot {
+    suspend fun readLatestBodyComposition(
+        lookbackDays: Long = BODY_LOOKBACK_DAYS,
+        includeHeight: Boolean = true
+    ): HealthConnectBodySnapshot {
         val client = getClientOrNull() ?: return HealthConnectBodySnapshot()
         val granted = client.permissionController.getGrantedPermissions()
         val end = Instant.now()
-        val start = end.minus(BODY_LOOKBACK_DAYS, ChronoUnit.DAYS)
+        val start = end.minus(lookbackDays, ChronoUnit.DAYS)
 
         suspend fun <T : Record> latest(type: KClass<T>, from: Instant = start): T? {
             if (HealthPermission.getReadPermission(type) !in granted) return null
@@ -187,7 +193,8 @@ class HealthConnectManager(private val context: Context) {
         val weight = latest(WeightRecord::class)
         val bodyFat = latest(BodyFatRecord::class)
         val bmr = latest(BasalMetabolicRateRecord::class)
-        val height = latest(HeightRecord::class, end.minus(HEIGHT_LOOKBACK_DAYS, ChronoUnit.DAYS))
+        val height = if (!includeHeight) null else
+            latest(HeightRecord::class, end.minus(HEIGHT_LOOKBACK_DAYS, ChronoUnit.DAYS))
 
         val timed: List<Pair<Instant, String>> = listOfNotNull(
             bodyFat?.let { it.time to it.metadata.dataOrigin.packageName },
@@ -243,16 +250,18 @@ class HealthConnectManager(private val context: Context) {
      *
      * 자는 동안 심박은 곁다리다. 운동과 나란히 읽고 [sleepHeartRateBudgetMillis] 안에 못 끝내면
      * 심박만 빼고 보낸다 — 앱을 열 때는 전체가 1.5초라, 심박 때문에 수면·운동까지 잃으면 안 된다.
+     *
+     * 어제 시작한 운동은 시작한 뒤 [previousDayDeadlineMillis] 까지만 읽는다(같은 이유).
      */
     suspend fun readTodayActivity(
-        sleepHeartRateBudgetMillis: Long = SLEEP_HEART_RATE_BUDGET_MILLIS
+        sleepHeartRateBudgetMillis: Long = SLEEP_HEART_RATE_BUDGET_MILLIS,
+        previousDayDeadlineMillis: Long = PREVIOUS_DAY_DEADLINE_MILLIS
     ): HealthConnectActivitySnapshot = coroutineScope {
+        val startedAt = SystemClock.elapsedRealtime()
         val client = getClientOrNull() ?: return@coroutineScope HealthConnectActivitySnapshot()
         val granted = client.permissionController.getGrantedPermissions()
         val sleepGranted = HealthPermission.getReadPermission(SleepSessionRecord::class) in granted
         val exerciseGranted = HealthPermission.getReadPermission(ExerciseSessionRecord::class) in granted
-        val caloriesGranted = HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class) in granted
-        val distanceGranted = HealthPermission.getReadPermission(DistanceRecord::class) in granted
         val heartRateGranted = HealthPermission.getReadPermission(HeartRateRecord::class) in granted
 
         val zoneId = ZoneId.systemDefault()
@@ -278,50 +287,95 @@ class HealthConnectManager(private val context: Context) {
         }
 
         val exerciseSessions = if (!exerciseGranted) emptyList() else runCatching {
-            client.readRecords(
-                ReadRecordsRequest(
-                    recordType = ExerciseSessionRecord::class,
-                    timeRangeFilter = TimeRangeFilter.between(startOfToday, now),
-                    pageSize = HealthConnectActivityCodec.MAX_SESSIONS
-                )
-            ).records
-                .filter { !it.startTime.isBefore(startOfToday) }
-                .map { record ->
-                    val origin = setOf(record.metadata.dataOrigin)
-                    val range = TimeRangeFilter.between(record.startTime, record.endTime)
-                    val totals = if (!caloriesGranted && !distanceGranted) null else runCatching {
-                        client.aggregate(
-                            AggregateRequest(
-                                metrics = buildSet {
-                                    if (caloriesGranted) add(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL)
-                                    if (distanceGranted) add(DistanceRecord.DISTANCE_TOTAL)
-                                },
-                                timeRangeFilter = range,
-                                dataOriginFilter = origin
-                            )
-                        )
-                    }.getOrNull()
-                    val typeKey = HealthConnectActivityCodec.exerciseTypeKey(record.exerciseType)
-                    val detailed = typeKey in DETAIL_EXERCISE_TYPES
-                    val startMs = record.startTime.toEpochMilli()
-                    val endMs = record.endTime.toEpochMilli()
-                    // 1.0.16: 심박. 실패해도 운동 기록은 그대로 간다.
-                    // 동선(경로)은 1.0.18, 속도(구간 페이스)는 1.0.19 부터 읽지 않는다 — 매니페스트 주석 참고.
-                    // 다시 넣으려면 그 데이터를 1분보다 촘촘히 실제로 쓰는 워치 앱부터 확인한다(Nothing X 는 운동마다 평균 하나).
-                    val heartRate = if (!detailed || !heartRateGranted) IntArray(0) else runCatching {
-                        val samples = readHeartRateRecords(
-                            client = client,
-                            start = record.startTime,
-                            end = record.endTime,
-                            leadMinutes = WORKOUT_HEART_RATE_LEAD_MINUTES,
+            buildList { readExerciseSessions(client, granted, startOfToday, now) { add(it) } }
+        }.onFailure { Log.w(TAG, "exercise read failed", it) }.getOrDefault(emptyList())
+
+        // 어제 운동(1.0.21). 오늘 것을 다 읽은 뒤 남은 시간에만 읽고, 읽은 데까지 보낸다 — 웹은 더하기만 한다.
+        val previousDaySessions = mutableListOf<HealthConnectExerciseSession>()
+        if (exerciseGranted) {
+            val budgetMillis = previousDayDeadlineMillis - (SystemClock.elapsedRealtime() - startedAt)
+            val finished = withTimeoutOrNull(budgetMillis) {
+                try {
+                    val startOfYesterday = today.minusDays(1).atStartOfDay(zoneId).toInstant()
+                    readExerciseSessions(client, granted, startOfYesterday, startOfToday) { previousDaySessions += it }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Log.w(TAG, "previous day exercise read failed", error)
+                }
+                true
+            }
+            if (finished == null) Log.w(TAG, "previous day exercise did not finish in ${budgetMillis}ms")
+        }
+
+        val heartRates = sleepHeartRates?.await() ?: emptyMap()
+        HealthConnectActivitySnapshot(
+            sleepSessions = sleepSessions.map { it.copy(heartRate = heartRates[it]) },
+            exerciseSessions = exerciseSessions,
+            previousDayExerciseSessions = previousDaySessions,
+            sleepGranted = sleepGranted,
+            exerciseGranted = exerciseGranted,
+            syncedAtEpochMillis = System.currentTimeMillis()
+        )
+    }
+
+    /** [from] 부터 [until] 전까지 시작한 운동을 하나씩 [onSession] 에 준다. 자정을 넘긴 운동은 시작한 날의 것이다. */
+    private suspend fun readExerciseSessions(
+        client: HealthConnectClient,
+        granted: Set<String>,
+        from: Instant,
+        until: Instant,
+        onSession: (HealthConnectExerciseSession) -> Unit
+    ) {
+        val caloriesGranted = HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class) in granted
+        val distanceGranted = HealthPermission.getReadPermission(DistanceRecord::class) in granted
+        val heartRateGranted = HealthPermission.getReadPermission(HeartRateRecord::class) in granted
+        client.readRecords(
+            ReadRecordsRequest(
+                recordType = ExerciseSessionRecord::class,
+                timeRangeFilter = TimeRangeFilter.between(from, until),
+                pageSize = HealthConnectActivityCodec.MAX_SESSIONS
+            )
+        ).records
+            .filter { !it.startTime.isBefore(from) && it.startTime.isBefore(until) }
+            .forEach { record ->
+                val origin = setOf(record.metadata.dataOrigin)
+                val totals = if (!caloriesGranted && !distanceGranted) null else runCatching {
+                    client.aggregate(
+                        AggregateRequest(
+                            metrics = buildSet {
+                                if (caloriesGranted) add(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL)
+                                if (distanceGranted) add(DistanceRecord.DISTANCE_TOTAL)
+                            },
+                            timeRangeFilter = TimeRangeFilter.between(record.startTime, record.endTime),
                             dataOriginFilter = origin
-                        ).flatMap { r -> r.samples.map { it.time.toEpochMilli() to it.beatsPerMinute.toDouble() } }
-                        WorkoutDetailCodec.heartRateSeries(samples, startMs, endMs)
-                    }.onFailure { Log.w(TAG, "heart rate read failed", it) }.getOrDefault(IntArray(0))
+                        )
+                    )
+                }.getOrNull()
+                val typeKey = HealthConnectActivityCodec.exerciseTypeKey(record.exerciseType)
+                val detailed = typeKey in DETAIL_EXERCISE_TYPES
+                val startMs = record.startTime.toEpochMilli()
+                val endMs = record.endTime.toEpochMilli()
+                // 1.0.16: 심박. 실패해도 운동 기록은 그대로 간다.
+                // 동선(경로)은 1.0.18, 속도(구간 페이스)는 1.0.19 부터 읽지 않는다 — 매니페스트 주석 참고.
+                // 다시 넣으려면 그 데이터를 1분보다 촘촘히 실제로 쓰는 워치 앱부터 확인한다(Nothing X 는 운동마다 평균 하나).
+                val heartRate = if (!detailed || !heartRateGranted) IntArray(0) else runCatching {
+                    val samples = readHeartRateRecords(
+                        client = client,
+                        start = record.startTime,
+                        end = record.endTime,
+                        leadMinutes = WORKOUT_HEART_RATE_LEAD_MINUTES,
+                        dataOriginFilter = origin
+                    ).flatMap { r -> r.samples.map { it.time.toEpochMilli() to it.beatsPerMinute.toDouble() } }
+                    WorkoutDetailCodec.heartRateSeries(samples, startMs, endMs)
+                }.onFailure { Log.w(TAG, "heart rate read failed", it) }.getOrDefault(IntArray(0))
+                // 위 runCatching 은 시간 초과(취소)도 삼킨다. 칼로리·심박이 빠진 반쪽 기록을 내보내지 않는다.
+                currentCoroutineContext().ensureActive()
+                onSession(
                     HealthConnectExerciseSession(
                         typeKey = typeKey,
-                        startEpochMillis = record.startTime.toEpochMilli(),
-                        endEpochMillis = record.endTime.toEpochMilli(),
+                        startEpochMillis = startMs,
+                        endEpochMillis = endMs,
                         activeKcal = totals?.get(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL)
                             ?.inKilocalories?.let { Math.round(it).toInt() },
                         distanceMeters = totals?.get(DistanceRecord.DISTANCE_TOTAL)
@@ -329,17 +383,8 @@ class HealthConnectManager(private val context: Context) {
                         originPackage = record.metadata.dataOrigin.packageName,
                         heartRate = heartRate
                     )
-                }
-        }.onFailure { Log.w(TAG, "exercise read failed", it) }.getOrDefault(emptyList())
-
-        val heartRates = sleepHeartRates?.await() ?: emptyMap()
-        HealthConnectActivitySnapshot(
-            sleepSessions = sleepSessions.map { it.copy(heartRate = heartRates[it]) },
-            exerciseSessions = exerciseSessions,
-            sleepGranted = sleepGranted,
-            exerciseGranted = exerciseGranted,
-            syncedAtEpochMillis = System.currentTimeMillis()
-        )
+                )
+            }
     }
 
     /**
@@ -564,6 +609,13 @@ class HealthConnectManager(private val context: Context) {
         // 자는 동안 심박에 쓰는 시간. 회원이 누른 동기화는 넉넉히, 앱을 열 때는 짧게(전체가 1.5초다).
         private const val SLEEP_HEART_RATE_BUDGET_MILLIS = 5_000L
         const val LAUNCH_SLEEP_HEART_RATE_BUDGET_MILLIS = 600L
+
+        // 어제 운동을 언제까지 읽을까(읽기 시작부터). 앱을 열 때의 1.5초 상한보다 일찍 멈춰야 오늘 것이 함께 버려지지 않는다.
+        private const val PREVIOUS_DAY_DEADLINE_MILLIS = 8_000L
+        const val LAUNCH_PREVIOUS_DAY_DEADLINE_MILLIS = 1_100L
+
+        // 앱을 열 때 저절로 저장하는 체성분은 최근 것만(웹 BODY_AUTOSAVE_MAX_AGE_DAYS 와 같다).
+        const val LAUNCH_BODY_LOOKBACK_DAYS = 30L
 
         // 심박이 뜻이 있는 운동만 자세히 읽는다.
         private val DETAIL_EXERCISE_TYPES = setOf("walking", "running", "running_treadmill", "hiking", "biking")

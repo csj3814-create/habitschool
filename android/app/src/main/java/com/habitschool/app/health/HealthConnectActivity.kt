@@ -1,5 +1,6 @@
 package com.habitschool.app.health
 
+import android.net.Uri
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import org.json.JSONArray
@@ -45,6 +46,8 @@ data class HealthConnectExerciseSession(
 data class HealthConnectActivitySnapshot(
     val sleepSessions: List<HealthConnectSleepSession> = emptyList(),
     val exerciseSessions: List<HealthConnectExerciseSession> = emptyList(),
+    // 1.0.21: 어제 시작한 운동. 제때 못 읽으면 일부만 있거나 비어 있다.
+    val previousDayExerciseSessions: List<HealthConnectExerciseSession> = emptyList(),
     val sleepGranted: Boolean = false,
     val exerciseGranted: Boolean = false,
     val syncedAtEpochMillis: Long = 0L
@@ -55,6 +58,10 @@ data class HealthConnectActivitySnapshot(
 object HealthConnectActivityCodec {
     // 주소 길이를 지킨다. 하루 운동이 이보다 많을 일은 드물다.
     const val MAX_SESSIONS = 12
+
+    // 주소가 8,192자를 넘으면 Hosting 이 414 로 거절해 앱이 열리지 않는다(2026-12-17 확인: 7,900자 200, 8,300자 414).
+    // 걸음수·체성분 등 나머지 칸이 쓸 자리를 남긴다. 주소에 들어간 뒤(퍼센트 인코딩)의 길이다.
+    private const val MAX_ENCODED_LENGTH = 6_500
 
     /**
      * 웹이 읽는 모양. 키 이름을 바꾸면 js/health-connect-activity.js 도 같이 바꾼다
@@ -68,55 +75,67 @@ object HealthConnectActivityCodec {
             .put("sleepOk", snapshot.sleepGranted)
             .put("exerciseOk", snapshot.exerciseGranted)
 
-        val sleep = JSONArray()
-        snapshot.sleepSessions.take(MAX_SESSIONS).forEach { s ->
-            sleep.put(
-                JSONObject()
-                    .put("start", s.startEpochMillis)
-                    .put("end", s.endEpochMillis)
-                    .put("asleep", s.asleepMinutes)
-                    .put("awake", s.awakeMinutes)
-                    .put("deep", s.deepMinutes)
-                    .put("rem", s.remMinutes)
-                    .put("light", s.lightMinutes)
-                    .put("staged", s.hasStages)
-                    .put("origin", s.originPackage)
-                    .apply {
-                        if (s.stageSegments.isNotEmpty()) {
-                            val seg = JSONArray()
-                            s.stageSegments.forEach { seg.put(JSONArray().put(it[0]).put(it[1]).put(it[2])) }
-                            put("seg", seg)
-                        }
-                        s.heartRate?.let {
-                            put("hrAvg", it.avgBpm)
-                            put("hrMin", it.minBpm)
-                            put("hrN", it.buckets)
-                        }
-                    }
-            )
+        // 자리가 모자라면 그림용 자세한 값(단계 조각·심박)부터 빼고, 그래도 넘치면 그 기록을 뺀다.
+        // 어제 운동을 맨 뒤에 두어 오늘 것이 먼저 자리를 쓴다.
+        var left = MAX_ENCODED_LENGTH - encodedLength(root)
+        fun fill(key: String, items: List<Pair<JSONObject, String>>) {
+            val out = JSONArray()
+            items.take(MAX_SESSIONS).forEach { (item, detailKey) ->
+                if (encodedLength(item) > left) item.remove(detailKey)
+                val size = encodedLength(item) + ENCODED_COMMA
+                if (size > left) return@forEach
+                left -= size
+                out.put(item)
+            }
+            root.put(key, out)
         }
-        root.put("sleep", sleep)
-
-        val exercises = JSONArray()
-        snapshot.exerciseSessions.take(MAX_SESSIONS).forEach { e ->
-            exercises.put(
-                JSONObject()
-                    .put("type", e.typeKey)
-                    .put("start", e.startEpochMillis)
-                    .put("end", e.endEpochMillis)
-                    .apply {
-                        e.activeKcal?.let { put("kcal", it) }
-                        e.distanceMeters?.let { put("dist", it) }
-                        if (e.route.isNotEmpty()) put("route", JSONArray().apply { e.route.forEach { put(it) } })
-                        if (e.heartRate.isNotEmpty()) put("hr", JSONArray().apply { e.heartRate.forEach { put(it) } })
-                        if (e.pace.isNotEmpty()) put("pace", JSONArray().apply { e.pace.forEach { put(it) } })
-                    }
-                    .put("origin", e.originPackage)
-            )
-        }
-        root.put("exercise", exercises)
+        fill("sleep", snapshot.sleepSessions.map { sleepJson(it) to "seg" })
+        fill("exercise", snapshot.exerciseSessions.map { exerciseJson(it) to "hr" })
+        fill("prev", snapshot.previousDayExerciseSessions.map { exerciseJson(it) to "hr" })
         return root.toString()
     }
+
+    private const val ENCODED_COMMA = 3
+
+    private fun encodedLength(json: JSONObject): Int = Uri.encode(json.toString()).length
+
+    private fun sleepJson(s: HealthConnectSleepSession): JSONObject =
+        JSONObject()
+            .put("start", s.startEpochMillis)
+            .put("end", s.endEpochMillis)
+            .put("asleep", s.asleepMinutes)
+            .put("awake", s.awakeMinutes)
+            .put("deep", s.deepMinutes)
+            .put("rem", s.remMinutes)
+            .put("light", s.lightMinutes)
+            .put("staged", s.hasStages)
+            .put("origin", s.originPackage)
+            .apply {
+                if (s.stageSegments.isNotEmpty()) {
+                    val seg = JSONArray()
+                    s.stageSegments.forEach { seg.put(JSONArray().put(it[0]).put(it[1]).put(it[2])) }
+                    put("seg", seg)
+                }
+                s.heartRate?.let {
+                    put("hrAvg", it.avgBpm)
+                    put("hrMin", it.minBpm)
+                    put("hrN", it.buckets)
+                }
+            }
+
+    private fun exerciseJson(e: HealthConnectExerciseSession): JSONObject =
+        JSONObject()
+            .put("type", e.typeKey)
+            .put("start", e.startEpochMillis)
+            .put("end", e.endEpochMillis)
+            .apply {
+                e.activeKcal?.let { put("kcal", it) }
+                e.distanceMeters?.let { put("dist", it) }
+                if (e.route.isNotEmpty()) put("route", JSONArray().apply { e.route.forEach { put(it) } })
+                if (e.heartRate.isNotEmpty()) put("hr", JSONArray().apply { e.heartRate.forEach { put(it) } })
+                if (e.pace.isNotEmpty()) put("pace", JSONArray().apply { e.pace.forEach { put(it) } })
+            }
+            .put("origin", e.originPackage)
 
     /**
      * 수면 단계로 잔 시간을 나눈다. 깸·침대 밖·침대에서 깸은 잔 시간이 아니다.

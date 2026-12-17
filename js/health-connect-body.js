@@ -129,8 +129,35 @@ export function parseHealthConnectBodyPayload(params = {}) {
         bodyWater,
         height,
         measuredDate: toKstDate(params.hcMeasuredAt),
+        // 같은 날 다시 쟀는지 가린다 (health-connect-autosave.js planBodyAutoSave).
+        measuredAtEpochMillis: Math.round(Number(params.hcMeasuredAt)) || 0,
         originLabel: healthConnectOriginLabel(params.hcOrigin)
     };
+}
+
+/**
+ * 앱을 열 때 셸이 함께 실어 보낸 최근 체성분(1.0.21, HealthConnectBodyCodec).
+ * 단추로 가져온 값(hc*)과 같은 검사를 거친다. 값이나 측정일이 없으면 null.
+ */
+export function parseHealthConnectLaunchBody(raw) {
+    if (!raw) return null;
+    let data;
+    try {
+        data = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    } catch (_) {
+        return null;
+    }
+    if (!data || typeof data !== 'object' || data.v !== 1) return null;
+    const payload = parseHealthConnectBodyPayload({
+        focus: 'health-connect-body',
+        hcStatus: 'ok',
+        hcWeight: data.w,
+        hcBodyFat: data.bf,
+        hcBmr: data.bmr,
+        hcMeasuredAt: data.at,
+        hcOrigin: data.origin
+    });
+    return payload?.status === 'ok' && payload.measuredDate && payload.measuredAtEpochMillis ? payload : null;
 }
 
 /**

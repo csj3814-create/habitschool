@@ -184,12 +184,12 @@ import { isMeaningfulChange } from './metric-change.js?v=650';
 import { openRecordViewer, storageFileKind, pickFilesForDate, bloodTestSourceUrls } from './record-viewer.js?v=650';
 import { decideWeeklyMissionGate, describeWeeklyMissionGate } from './mission-gate.js?v=650';
 import { decideFeatureAccess, hasHealthProfileData, hasMeasuredScoreData, lockedFeatureList, resolveFeatureUnlockConfig } from './feature-unlock.js?v=650';
-import { parseHealthConnectBodyPayload, describeHealthConnectBody, supportsHealthConnectBody, isOlderThanSavedBody, compareHealthConnectHeight, describeHealthConnectHeight, healthConnectHeightButtonLabel } from './health-connect-body.js?v=650';
+import { parseHealthConnectBodyPayload, parseHealthConnectLaunchBody, describeHealthConnectBody, supportsHealthConnectBody, isOlderThanSavedBody, compareHealthConnectHeight, describeHealthConnectHeight, healthConnectHeightButtonLabel } from './health-connect-body.js?v=650';
 import { MEDITATION_HR_PARAM_KEYS, parseMeditationHrPayload, supportsMeditationHr, practiceWindowFromLog, computeMeditationHrChange, buildMeditationHrRecord, normalizeMeditationHrRecord, describeMeditationHr, canRetryMeditationHr } from './meditation-hr.js?v=650';
 import { askPlayReviewAfterSave, buildPlayStoreIntentUrl, isQuietForPlayReview } from './play-review.js?v=650';
 import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=650';
 import { createSharedImportTimeline } from './shared-import-timing.js?v=650';
-import { buildHealthConnectAutoSavePatch, carryAiAnalysis, describeHealthConnectAutoSave } from './health-connect-autosave.js?v=650';
+import { buildHealthConnectAutoSavePatch, buildYesterdayWorkoutPatch, carryAiAnalysis, describeHealthConnectAutoSave, planBodyAutoSave } from './health-connect-autosave.js?v=650';
 import { resolveHealthHelperCard } from './health-helper-card.js?v=650';
 import { buildHealthSleepCardHtml, buildHealthExerciseCardHtml } from './health-cards.js?v=650';
 import { AGE_MAX, AGE_MIN, buildAgePatch, currentAge, maxHeartRate, parseAge } from './heart-zones.js?v=650';
@@ -3184,7 +3184,8 @@ async function recordNativeAppOpen(user, settings) {
 // Health Connect 체성분이 주소에 실려 올 때 쓰는 이름들 (AppRoutes.withHealthConnectBody).
 const HEALTH_CONNECT_BODY_PARAM_KEYS = ['hcStatus', 'hcWeight', 'hcBodyFat', 'hcBmr', 'hcLeanMass', 'hcBoneMass', 'hcBodyWater', 'hcHeight', 'hcMeasuredAt', 'hcOrigin'];
 // 걸음수와 함께 오는 수면·운동 원본 (AppRoutes.withHealthConnectSteps 의 hcActivity).
-const HEALTH_CONNECT_ACTIVITY_PARAM_KEYS = ['hcActivity'];
+// hcBody 는 앱을 열 때 함께 오는 최근 체성분이다(1.0.21). 단추로 가져온 hc* 와 달리 바로 저장한다.
+const HEALTH_CONNECT_ACTIVITY_PARAM_KEYS = ['hcActivity', 'hcBody'];
 
 function getAppEntryDeepLinkParams() {
     const url = new URL(window.location.href);
@@ -5172,63 +5173,206 @@ async function readTodayLogForHealthAutoSave(docId) {
     }
 }
 
+/**
+ * 앱을 열 때 온 것을 차례로 쓴다: 오늘 걸음수·수면·운동 → 어제 운동 → 체성분.
+ * 하나가 실패해도 다음 것은 쓴다. 못 쓴 것은 다음 실행 때 다시 온다.
+ */
 async function autoSaveHealthConnectLaunchImport(params = {}) {
     if (_healthAutoSaveInFlight) return _healthAutoSaveInFlight;
     _healthAutoSaveInFlight = (async () => {
         if (typeof auth.authStateReady === 'function') await auth.authStateReady();
-        const user = auth.currentUser;
-        if (!user) return null;
+        const uid = auth.currentUser?.uid;
+        if (!uid) return;
 
         const todayStr = getKstDateString();
+        const yesterdayStr = addDaysFromKstDateString(todayStr, -1);
         const stepImport = parseNativeStepImportPayload(params);
-        const activity = parseHealthConnectActivity(params.hcActivity, { todayStr });
-        if (!stepImport && !activity) return null;
+        const activity = parseHealthConnectActivity(params.hcActivity, { todayStr, yesterdayStr });
 
-        const docId = `${user.uid}_${todayStr}`;
-        const savedLog = await readTodayLogForHealthAutoSave(docId);
-        if (!savedLog) return null;
-
-        const result = buildHealthConnectAutoSavePatch({ savedLog, stepImport, activity, todayStr });
-        if (!result) {
-            // 바뀐 것은 없어도 아직 분석이 없는 워치 기록이 있으면 붙인다.
-            ensureHealthAiAnalysis(user.uid, docId, savedLog);
-            return null;
-        }
-
-        const patchBody = { userId: user.uid, date: todayStr, ...result.patch };
-        try {
-            await withRejectingTimeout(
-                setDoc(doc(db, 'daily_logs', docId), { ...patchBody, timestamp: serverTimestamp() }, { merge: true }),
-                HEALTH_AUTOSAVE_WRITE_TIMEOUT_MS,
-                'health_autosave_write_timeout'
-            );
-        } catch (error) {
-            noteFirestoreConnectivityFailure(error, 'health connect autosave');
-            console.warn('[health-autosave] 저장 실패, 다음 실행 때 다시 시도:', error?.code || '', error?.message || error);
-            return null;
-        }
-
-        const committed = {
-            ...savedLog,
-            userId: user.uid,
-            date: todayStr,
-            ...(result.patch.steps ? { steps: result.patch.steps } : {}),
-            ...(result.patch.sleepAndMind ? { sleepAndMind: { ...(savedLog.sleepAndMind || {}), ...result.patch.sleepAndMind } } : {}),
-            ...(result.patch.exercise ? { exercise: { ...(savedLog.exercise || {}), ...result.patch.exercise } } : {}),
-            timestamp: new Date().toISOString()
+        const messages = [];
+        const say = (message) => {
+            if (!message) return;
+            messages.push(message);
+            showToast(messages.join('\n'));
         };
-        updateLocalDailyLogCaches(docId, committed, { updateGallery: false });
-        ensureHealthAiAnalysis(user.uid, docId, committed);
-        const message = describeHealthConnectAutoSave(result.applied, { english: isEnglishLocale() });
-        if (message) showToast(message);
-        // 점수는 서버 정산(awardPoints)이 매긴다. 끝나면 잔액과 오늘 화면을 맞춘다.
-        reconcileSettlementAfterBackgroundSave(user.uid, docId, todayStr);
-        return result;
+        if (stepImport || activity) say(await autoSaveTodayHealthLog(uid, todayStr, { stepImport, activity }));
+        if (activity?.yesterdayExercises.length) {
+            say(await autoSaveYesterdayWorkouts(uid, yesterdayStr, activity.yesterdayExercises));
+        }
+        // 체성분 단추를 눌러 돌아온 길이면 칸을 채워 회원이 저장한다. 여기서 먼저 쓰지 않는다.
+        if (params.hcBody && !params.hcStatus) say(await autoSaveLaunchBody(uid, todayStr, params.hcBody));
     })().finally(() => {
         _healthAutoSaveInFlight = null;
     });
     return _healthAutoSaveInFlight;
 }
+
+function startHealthConnectAutoSave(params = {}) {
+    if (!ENABLE_HEALTH_CONNECT_STEP_IMPORT) return;
+    if (params.focus !== 'health-connect-steps' && !params.hcBody) return;
+    // 주소는 곧 지워진다. 값을 지금 들고 간다.
+    autoSaveHealthConnectLaunchImport({ ...params }).catch((error) => {
+        console.warn('[health-autosave] 건너뜀:', error?.message || error);
+    });
+}
+
+/** 그날 기록에 덧쓰고 화면에 남은 사본도 맞춘다. 쓴 뒤의 기록을 돌려주고, 못 썼으면 null. */
+async function commitHealthAutoSave(uid, dateStr, savedLog, patch) {
+    const docId = `${uid}_${dateStr}`;
+    try {
+        await withRejectingTimeout(
+            setDoc(doc(db, 'daily_logs', docId), { userId: uid, date: dateStr, ...patch, timestamp: serverTimestamp() }, { merge: true }),
+            HEALTH_AUTOSAVE_WRITE_TIMEOUT_MS,
+            'health_autosave_write_timeout'
+        );
+    } catch (error) {
+        noteFirestoreConnectivityFailure(error, 'health connect autosave');
+        console.warn('[health-autosave] 저장 실패, 다음 실행 때 다시 시도:', error?.code || '', error?.message || error);
+        return null;
+    }
+    const committed = {
+        ...savedLog,
+        userId: uid,
+        date: dateStr,
+        ...(patch.steps ? { steps: patch.steps } : {}),
+        ...(patch.sleepAndMind ? { sleepAndMind: { ...(savedLog.sleepAndMind || {}), ...patch.sleepAndMind } } : {}),
+        ...(patch.exercise ? { exercise: { ...(savedLog.exercise || {}), ...patch.exercise } } : {}),
+        timestamp: new Date().toISOString()
+    };
+    updateLocalDailyLogCaches(docId, committed, { updateGallery: false });
+    // 점수는 서버 정산(awardPoints)이 매긴다. 끝나면 잔액과 오늘 화면을 맞춘다.
+    reconcileSettlementAfterBackgroundSave(uid, docId, dateStr);
+    return committed;
+}
+
+async function autoSaveTodayHealthLog(uid, todayStr, { stepImport, activity }) {
+    const docId = `${uid}_${todayStr}`;
+    const savedLog = await readTodayLogForHealthAutoSave(docId);
+    if (!savedLog) return '';
+
+    const result = buildHealthConnectAutoSavePatch({ savedLog, stepImport, activity, todayStr });
+    if (!result) {
+        // 바뀐 것은 없어도 아직 분석이 없는 워치 기록이 있으면 붙인다.
+        ensureHealthAiAnalysis(uid, docId, savedLog);
+        return '';
+    }
+    const committed = await commitHealthAutoSave(uid, todayStr, savedLog, result.patch);
+    if (!committed) return '';
+    ensureHealthAiAnalysis(uid, docId, committed);
+    return describeHealthConnectAutoSave(result.applied, { english: isEnglishLocale() });
+}
+
+/** 어제 앱을 닫은 뒤에 한 운동 (1.0.21). 어제 기록에 더하기만 한다. */
+async function autoSaveYesterdayWorkouts(uid, yesterdayStr, exercises) {
+    const docId = `${uid}_${yesterdayStr}`;
+    const savedLog = await readTodayLogForHealthAutoSave(docId);
+    if (!savedLog) return '';
+
+    const result = buildYesterdayWorkoutPatch({ savedLog, exercises, yesterdayStr });
+    if (!result) {
+        ensureHealthAiAnalysis(uid, docId, savedLog);
+        return '';
+    }
+    const committed = await commitHealthAutoSave(uid, yesterdayStr, savedLog, result.patch);
+    if (!committed) return '';
+    ensureHealthAiAnalysis(uid, docId, committed);
+    return result.added ? t('hcAuto.yesterday', { n: result.added }) : '';
+}
+
+// 이 기기에서 이미 처리한 체성분 측정. 같은 값이 앱을 열 때마다 오므로 서버를 매번 읽지 않는다.
+const BODY_AUTOSAVE_SEEN_KEY = 'habitschool_hc_body_seen';
+// 자동으로 넣은 체성분의 앞뒤 값. 로그인 뒤 프로필 칸이 늦게 채워져도 다시 맞춘다(js/auth.js).
+let _autoSavedBody = null;
+
+/**
+ * 체중계 앱이 Health Connect 에 넘긴 최근 체성분을 잰 날짜로 저장한다 (1.0.21, 2026-12-17 대표).
+ * 걸음수·수면처럼 저장 단추가 없다. 무엇을 어디에 쓸지는 planBodyAutoSave 가 정한다.
+ */
+async function autoSaveLaunchBody(uid, todayStr, raw) {
+    const payload = parseHealthConnectLaunchBody(raw);
+    if (!payload) return '';
+    const seen = `${uid}:${payload.measuredAtEpochMillis}:${payload.weight}:${payload.bodyFatPct}:${payload.bmr}`;
+    const markSeen = () => { try { localStorage.setItem(BODY_AUTOSAVE_SEEN_KEY, seen); } catch (_) { } };
+    try {
+        if (localStorage.getItem(BODY_AUTOSAVE_SEEN_KEY) === seen) return '';
+    } catch (_) { }
+
+    const date = payload.measuredDate;
+    const userRef = doc(db, 'users', uid);
+    const recordRef = doc(db, 'users', uid, 'inbodyHistory', date);
+    let userData;
+    let latestDate;
+    let savedRecord;
+    try {
+        const [userSnap, latestSnap, recordSnap] = await withRejectingTimeout(
+            Promise.all([
+                getDocFromServer(userRef),
+                getDocsFromServer(query(collection(db, 'users', uid, 'inbodyHistory'), orderBy('date', 'desc'), limit(1))),
+                getDocFromServer(recordRef)
+            ]),
+            HEALTH_AUTOSAVE_READ_TIMEOUT_MS,
+            'hc_body_autosave_read_timeout'
+        );
+        userData = userSnap.data() || {};
+        latestDate = latestSnap.empty ? '' : String(latestSnap.docs[0].data()?.date || '');
+        savedRecord = recordSnap.exists() ? (recordSnap.data() || {}) : null;
+    } catch (error) {
+        console.warn('[hc-body] 저장된 체성분을 읽지 못해 이번에는 건너뜀:', error?.message || error);
+        return '';
+    }
+    // 건강정보 동의가 없으면 쓰지 않는다. 처리했다고 적지도 않는다 — 동의하면 다음에 넣는다.
+    if (userData.consents?.sensitive?.agreed !== true) return '';
+
+    const savedLog = await readTodayLogForHealthAutoSave(`${uid}_${date}`);
+    if (!savedLog) return '';
+    const plan = planBodyAutoSave({ payload, latestDate, savedRecord, loggedWeight: savedLog.metrics?.weight, todayStr });
+    if (!plan) {
+        markSeen();
+        return '';
+    }
+
+    const metrics = plan.logWeight === null ? null : { weight: String(plan.logWeight) };
+    const batch = writeBatch(db);
+    batch.set(recordRef, { ...plan.record, timestamp: new Date().toISOString() }, { merge: true });
+    batch.set(userRef, { healthProfile: { ...plan.profile, updatedAt: new Date().toISOString() } }, { merge: true });
+    if (metrics) {
+        batch.set(doc(db, 'daily_logs', `${uid}_${date}`), { userId: uid, date, metrics, timestamp: serverTimestamp() }, { merge: true });
+    }
+    try {
+        await withRejectingTimeout(batch.commit(), HEALTH_AUTOSAVE_WRITE_TIMEOUT_MS, 'hc_body_autosave_write_timeout');
+    } catch (error) {
+        noteFirestoreConnectivityFailure(error, 'health connect body autosave');
+        console.warn('[hc-body] 자동 저장 실패, 다음 실행 때 다시 시도:', error?.code || '', error?.message || error);
+        return '';
+    }
+    markSeen();
+
+    if (metrics) showSavedDailyWeight(uid, date, savedLog, metrics);
+    _autoSavedBody = { uid, before: userData.healthProfile || {}, after: plan.profile };
+    window.applyAutoSavedBodyInputs();
+    window.loadInbodyHistory?.();
+    updateMetabolicScoreUI().catch(onRefreshFailure('건강 점수'));
+
+    const values = [
+        payload.weight !== null ? t('hcAuto.weight', { n: payload.weight }) : '',
+        payload.bodyFatPct !== null ? t('hcAuto.bodyFat', { n: payload.bodyFatPct }) : '',
+        payload.bmr !== null ? t('hcAuto.bmr', { n: payload.bmr }) : ''
+    ].filter(Boolean).join(' · ');
+    return t(date === todayStr ? 'hcAuto.bodyToday' : 'hcAuto.bodyOn', { date, origin: payload.originLabel, values });
+}
+
+/** 자동 저장한 체성분을 프로필 칸에도 보인다. 그사이 회원이 고친 칸은 그대로 둔다. */
+window.applyAutoSavedBodyInputs = function () {
+    if (!_autoSavedBody || _autoSavedBody.uid !== auth.currentUser?.uid) return;
+    const { before, after } = _autoSavedBody;
+    const inputs = { weight: 'prof-weight', bodyFatPct: 'prof-body-fat-pct', fat: 'prof-fat', bmr: 'prof-bmr' };
+    Object.entries(inputs).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (!el || after[key] === undefined || el.value !== String(before[key] || '')) return;
+        el.value = String(after[key]);
+        if (key === 'weight') el.dataset.savedWeight = el.value;
+    });
+};
 
 // ── 워치 기록 AI 분석 (2026-11-27 대표: "AI 분석도 붙어야지") ─────────────────────────────
 // 사진 분석과 같은 함수에 사진 대신 기록을 글로 보낸다(js/health-ai-text.js). 결과는 사진 분석과
@@ -5367,23 +5511,22 @@ window.handleAppEntryDeepLink = async function({ initialTab = getVisibleTabName(
     // 명상 심박(1.0.20)에서 돌아왔다. 체성분처럼 mhStatus 로 알아본다 — 셸이 걸음수를 덧붙이면 focus 가 덮인다.
     if (params.focus === 'health-connect-meditation-hr' || params.mhStatus) {
         handleMeditationHrDeepLink(params);
-        if (params.focus === 'health-connect-steps' && ENABLE_HEALTH_CONNECT_STEP_IMPORT) {
-            autoSaveHealthConnectLaunchImport({ ...params }).catch((error) => {
-                console.warn('[health-autosave] 건너뜀:', error?.message || error);
-            });
-        }
+        startHealthConnectAutoSave(params);
         clearAppEntryDeepLinkParams('sleep');
         return true;
     }
     if (params.focus === 'health-connect-body' || params.hcStatus) {
         handleHealthConnectBodyDeepLink(params);
-        if (params.focus === 'health-connect-steps' && ENABLE_HEALTH_CONNECT_STEP_IMPORT) {
-            autoSaveHealthConnectLaunchImport({ ...params }).catch((error) => {
-                console.warn('[health-autosave] 건너뜀:', error?.message || error);
-            });
-        }
+        startHealthConnectAutoSave(params);
         clearAppEntryDeepLinkParams('profile');
         return true;
+    }
+    // 걸음수 권한 없이 체성분만 허락한 회원이면 hcBody 만 온다. 주소에서 그것만 떼고 나머지는 평소처럼 연다.
+    if (params.hcBody && params.focus !== 'health-connect-steps') {
+        startHealthConnectAutoSave(params);
+        const url = new URL(window.location.href);
+        url.searchParams.delete('hcBody');
+        history.replaceState(history.state, '', `${url.pathname}${url.search}${url.hash}`);
     }
     const notificationEntryRemembered = rememberNotificationRecordEntry(params);
     if (!params.panel && !params.focus && !params.friendshipId && !params.challengeId) return false;
@@ -5407,10 +5550,7 @@ window.handleAppEntryDeepLink = async function({ initialTab = getVisibleTabName(
         if (ENABLE_HEALTH_CONNECT_STEP_IMPORT) {
             handleNativeStepImportDeepLink(params, { initialTab });
             handleHealthActivityDeepLink(params, { initialTab });
-            // 주소는 아래에서 지워진다. 값을 지금 들고 간다.
-            autoSaveHealthConnectLaunchImport({ ...params }).catch((error) => {
-                console.warn('[health-autosave] 건너뜀:', error?.message || error);
-            });
+            startHealthConnectAutoSave(params);
         }
         clearAppEntryDeepLinkParams(params.tab || initialTab || getVisibleTabName() || getDefaultTabForMode());
         return true;
@@ -18608,7 +18748,13 @@ async function saveBodyWeightToDailyLog(uid, recordDate, { bodyWeight, importedW
         return false;
     }
 
-    updateLocalDailyLogCaches(docId, {
+    showSavedDailyWeight(uid, recordDate, savedLog, metrics);
+    return true;
+}
+
+/** 그날 기록에 쓴 체중을 화면에 남은 사본·칸·추이에 맞춘다. */
+function showSavedDailyWeight(uid, recordDate, savedLog, metrics) {
+    updateLocalDailyLogCaches(`${uid}_${recordDate}`, {
         ...savedLog,
         userId: uid,
         date: recordDate,
@@ -18619,7 +18765,11 @@ async function saveBodyWeightToDailyLog(uid, recordDate, { bodyWeight, importedW
     const weightInput = document.getElementById('weight');
     if (weightInput && _dailyLogScreenDateStr === recordDate) weightInput.value = metrics.weight;
     loadFastingGraphData(uid);
-    return true;
+}
+
+/** 이 날짜에 잰 값을 식단 탭의 체중 칸에 채워도 되는가. 그 칸은 화면에 보이는 날의 기록이다. 날짜를 모르면 오늘로 본다. */
+function isMeasuredOnShownDay(measuredDate) {
+    return (measuredDate || getKstDateString()) === (_dailyLogScreenDateStr || getSelectedRecordDateStr());
 }
 
 window.saveHealthProfile = async function () {
@@ -18723,6 +18873,7 @@ window.saveHealthProfile = async function () {
                 source: extras?.source || 'manual'
             };
             if (extras?.origin) record.origin = extras.origin;
+            if (extras?.measuredAtEpochMillis) record.measuredAtEpochMillis = extras.measuredAtEpochMillis;
             // 칸에 보이는 값이 사람이 확인한 값이다. 칸이 비었을 때만 가져온 값을 쓴다.
             const recordWeight = bodyWeight ?? extras?.weight ?? null;
             const recordFatPct = bodyFatPct ?? extras?.bodyFatPct ?? null;
@@ -19448,7 +19599,9 @@ window.applyPendingBodyCompositionImport = function () {
     put('prof-body-fat-pct', payload.bodyFatPct, t('profile.hc.fatPct'));
     put('prof-fat', payload.fat, t('profile.hc.fatMass'));
     put('prof-bmr', payload.bmr, t('profile.hc.bmr'));
-    put('weight', payload.weight, t('profile.hc.todayWeight'));
+    // 며칠 전에 잰 체중이 오늘 칸에 들어가 식단 저장 때 오늘 체중으로 남았다(2026-12-17).
+    // 잰 날의 기록에는 저장할 때 saveBodyWeightToDailyLog 가 넣는다.
+    if (isMeasuredOnShownDay(payload.measuredDate)) put('weight', payload.weight, t('profile.hc.todayWeight'));
     // 키는 비어 있을 때만 채운다. 회원이 넣어 둔 키를 체중계 앱 설정값이 덮으면 안 된다.
     // 차 있으면 Health Connect 키와 견줘 말해 주고, 다르면 바꿀지 회원이 고른다(2026-12-08 —
     // 전에는 읽고도 보이지 않아, 키를 넣어 둔 회원에게는 키 읽기 권한이 하는 일이 없었다).
@@ -19466,6 +19619,7 @@ window.applyPendingBodyCompositionImport = function () {
         source: 'health_connect',
         origin: payload.originLabel,
         measuredDate: payload.measuredDate,
+        measuredAtEpochMillis: payload.measuredAtEpochMillis,
         weight: payload.weight,
         bodyFatPct: payload.bodyFatPct,
         leanMass: payload.leanMass,
@@ -19761,8 +19915,8 @@ function applyBodyCompositionToProfileInputs(analysis = {}) {
     put('prof-visceral', analysis.visceral, (en ? 'Visceral fat (reference)' : '내장지방(참고)'));
     put('prof-bmr', analysis.bmr, (en ? 'BMR' : '기초대사량'));
 
-    // 체중은 식단 탭의 오늘 기록으로 간다. BMI 와 LE8 이 읽는 자리가 거기다.
-    if (analysis.weight !== null && analysis.weight !== undefined) {
+    // 체중은 식단 탭의 오늘 기록으로 간다. BMI 와 LE8 이 읽는 자리가 거기다. 다른 날 잰 것이면 넣지 않는다.
+    if (analysis.weight !== null && analysis.weight !== undefined && isMeasuredOnShownDay(analysis.measuredDate)) {
         const weightEl = document.getElementById('weight');
         if (weightEl) {
             weightEl.value = String(analysis.weight);

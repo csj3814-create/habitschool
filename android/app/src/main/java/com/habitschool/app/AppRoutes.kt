@@ -84,6 +84,13 @@ object AppRoutes {
             )
         )
 
+    /**
+     * 앱을 열 때 읽은 최근 체성분(HealthConnectBodyCodec)을 덧붙인다 (1.0.21).
+     * 단추로 가져온 hc* 와 이름을 나눈다 — hcStatus 가 있으면 웹이 프로필 탭을 연다.
+     */
+    fun withLaunchBody(baseUri: Uri, bodyJson: String): Uri =
+        mergeQueryParameters(baseUri, mapOf("hcBody" to bodyJson))
+
     fun profileUri(nativeSource: String = "android-shell"): Uri =
         buildUri("/", mapOf("tab" to "profile", "native" to nativeSource))
 

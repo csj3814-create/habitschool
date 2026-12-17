@@ -102,8 +102,8 @@ describe('저장 · 갤러리', () => {
     });
 
     it('자동 저장 뒤 조용히 분석을 붙인다 (실패 알림 없음)', () => {
-        expect(APP).toContain('ensureHealthAiAnalysis(user.uid, docId, committed);');
-        expect(APP).toContain('ensureHealthAiAnalysis(user.uid, docId, savedLog);');
+        expect(APP).toContain('ensureHealthAiAnalysis(uid, docId, committed);');
+        expect(APP).toContain('ensureHealthAiAnalysis(uid, docId, savedLog);');
         const req = readRepoFile('js/diet-analysis.js').split('export async function requestHealthRecordAnalysis(')[1].split('\n}\n')[0];
         expect(req).not.toContain('showToast');
     });

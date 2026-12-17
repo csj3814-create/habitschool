@@ -18,6 +18,7 @@ import com.google.androidbrowserhelper.trusted.TwaLauncher
 import com.google.androidbrowserhelper.trusted.WebViewFallbackActivity
 import com.habitschool.app.health.HealthConnectActivityCodec
 import com.habitschool.app.health.HealthConnectAvailabilityState
+import com.habitschool.app.health.HealthConnectBodyCodec
 import com.habitschool.app.health.HealthConnectManager
 import com.habitschool.app.health.HealthConnectSnapshotDecider
 import com.habitschool.app.health.HealthConnectSnapshotStore
@@ -143,6 +144,35 @@ class HabitschoolLauncherActivity : AppCompatActivity() {
         if (!isAutoHealthSyncEligible(launchingUrl)) return
         if (healthConnectManager.getAvailability() != HealthConnectAvailabilityState.AVAILABLE) return
 
+        // 걸음수와 체성분은 권한을 따로 묻는다. 하나만 허락한 회원도 그것은 받는다.
+        coroutineScope {
+            val body = async { readLaunchBodyJson(launchingUrl) }
+            refreshLaunchSteps(launchingUrl)
+            body.await()?.let { bodyJson ->
+                launchUrlOverride = AppRoutes.withLaunchBody(launchUrlOverride ?: launchingUrl, bodyJson)
+            }
+        }
+    }
+
+    // 최근 체성분(1.0.21). 웹이 잰 날짜로 저장한다. 같은 상한 안에 못 끝나면 빼고 연다.
+    private suspend fun readLaunchBodyJson(launchingUrl: Uri): String? {
+        // 체성분 단추로 막 가져온 길이다. 회원이 칸을 보고 저장한다.
+        if (launchingUrl.getQueryParameter("hcStatus") != null) return null
+        return withTimeoutOrNull(AUTO_HEALTH_SYNC_TIMEOUT_MS) {
+            runCatching {
+                HealthConnectBodyCodec.toJson(
+                    healthConnectManager.readLatestBodyComposition(
+                        lookbackDays = HealthConnectManager.LAUNCH_BODY_LOOKBACK_DAYS,
+                        includeHeight = false
+                    )
+                )
+            }
+                .onFailure { error -> Log.w(TAG, "Launch body read failed", error) }
+                .getOrNull()
+        }
+    }
+
+    private suspend fun refreshLaunchSteps(launchingUrl: Uri) {
         val permissionGranted = runCatching { healthConnectManager.hasRequiredPermissions() }
             .getOrDefault(false)
         if (!permissionGranted) return
@@ -154,7 +184,10 @@ class HabitschoolLauncherActivity : AppCompatActivity() {
                 withTimeoutOrNull(AUTO_HEALTH_SYNC_TIMEOUT_MS) {
                     runCatching {
                         HealthConnectActivityCodec.toJson(
-                            healthConnectManager.readTodayActivity(HealthConnectManager.LAUNCH_SLEEP_HEART_RATE_BUDGET_MILLIS)
+                            healthConnectManager.readTodayActivity(
+                                sleepHeartRateBudgetMillis = HealthConnectManager.LAUNCH_SLEEP_HEART_RATE_BUDGET_MILLIS,
+                                previousDayDeadlineMillis = HealthConnectManager.LAUNCH_PREVIOUS_DAY_DEADLINE_MILLIS
+                            )
                         )
                     }
                         .onFailure { error -> Log.w(TAG, "Launch activity read failed", error) }

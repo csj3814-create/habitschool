@@ -2555,6 +2555,7 @@ export function setupAuthListener(callbacks) {
                     window.refreshFastingChart?.();
                     // Health Connect 에서 방금 가져온 값이 있으면 저장된 값으로 덮지 않는다.
                     // 키는 저장된 키가 없을 때만 채우므로 키 칸을 먼저 채워 둔다.
+                    window.applyAutoSavedBodyInputs?.();
                     window.applyPendingBodyCompositionImport?.();
                     if (el('prof-med-other')) el('prof-med-other').value = prof.medOther || '';
                     if (el('prof-total-chol')) el('prof-total-chol').value = prof.totalCholesterol || '';

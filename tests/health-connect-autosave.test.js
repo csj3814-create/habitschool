@@ -113,17 +113,19 @@ describe('앱을 열 때 실제로 저장한다', () => {
 
     it('걸음수 주소로 들어오면 자동 저장을 부른다', () => {
         const branch = app.slice(app.indexOf("if (params.focus === 'health-connect-steps') {"));
-        expect(branch.slice(0, 700)).toContain('autoSaveHealthConnectLaunchImport({ ...params })');
+        expect(branch.slice(0, 700)).toContain('startHealthConnectAutoSave(params);');
+        expect(app).toContain('autoSaveHealthConnectLaunchImport({ ...params })');
     });
 
     it('화면이 아니라 서버 기록을 보고, 못 보면 쓰지 않는다', () => {
         const read = app.slice(app.indexOf('async function readTodayLogForHealthAutoSave('));
         expect(read.slice(0, 600)).toContain('getDocFromServer(doc(db, \'daily_logs\', docId))');
-        expect(fn).toContain('if (!savedLog) return null;');
+        expect(fn.match(/await readTodayLogForHealthAutoSave\(/g)).toHaveLength(3);
+        expect(fn.match(/if \(!savedLog\) return '';/g)).toHaveLength(3);
     });
 
     it('문서 생성 규칙에 맞게 userId·date 를 함께 보낸다', () => {
-        expect(fn).toContain('const patchBody = { userId: user.uid, date: todayStr, ...result.patch };');
+        expect(fn).toContain('{ userId: uid, date: dateStr, ...patch, timestamp: serverTimestamp() }');
         expect(fn).toContain('{ merge: true }');
     });
 
@@ -132,7 +134,7 @@ describe('앱을 열 때 실제로 저장한다', () => {
     });
 
     it('저장 뒤 서버 정산을 기다려 점수를 맞춘다', () => {
-        expect(fn).toContain('reconcileSettlementAfterBackgroundSave(user.uid, docId, todayStr)');
+        expect(fn).toContain('reconcileSettlementAfterBackgroundSave(uid, docId, dateStr)');
     });
 
     it('"저장 버튼을 누르면" 이라고 더는 말하지 않는다', () => {
