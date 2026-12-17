@@ -12,6 +12,8 @@ import com.habitschool.app.health.HealthConnectAvailabilityState
 import com.habitschool.app.health.HealthConnectManager
 import com.habitschool.app.health.HealthReadRetry
 import com.habitschool.app.health.MeditationHeartRateCodec
+import com.habitschool.app.health.MeditationWatchStore
+import com.habitschool.app.health.MeditationWatchWindow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -99,6 +101,11 @@ class HealthConnectMeditationHrActivity : ComponentActivity() {
             Log.e(TAG, "meditation heart rate read failed", error)
             returnToWeb(STATUS_FAILED)
             return
+        }
+        // 워치가 아직 덜 넘겼으면 이 시간을 적어 두고 다음에 앱을 열 때 다시 읽는다(1.0.21).
+        val window = intent.getStringExtra(EXTRA_FOR)?.let { MeditationWatchWindow(start, end, it) }
+        if (window != null && (result == null || !window.isCoveredBy(result))) {
+            MeditationWatchStore(this).remember(window)
         }
         if (result == null) {
             returnToWeb(STATUS_EMPTY)

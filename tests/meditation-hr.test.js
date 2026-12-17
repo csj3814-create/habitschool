@@ -12,7 +12,12 @@ import {
     normalizeMeditationHrRecord,
     parseMeditationHrPayload,
     practiceWindowFromLog,
-    supportsMeditationHr
+    supportsMeditationHr,
+    supportsAutoMeditationHr,
+    isMeditationHrButtonReturn,
+    buildMeditationWatch,
+    buildMeditationWatchUrl,
+    normalizeMeditationWatch
 } from '../js/meditation-hr.js';
 import { KO_MESSAGES } from '../js/i18n-ko.js';
 import { EN_MESSAGES } from '../js/i18n-en.js';
@@ -29,6 +34,8 @@ const ROUTES = read('android/app/src/main/java/com/habitschool/app/AppRoutes.kt'
 const ACTIVITY = read('android/app/src/main/java/com/habitschool/app/HealthConnectMeditationHrActivity.kt');
 const MANAGER = read('android/app/src/main/java/com/habitschool/app/health/HealthConnectManager.kt');
 const CODEC = read('android/app/src/main/java/com/habitschool/app/health/MeditationHeartRateCodec.kt');
+const WATCH_STORE = read('android/app/src/main/java/com/habitschool/app/health/MeditationWatchStore.kt');
+const LAUNCHER = read('android/app/src/main/java/com/habitschool/app/HabitschoolLauncherActivity.kt');
 const GRADLE = read('android/app/build.gradle.kts');
 const POINTS = read('functions/points-utils.js');
 const GALLERY = read('functions/gallery-posts.js');
@@ -163,7 +170,7 @@ describe('명상 심박 변화 — 셸과 웹이 맞물린다', () => {
         expect(APP).toContain('...HEALTH_CONNECT_ACTIVITY_PARAM_KEYS, ...MEDITATION_HR_PARAM_KEYS].map(');
         expect(APP).toContain('...HEALTH_CONNECT_ACTIVITY_PARAM_KEYS, ...MEDITATION_HR_PARAM_KEYS].forEach');
         expect(APP).toContain("new URL('habitschool://health-connect/meditation-hr')");
-        expect(APP).toContain("params.focus === 'health-connect-meditation-hr' || params.mhStatus");
+        expect(APP).toContain('if (isMeditationHrButtonReturn(params)) {');
     });
 
     it('웹이 묻는 창과 셸이 읽는 창이 같다 (앞 2분, 뒤 1분, 15초 칸)', () => {
@@ -196,5 +203,87 @@ describe('명상 심박 변화 — 셸과 웹이 맞물린다', () => {
 
     it('서비스 워커가 새 모듈을 미리 받는다', () => {
         expect(SW).toMatch(/'\.\/js\/meditation-hr\.js\?v=\d+'/);
+    });
+});
+
+// 2026-12-17 대표: 명상 심박도 저절로. 명상이 끝날 때가 아니라 다음에 앱을 열 때 채운다(1.0.21).
+describe('명상 심박 — 다음에 앱을 열 때 저절로 채우기', () => {
+    const watch = buildMeditationWatch({ uid: 'u1', dateStr: '2026-12-15', endAtMs: END_MS, durationSec: 300 });
+
+    it('시작할 때 정한 끝 시각이 마친 명상의 이름이 된다', () => {
+        expect(watch).toEqual({ uid: 'u1', dateStr: '2026-12-15', completedAt: COMPLETED_AT, durationSec: 300 });
+        const url = new URL(buildMeditationWatchUrl(watch));
+        expect(url.protocol + '//' + url.host + url.pathname).toBe('habitschool://health-connect/meditation-watch');
+        expect(Number(url.searchParams.get('start'))).toBe(START_MS);
+        expect(Number(url.searchParams.get('end'))).toBe(END_MS);
+        expect(url.searchParams.get('for')).toBe(COMPLETED_AT);
+    });
+
+    it('로그인 전이거나 길이가 말이 안 되면 적지 않는다', () => {
+        expect(buildMeditationWatch({ uid: '', dateStr: '2026-12-15', endAtMs: END_MS, durationSec: 300 })).toBeNull();
+        expect(buildMeditationWatch({ uid: 'u1', dateStr: '2026-12-15', endAtMs: END_MS, durationSec: 0 })).toBeNull();
+        expect(buildMeditationWatchUrl(null)).toBe('');
+    });
+
+    it('다른 회원의 것이나 오래된 것은 쓰지 않는다', () => {
+        const nowMs = END_MS + 12 * 3600_000;
+        expect(normalizeMeditationWatch(watch, { uid: 'u1', nowMs })).toBe(watch);
+        expect(normalizeMeditationWatch(watch, { uid: 'u2', nowMs })).toBeNull();
+        expect(normalizeMeditationWatch(watch, { uid: 'u1', nowMs: END_MS + 4 * 86_400_000 })).toBeNull();
+    });
+
+    it('저절로 온 것은 명상 카드로 옮겨 가지 않는다', () => {
+        const params = payloadParams(binsFor(() => 70), { focus: 'health-connect-steps' });
+        expect(isMeditationHrButtonReturn(params)).toBe(true);
+        expect(isMeditationHrButtonReturn({ ...params, mhVia: 'launch' })).toBe(false);
+        expect(isMeditationHrButtonReturn({ focus: 'health-connect-steps', mhReady: '1' })).toBe(false);
+        expect(parseMeditationHrPayload({ ...params, mhVia: 'launch' }).forKey).toBe(COMPLETED_AT);
+    });
+
+    it('앱 주소는 누른 자리(시작·이어서)에서만, 심박을 읽을 수 있고 동의한 회원에게만 부른다', () => {
+        const calls = APP.split('rememberMeditationForHeartRate();').length - 1;
+        expect(calls).toBe(2);
+        const body = (name) => APP.slice(APP.indexOf(name), APP.indexOf('\n};', APP.indexOf(name)));
+        expect(body('window.startMeditationSession = function')).toContain('rememberMeditationForHeartRate();');
+        expect(body('window.resumeMeditationSession = function')).toContain('rememberMeditationForHeartRate();');
+        const start = APP.indexOf('function rememberMeditationForHeartRate(');
+        const fn = APP.slice(start, APP.indexOf('window.location.href', start));
+        ['supportsAutoMeditationHr(', 'getRememberedMeditationHrReady()', 'hasSensitiveDataConsent', 'userActivation.isActive']
+            .forEach((guard) => expect(fn).toContain(guard));
+        expect(supportsAutoMeditationHr('23')).toBe(false);
+        expect(supportsAutoMeditationHr('24')).toBe(true);
+    });
+
+    it('셸은 시각만 적고 화면을 열지 않는다. 읽는 것은 다음에 앱을 열 때다', () => {
+        expect(MANIFEST).toMatch(/android:host="health-connect"\s*android:path="\/meditation-watch"/);
+        const at = ENTRY.indexOf('data.path == "/meditation-watch"');
+        const branch = ENTRY.slice(at, ENTRY.indexOf('data.path == "/reopen"', at));
+        expect(branch).toContain('MeditationWatchStore(this).remember(it)');
+        expect(branch).toContain('MeditationWatchStore(this).clear()');
+        expect(branch).not.toContain('startActivity');
+        expect(LAUNCHER).toContain('if (result == null || !window.isCoveredBy(result)) return null');
+        expect(WATCH_STORE).toContain('const val MAX_AGE_MILLIS = 36 * 60 * 60_000L');
+    });
+
+    // 2026-12-17 에뮬레이터: 뒤에 떠 있던 앱에 보낸 주소를 크롬이 버렸고, 셸은 이미 지워 심박을 잃었다.
+    it('셸은 보냈다고 지우지 않고 기한까지 다시 보낸다', () => {
+        const fn = LAUNCHER.slice(LAUNCHER.indexOf('private suspend fun readRememberedMeditation('));
+        const body = fn.slice(0, fn.indexOf('\n    }\n'));
+        expect(body.match(/store\.clear\(\)/g)).toHaveLength(1);
+        expect(body.indexOf('store.clear()')).toBeLessThan(body.indexOf('readHeartRateSamples('));
+    });
+
+    it('웹이 부르는 다시 열기 주소가 셸에 등록돼 있고 런처를 거친다', () => {
+        expect(MANIFEST).toMatch(/android:host="health-connect"\s*android:path="\/reopen"/);
+        const at = ENTRY.indexOf('data.path == "/reopen"');
+        expect(ENTRY.slice(at, at + 200)).toContain('AppRoutes.twaIntent(this, returnToUri');
+    });
+
+    it('웹이 견주는 처음·끝 자리와 셸이 "다 왔다" 고 보는 자리가 같다', () => {
+        const WEB = read('js/meditation-hr.js');
+        expect(WEB).toContain('const EDGE_MS = 60_000;');
+        expect(WEB).toContain('const EDGE_SLACK_MS = 30_000;');
+        expect(WATCH_STORE).toContain('EDGE_MILLIS = 60_000L');
+        expect(WATCH_STORE).toContain('EDGE_SLACK_MILLIS = 30_000L');
     });
 });

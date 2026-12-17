@@ -3,6 +3,7 @@ package com.habitschool.app
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.habitschool.app.health.MeditationHeartRateCodec
 
 object AppRoutes {
     const val WEB_ORIGIN = "https://habitschool.web.app"
@@ -90,6 +91,33 @@ object AppRoutes {
      */
     fun withLaunchBody(baseUri: Uri, bodyJson: String): Uri =
         mergeQueryParameters(baseUri, mapOf("hcBody" to bodyJson))
+
+    /** 심박을 읽을 수 있는 폰인가 (1.0.21). 웹은 1 일 때만 명상 「시작」에서 앱을 부른다. */
+    fun withMeditationReady(baseUri: Uri, ready: Boolean): Uri =
+        mergeQueryParameters(baseUri, mapOf("mhReady" to if (ready) "1" else "0"))
+
+    /**
+     * 앱을 열 때 읽은 지난 명상의 심박 (1.0.21). mhVia 로 단추로 가져온 것과 나눈다 —
+     * 웹이 명상 카드로 옮겨 가지 않고 그 명상의 기록에 조용히 저장한다.
+     */
+    fun withLaunchMeditationHeartRate(
+        baseUri: Uri,
+        forKey: String,
+        result: MeditationHeartRateCodec.Result
+    ): Uri =
+        mergeQueryParameters(
+            baseUri,
+            mapOf(
+                "mhVia" to "launch",
+                "mhStatus" to "ok",
+                "mhFor" to forKey,
+                "mhStart" to result.windowStartMillis.toString(),
+                "mhStep" to (MeditationHeartRateCodec.BUCKET_MILLIS / 1000L).toString(),
+                "mhHr" to result.bins.joinToString(","),
+                "mhCount" to result.sampleCount.toString(),
+                "mhOrigin" to result.originPackage
+            )
+        )
 
     fun profileUri(nativeSource: String = "android-shell"): Uri =
         buildUri("/", mapOf("tab" to "profile", "native" to nativeSource))

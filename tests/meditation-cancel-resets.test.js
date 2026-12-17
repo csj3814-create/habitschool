@@ -31,6 +31,10 @@ function loadMachine({ timerState }) {
         startMeditationTimerTick: () => { calls.tick += 1; },
         cancelMeditationVoiceCue: () => {},
         clearMeditationJson: () => {},
+        // 적어 둔 명상 심박 시각은 없다(앱 밖). 지우는 것은 meditation-completion-kept 가 본다.
+        auth: { currentUser: null },
+        readMeditationJson: () => null,
+        normalizeMeditationWatch: () => null,
         // 실제 공장처럼 남은 시간이 없으면 전체 시간으로 채운다
         createMeditationUiState: (o = {}) => ({ ...o, remainingSec: o.remainingSec ?? o.durationSec }),
         isActiveMeditationStatus: (status) => status === 'running' || status === 'paused',

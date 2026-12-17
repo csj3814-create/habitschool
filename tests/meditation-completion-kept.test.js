@@ -6,6 +6,18 @@ import {
     getMeditationMethodMeta,
     normalizeMeditationLog
 } from '../js/meditation-guide.js';
+import {
+    MEDITATION_WATCH_CANCEL_URL,
+    buildMeditationHrRecord,
+    buildMeditationWatch,
+    buildMeditationWatchUrl,
+    computeMeditationHrChange,
+    normalizeMeditationHrRecord,
+    normalizeMeditationWatch,
+    parseMeditationHrPayload,
+    practiceWindowFromLog,
+    supportsAutoMeditationHr
+} from '../js/meditation-hr.js';
 
 // 2026-12-03 명상 계획 1-1: 끝낸 명상이 기록에서 사라지지 않게.
 //
@@ -48,6 +60,9 @@ function loadMachine({
     failDailyLogWrite = false,
     signedIn = true,
     userData = {},
+    nativeVersion = '',
+    hrReady = true,
+    sensitiveConsent = true,
     cachedLog = docExists ? EXISTING_DOC_CACHE : NO_DOC_CACHE
 } = {}) {
     const sources = [
@@ -62,12 +77,21 @@ function loadMachine({
         slice('window.cancelMeditationSession = function', '\nwindow.toggleMeditationSound = function')
     ].join('\n');
 
-    const calls = { toast: [], warn: [], info: [], writes: [], reconcile: [], cache: [], serverReads: 0, updateAttempts: 0 };
+    const calls = { toast: [], warn: [], info: [], writes: [], reconcile: [], cache: [], serverReads: 0, updateAttempts: 0, reload: 0 };
     const localStorage = createLocalStorage();
-    const window = {};
+    const timers = [];
+    const listeners = {};
+    const window = {
+        location: { href: '', reload: () => { calls.reload += 1; } },
+        hasSensitiveDataConsent: () => sensitiveConsent,
+        setTimeout: (fn) => timers.push(fn),
+        clearTimeout: (id) => { timers[id - 1] = null; },
+        addEventListener: (type, fn) => { listeners[type] = fn; }
+    };
     const env = {
         window,
         localStorage,
+        navigator: {},
         console: {
             ...console,
             warn: (...args) => calls.warn.push(args.join(' ')),
@@ -138,7 +162,30 @@ function loadMachine({
             awarded: { ...previous, mindPoints: log.sleepAndMind?.meditationDone ? 10 : Number(previous?.mindPoints || 0) }
         }),
         reconcileSettlementAfterBackgroundSave: (...args) => calls.reconcile.push(args),
-        getDietProgramUserData: () => userData
+        getDietProgramUserData: () => userData,
+        // 명상 심박 자동 채우기(1.0.21). 기본은 앱 밖이라 아무것도 부르지 않는다.
+        getRememberedNativeAppSource: () => (nativeVersion ? 'android-shell' : ''),
+        getRememberedNativeAppVersion: () => nativeVersion,
+        getRememberedMeditationHrReady: () => hrReady,
+        getKstDateString: () => DATE,
+        getVisibleTabName: () => 'dashboard',
+        markNativeStepRefreshAttempt: () => {},
+        buildManualHealthConnectReturnUrl: (tab) => `https://habitschool.web.app/?tab=${tab}`,
+        readDailyLogForHealthAutoSave: async () => {
+            calls.serverReads += 1;
+            return savedLog;
+        },
+        t: (key, values) => `${key}:${values.start}>${values.end}`,
+        buildMeditationHrRecord,
+        buildMeditationWatch,
+        buildMeditationWatchUrl,
+        MEDITATION_WATCH_CANCEL_URL,
+        computeMeditationHrChange,
+        normalizeMeditationHrRecord,
+        normalizeMeditationWatch,
+        parseMeditationHrPayload,
+        practiceWindowFromLog,
+        supportsAutoMeditationHr
     };
     const names = Object.keys(env);
     // eslint-disable-next-line no-new-func
@@ -155,6 +202,8 @@ function loadMachine({
             complete: () => completeMeditationSession({ shouldNotify: true }),
             apply: (log) => applyMeditationLogToUi(log, { selectedDateStr: '${DATE}' }),
             payload: (saved) => buildMeditationSavePayload('${DATE}', saved),
+            reopen: () => reopenForMeditationHr(),
+            launch: (params) => autoSaveLaunchMeditationHr('u1', params),
             state: () => _meditationUiState
         };
     `)(...names.map((n) => env[n]));
@@ -165,7 +214,7 @@ function loadMachine({
         .filter(([key]) => key.startsWith('sleepAndMind.'))
         .map(([key, value]) => [key.slice('sleepAndMind.'.length), value]));
     const userWrites = () => calls.writes.filter((w) => w.ref === 'users/u1');
-    return { ...run, calls, localStorage, flush, dailyLogWrites, userWrites, meditationFields };
+    return { ...run, window, timers, listeners, calls, localStorage, flush, dailyLogWrites, userWrites, meditationFields };
 }
 
 describe('명상을 마치면 방법과 길이가 남는다', () => {
@@ -407,5 +456,173 @@ describe('하루 기록은 완료에서 내려가지 않는다', () => {
 
     it('저장 흐름은 그날 저장된 기록을 넘겨 완료가 내려가지 않게 한다', () => {
         expect(app).toContain('buildMeditationSavePayload(selectedDateStr, oldData.sleepAndMind)');
+    });
+});
+
+// 2026-12-17 대표: 명상 심박도 저절로 채우기(1.0.21). 시작할 때 앱에 시각만 적어 두고, 다음에 앱을 열 때 받는다.
+describe('명상 심박을 다음에 앱을 열 때 저절로 채운다', () => {
+    const WATCH_KEY = 'habitschool_meditation_hr_watch';
+    const END_MS = Date.now() - 60_000;
+    const DONE_AT = new Date(END_MS).toISOString();
+    const watch = { uid: 'u1', dateStr: DATE, completedAt: DONE_AT, durationSec: 300 };
+    const consented = { consents: { sensitive: { agreed: true } } };
+    // 처음 72, 끝 64. 셸은 앞 2분부터 15초 칸으로 보낸다.
+    const launchParams = (forKey = DONE_AT) => ({
+        focus: 'health-connect-steps', mhVia: 'launch', mhStatus: 'ok', mhFor: forKey,
+        mhStart: String(END_MS - 420_000), mhStep: '15', mhOrigin: 'com.sec.android.app.shealth', mhCount: '32',
+        mhHr: Array.from({ length: 32 }, (_, i) => (i < 16 ? 72 : 64)).join(',')
+    });
+    const logWith = (mind) => ({ userId: 'u1', date: DATE, sleepAndMind: mind });
+    // 동의 기록과 그날 기록을 같은 자리(서버)에서 읽는다. 틀이 하나만 돌려주므로 둘을 합쳐 둔다.
+    const load = (mind, options = {}) => {
+        const m = loadMachine({ nativeVersion: '24', savedLog: { ...logWith(mind), ...consented }, ...options });
+        m.localStorage.setItem(WATCH_KEY, JSON.stringify(watch));
+        return m;
+    };
+    const hrWrites = (m) => m.dailyLogWrites().filter((w) => w.data['sleepAndMind.meditationHr']);
+
+    it('시작을 누르면 앱에 끝나는 시각까지 적고, 마친 명상과 이름이 같다', () => {
+        const m = loadMachine({ nativeVersion: '24' });
+        m.start();
+        const url = new URL(m.window.location.href);
+        expect(url.pathname).toBe('/meditation-watch');
+        const saved = JSON.parse(m.localStorage.getItem(WATCH_KEY));
+        expect(saved.completedAt).toBe(new Date(m.state().endAtMs).toISOString());
+        expect(url.searchParams.get('for')).toBe(saved.completedAt);
+    });
+
+    it('웹·옛 앱·심박을 못 읽는 폰·동의하지 않은 회원은 앱을 부르지 않는다', () => {
+        [{}, { nativeVersion: '23' }, { nativeVersion: '24', hrReady: false }, { nativeVersion: '24', sensitiveConsent: false }]
+            .forEach((options) => {
+                const m = loadMachine(options);
+                m.start();
+                expect(m.window.location.href).toBe('');
+                expect(m.localStorage.has(WATCH_KEY)).toBe(false);
+                expect(m.state().status).toBe('running');
+            });
+    });
+
+    it('그 명상의 기록에 심박만 쓰고 적어 둔 것을 지운다', async () => {
+        const mind = { meditationDone: true, meditationCompletedAt: DONE_AT, gratitude: '고마운 하루' };
+        const m = load(mind, { cachedLog: logWith(mind) });
+        expect(await m.launch(launchParams())).toBe('hcAuto.meditationToday:72>64');
+        expect(hrWrites(m)).toHaveLength(1);
+        expect(Object.keys(hrWrites(m)[0].data)).toEqual(['sleepAndMind.meditationHr']);
+        expect(hrWrites(m)[0].data['sleepAndMind.meditationHr']).toMatchObject({ startBpm: 72, endBpm: 64, forCompletedAt: DONE_AT });
+        expect(m.localStorage.has(WATCH_KEY)).toBe(false);
+        // 화면 사본의 감사 일기는 그대로다.
+        expect(m.calls.cache.at(-1).data.sleepAndMind.gratitude).toBe('고마운 하루');
+    });
+
+    it('동의를 거둔 회원이면 쓰지 않고 읽은 값도 남기지 않는다', async () => {
+        const m = load({ meditationCompletedAt: DONE_AT }, { savedLog: logWith({ meditationCompletedAt: DONE_AT }) });
+        expect(await m.launch(launchParams())).toBe('');
+        expect(hrWrites(m)).toHaveLength(0);
+        expect(m.localStorage.has(WATCH_KEY)).toBe(false);
+    });
+
+    it('다른 명상의 값, 이미 채운 명상, 그 뒤 다시 한 명상에는 쓰지 않는다', async () => {
+        const other = load({ meditationCompletedAt: DONE_AT });
+        expect(await other.launch(launchParams('2026-12-01T00:00:00.000Z'))).toBe('');
+        expect(other.calls.serverReads).toBe(0);
+
+        const filled = load({ meditationCompletedAt: DONE_AT, meditationHr: { startBpm: 80, endBpm: 70, forCompletedAt: DONE_AT } });
+        expect(await filled.launch(launchParams())).toBe('');
+        expect(hrWrites(filled)).toHaveLength(0);
+
+        const again = load({ meditationCompletedAt: new Date(END_MS + 30_000).toISOString() });
+        expect(await again.launch(launchParams())).toBe('');
+        expect(hrWrites(again)).toHaveLength(0);
+        expect(again.localStorage.has(WATCH_KEY)).toBe(false);
+    });
+
+    it('저장이 실패하면 들고 있다가 다음에 앱을 열 때 쓴다', async () => {
+        const m = load({ meditationCompletedAt: DONE_AT }, { failDailyLogWrite: true });
+        expect(await m.launch(launchParams())).toBe('');
+        const kept = JSON.parse(m.localStorage.getItem(WATCH_KEY));
+        expect(kept.record).toMatchObject({ startBpm: 72, endBpm: 64 });
+
+        const next = load({ meditationCompletedAt: DONE_AT });
+        next.localStorage.setItem(WATCH_KEY, JSON.stringify(kept));
+        // 이번에는 셸이 심박을 안 보냈다. 들고 있던 값만으로 쓴다.
+        expect(await next.launch({ focus: 'health-connect-steps' })).toBe('hcAuto.meditationToday:72>64');
+        expect(hrWrites(next)).toHaveLength(1);
+    });
+
+    it('오래 비웠다 돌아오면 셸을 거쳐 다시 연다. 세 번까지만', async () => {
+        const m = load({ meditationCompletedAt: DONE_AT });
+        expect(m.reopen()).toBe(true);
+        const url = new URL(m.window.location.href);
+        expect(url.pathname).toBe('/reopen');
+        expect(url.searchParams.get('returnTo')).toBe('https://habitschool.web.app/?tab=dashboard');
+        // 셸이 나타나지 않으면 예전처럼 새로 고치고, 나타나면 새로 고치지 않는다.
+        m.timers.at(-1)();
+        expect(m.calls.reload).toBe(1);
+        expect(m.reopen()).toBe(true);
+        m.listeners.blur();
+        expect(m.timers.at(-1)).toBeNull();
+        expect(m.reopen()).toBe(true);
+        expect(m.reopen()).toBe(false);
+        // 그 길로 온 심박도 같은 기록에 들어간다.
+        await m.launch(launchParams());
+        expect(hrWrites(m)).toHaveLength(1);
+    });
+
+    it('채울 것이 없으면 셸을 거치지 않는다', () => {
+        expect(loadMachine({ nativeVersion: '24' }).reopen()).toBe(false);
+        // 못 쓴 값을 들고 있으면 그냥 새로 고치면 쓴다.
+        const unsaved = load({});
+        unsaved.localStorage.setItem(WATCH_KEY, JSON.stringify({ ...watch, record: { startBpm: 72 } }));
+        expect(unsaved.reopen()).toBe(false);
+        // 아직 명상 중이다.
+        const running = loadMachine({ nativeVersion: '24' });
+        running.start();
+        expect(running.reopen()).toBe(false);
+        [{ nativeVersion: '' }, { nativeVersion: '23' }, { hrReady: false }, { sensitiveConsent: false }].forEach((options) => {
+            const m = load({}, options);
+            expect(m.reopen()).toBe(false);
+            expect(m.window.location.href).toBe('');
+        });
+        expect(app).toContain('if (!reopenForMeditationHr()) location.reload();');
+    });
+
+    it('중단하면 셸과 기기에서 시각을 지운다', () => {
+        const m = loadMachine({ nativeVersion: '24' });
+        m.start();
+        m.cancel();
+        expect(m.localStorage.has(WATCH_KEY)).toBe(false);
+        expect(m.window.location.href).toBe(MEDITATION_WATCH_CANCEL_URL);
+        expect(new URL(MEDITATION_WATCH_CANCEL_URL).searchParams.has('for')).toBe(false);
+    });
+
+    it('걸음수·체성분이 함께 오지 않는 회원도 못 쓴 값을 다시 쓴다', () => {
+        const start = app.indexOf('function startHealthConnectAutoSave(');
+        const body = app.slice(start, app.indexOf('\n}\n', start) + 3);
+        const run = (unsaved, params) => {
+            let called = 0;
+            new Function('ENABLE_HEALTH_CONNECT_STEP_IMPORT', 'hasUnsavedMeditationHr', 'autoSaveHealthConnectLaunchImport', 'params',
+                `${body}; startHealthConnectAutoSave(params);`)(true, () => unsaved, async () => { called += 1; }, params);
+            return called;
+        };
+        expect(run(true, {})).toBe(1);
+        expect(run(false, {})).toBe(0);
+        // 주소에 아무것도 안 붙은 길에서도 그 문까지 온다.
+        expect(app).toContain("if ((params.hcBody || params.mhStatus || hasUnsavedMeditationHr()) && params.focus !== 'health-connect-steps') {");
+    });
+
+    it('앱을 닫아 둔 사이 끝난 명상은, 명상이 저장된 뒤에 심박을 쓴다', async () => {
+        const m = load({}, {});
+        m.localStorage.setItem(TIMER_KEY, JSON.stringify({
+            dateStr: DATE, methodId: MEDITATION_METHOD_IDS.BOX, durationSec: 300, remainingSec: 0, endAtMs: END_MS, status: 'running'
+        }));
+        // 심박이 먼저 왔다. 서버에는 아직 이 명상이 없다.
+        expect(await m.launch(launchParams())).toBe('');
+        expect(hrWrites(m)).toHaveLength(0);
+        m.apply({});
+        await m.flush();
+        await m.flush();
+        expect(m.state().completedAt).toBe(DONE_AT);
+        expect(hrWrites(m)).toHaveLength(1);
+        expect(m.localStorage.has(WATCH_KEY)).toBe(false);
     });
 });

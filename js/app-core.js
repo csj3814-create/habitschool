@@ -185,7 +185,7 @@ import { openRecordViewer, storageFileKind, pickFilesForDate, bloodTestSourceUrl
 import { decideWeeklyMissionGate, describeWeeklyMissionGate } from './mission-gate.js?v=650';
 import { decideFeatureAccess, hasHealthProfileData, hasMeasuredScoreData, lockedFeatureList, resolveFeatureUnlockConfig } from './feature-unlock.js?v=650';
 import { parseHealthConnectBodyPayload, parseHealthConnectLaunchBody, HEALTH_CONNECT_BODY_AUTOSAVE_MIN_NATIVE_VERSION, describeHealthConnectBody, supportsHealthConnectBody, isOlderThanSavedBody, compareHealthConnectHeight, describeHealthConnectHeight, healthConnectHeightButtonLabel } from './health-connect-body.js?v=650';
-import { MEDITATION_HR_PARAM_KEYS, parseMeditationHrPayload, supportsMeditationHr, practiceWindowFromLog, computeMeditationHrChange, buildMeditationHrRecord, normalizeMeditationHrRecord, describeMeditationHr, canRetryMeditationHr } from './meditation-hr.js?v=650';
+import { MEDITATION_HR_PARAM_KEYS, parseMeditationHrPayload, supportsMeditationHr, supportsAutoMeditationHr, isMeditationHrButtonReturn, buildMeditationWatch, buildMeditationWatchUrl, MEDITATION_WATCH_CANCEL_URL, normalizeMeditationWatch, practiceWindowFromLog, computeMeditationHrChange, buildMeditationHrRecord, normalizeMeditationHrRecord, describeMeditationHr, canRetryMeditationHr } from './meditation-hr.js?v=650';
 import { askPlayReviewAfterSave, buildPlayStoreIntentUrl, isQuietForPlayReview } from './play-review.js?v=650';
 import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=650';
 import { createSharedImportTimeline } from './shared-import-timing.js?v=650';
@@ -2999,6 +2999,19 @@ const NATIVE_APP_VERSION_SESSION_KEY = 'habitschoolNativeAppVersion';
 // 어느 Android 셸 안에서 열렸는가. 셸마다 들어 있는 기능이 다르다 — Health Connect
 // 체성분 가져오기는 1.0.6(versionCode 9)부터다. 예전 셸에서 그 버튼을 누르면 아무
 // 일도 안 일어나므로, 셸이 알려 준 번호로 보여 줄지 정한다.
+const MEDITATION_HR_READY_SESSION_KEY = 'habitschoolMeditationHrReady';
+
+// 셸이 "심박을 읽을 수 있다" 고 알려 준 폰인가(mhReady, 1.0.21). 아니면 명상 「시작」에서 앱을 부르지 않는다.
+function getRememberedMeditationHrReady() {
+    try {
+        const fromUrl = String(new URLSearchParams(window.location.search).get('mhReady') || '').trim();
+        if (fromUrl) sessionStorage.setItem(MEDITATION_HR_READY_SESSION_KEY, fromUrl);
+        return (fromUrl || sessionStorage.getItem(MEDITATION_HR_READY_SESSION_KEY)) === '1';
+    } catch (_) {
+        return false;
+    }
+}
+
 function getRememberedNativeAppVersion() {
     try {
         const fromUrl = String(new URLSearchParams(window.location.search).get('nativeVersion') || '').trim();
@@ -5174,7 +5187,7 @@ async function readDailyLogForHealthAutoSave(docId) {
 }
 
 /**
- * 앱을 열 때 온 것을 차례로 쓴다: 오늘 걸음수·수면·운동 → 어제 운동 → 체성분.
+ * 앱을 열 때 온 것을 차례로 쓴다: 오늘 걸음수·수면·운동 → 어제 운동 → 명상 심박 → 체성분.
  * 하나가 실패해도 다음 것은 쓴다. 못 쓴 것은 다음 실행 때 다시 온다.
  */
 async function autoSaveHealthConnectLaunchImport(params = {}) {
@@ -5199,6 +5212,7 @@ async function autoSaveHealthConnectLaunchImport(params = {}) {
         if (activity?.yesterdayExercises.length) {
             say(await autoSaveYesterdayWorkouts(uid, yesterdayStr, activity.yesterdayExercises));
         }
+        say(await autoSaveLaunchMeditationHr(uid, params));
         // 체성분 단추를 눌러 돌아온 길이면 칸을 채워 회원이 저장한다. 여기서 먼저 쓰지 않는다.
         if (params.hcBody && !params.hcStatus) say(await autoSaveLaunchBody(uid, todayStr, params.hcBody));
     })().finally(() => {
@@ -5209,7 +5223,7 @@ async function autoSaveHealthConnectLaunchImport(params = {}) {
 
 function startHealthConnectAutoSave(params = {}) {
     if (!ENABLE_HEALTH_CONNECT_STEP_IMPORT) return;
-    if (params.focus !== 'health-connect-steps' && !params.hcBody) return;
+    if (params.focus !== 'health-connect-steps' && !params.hcBody && !params.mhStatus && !hasUnsavedMeditationHr()) return;
     // 주소는 곧 지워진다. 값을 지금 들고 간다.
     autoSaveHealthConnectLaunchImport({ ...params }).catch((error) => {
         console.warn('[health-autosave] 건너뜀:', error?.message || error);
@@ -5501,6 +5515,7 @@ window.handleAppEntryDeepLink = async function({ initialTab = getVisibleTabName(
     const params = getAppEntryDeepLinkParams();
     rememberNativeAppSource(params);
     getRememberedNativeAppVersion();
+    getRememberedMeditationHrReady();
     syncBodyHealthConnectButton();
     syncSleepHealthConnectButton();
     // 체성분을 가져와 돌아오는 주소에 셸이 걸음수 자동 동기화를 덧붙이면 focus 가
@@ -5509,7 +5524,7 @@ window.handleAppEntryDeepLink = async function({ initialTab = getVisibleTabName(
     // hcStatus 는 체성분 복귀에만 붙으므로 그것으로 알아본다. 함께 온 걸음수·수면·운동은
     // 평소처럼 조용히 저장만 한다.
     // 명상 심박(1.0.20)에서 돌아왔다. 체성분처럼 mhStatus 로 알아본다 — 셸이 걸음수를 덧붙이면 focus 가 덮인다.
-    if (params.focus === 'health-connect-meditation-hr' || params.mhStatus) {
+    if (isMeditationHrButtonReturn(params)) {
         handleMeditationHrDeepLink(params);
         startHealthConnectAutoSave(params);
         clearAppEntryDeepLinkParams('sleep');
@@ -5521,11 +5536,12 @@ window.handleAppEntryDeepLink = async function({ initialTab = getVisibleTabName(
         clearAppEntryDeepLinkParams('profile');
         return true;
     }
-    // 걸음수 권한 없이 체성분만 허락한 회원이면 hcBody 만 온다. 주소에서 그것만 떼고 나머지는 평소처럼 연다.
-    if (params.hcBody && params.focus !== 'health-connect-steps') {
+    // 걸음수 권한 없이 체성분·심박만 허락한 회원이면 그것만 온다. 주소에서 그것만 떼고 나머지는 평소처럼 연다.
+    // 지난번에 못 쓴 명상 심박을 들고 있으면 셸이 아무것도 안 보내도 다시 쓴다 — 셸은 넘긴 시각을 이미 지웠다.
+    if ((params.hcBody || params.mhStatus || hasUnsavedMeditationHr()) && params.focus !== 'health-connect-steps') {
         startHealthConnectAutoSave(params);
         const url = new URL(window.location.href);
-        url.searchParams.delete('hcBody');
+        ['hcBody', ...MEDITATION_HR_PARAM_KEYS].forEach((key) => url.searchParams.delete(key));
         history.replaceState(history.state, '', `${url.pathname}${url.search}${url.hash}`);
     }
     const notificationEntryRemembered = rememberNotificationRecordEntry(params);
@@ -17410,6 +17426,9 @@ async function saveCompletedMeditationNow(state = _meditationUiState, { notify =
         };
         updateLocalDailyLogCaches(docId, committed, { updateGallery: false });
         rememberMeditationFirstDone();
+        // 앱을 닫아 둔 사이 끝난 명상이면 심박이 먼저 와서 이 저장을 기다리고 있을 수 있다.
+        const watch = readMeditationWatch(user.uid);
+        if (watch?.record && watch.completedAt === meditationPatch.meditationCompletedAt) void commitMeditationWatch(watch, committed);
         if (notify) {
             const isToday = dateStr === todayStr;
             showToast(isEnglishLocale()
@@ -17632,6 +17651,14 @@ window.requestMeditationHeartRate = function () {
     target.searchParams.set('end', String(practice.endMs));
     target.searchParams.set('for', state.completedAt);
     target.searchParams.set('returnTo', returnTo);
+    // 워치가 아직 안 넘겼으면 셸이 이 시간을 적어 두고 다음에 앱을 열 때 읽는다. 어느 기록에 넣을지 여기에도 적는다.
+    if (supportsAutoMeditationHr(getRememberedNativeAppVersion())) {
+        const watch = buildMeditationWatch({
+            uid: auth.currentUser?.uid, dateStr: state.dateStr, endAtMs: practice.endMs,
+            durationSec: (practice.endMs - practice.startMs) / 1000
+        });
+        if (watch) writeMeditationJson(MEDITATION_HR_WATCH_KEY, watch);
+    }
     window.location.href = target.toString();
 };
 
@@ -17661,8 +17688,143 @@ function resolvePendingMeditationHr() {
         if (lineEl && !lineEl.hidden) focusElementWithHighlight(lineEl);
     });
     if (result.status === 'ok') {
-        void saveMeditationHrRecord(buildMeditationHrRecord(result, { forCompletedAt: state.completedAt }), state.dateStr);
+        saveMeditationHrRecord(buildMeditationHrRecord(result, { forCompletedAt: state.completedAt }), state.dateStr)
+            .then((saved) => { if (saved) forgetMeditationWatch(state.completedAt); });
     }
+}
+
+// ── 앱을 다시 열 때 저절로 채우기 (1.0.21, 2026-12-17 대표) ──
+// 명상은 손을 대지 않은 채 끝나서 그 순간에는 앱을 부를 수 없다(누르지 않은 때에 부르면 크롬이 앱을 닫는다).
+// 그래서 「시작」·「이어서」를 누를 때 셸에 시각만 적어 두고, 다음에 앱을 열 때 셸이 읽어 준다.
+// 어느 회원의 어느 날 기록인지는 이 기기에 적어 둔다. 저장하지 못하면 읽은 값(record)을 들고 있다가 다음에 쓴다.
+const MEDITATION_HR_WATCH_KEY = 'habitschool_meditation_hr_watch';
+
+function readMeditationWatch(uid = auth.currentUser?.uid) {
+    return normalizeMeditationWatch(readMeditationJson(MEDITATION_HR_WATCH_KEY), { uid });
+}
+
+/** 읽었지만 아직 기록에 못 쓴 값이 있나. 로그인 전에도 부른다 — 누구 것인지는 쓸 때 본다. */
+function hasUnsavedMeditationHr() {
+    return !!readMeditationJson(MEDITATION_HR_WATCH_KEY)?.record;
+}
+
+function forgetMeditationWatch(completedAt) {
+    if (readMeditationWatch()?.completedAt === completedAt) clearMeditationJson(MEDITATION_HR_WATCH_KEY);
+}
+
+/** 「시작」·「이어서」를 누른 그 자리에서만 부른다. */
+function rememberMeditationForHeartRate(state = _meditationUiState) {
+    if (!getRememberedNativeAppSource() || !supportsAutoMeditationHr(getRememberedNativeAppVersion())) return;
+    if (!getRememberedMeditationHrReady() || !window.hasSensitiveDataConsent?.()) return;
+    if (navigator.userActivation && !navigator.userActivation.isActive) return;
+    const watch = buildMeditationWatch({
+        uid: auth.currentUser?.uid, dateStr: state?.dateStr, endAtMs: state?.endAtMs, durationSec: state?.durationSec
+    });
+    if (!watch) return;
+    writeMeditationJson(MEDITATION_HR_WATCH_KEY, watch);
+    window.location.href = buildMeditationWatchUrl(watch);
+}
+
+/** 「중단」을 눌렀다. 마치지 않은 명상의 심박은 읽지 않도록 셸과 이 기기에서 시각을 지운다. */
+function cancelMeditationHrWatch(keepCompletedAt = '') {
+    const watch = readMeditationWatch();
+    if (!watch || watch.completedAt === keepCompletedAt) return;
+    clearMeditationJson(MEDITATION_HR_WATCH_KEY);
+    if (!getRememberedNativeAppSource() || !supportsAutoMeditationHr(getRememberedNativeAppVersion())) return;
+    if (navigator.userActivation && !navigator.userActivation.isActive) return;
+    window.location.href = MEDITATION_WATCH_CANCEL_URL;
+}
+
+const MEDITATION_HR_REOPEN_MAX_TRIES = 3;
+const MEDITATION_HR_REOPEN_FALLBACK_MS = 4000;
+
+/**
+ * 오래 비웠다 돌아와 어차피 새로 고칠 때, 채울 명상 심박이 있으면 셸을 거쳐 다시 연다. 거쳤으면 true.
+ *
+ * 앱이 뒤에 떠 있으면 아이콘을 눌러도 있던 화면만 앞으로 오고 셸은 돌지 않는다(2026-12-17 에뮬레이터, 크롬 147).
+ * 누르지 않은 때에 앱 주소를 부르면 크롬이 화면을 닫지만, 이 길은 셸이 곧바로 같은 탭을 새로 연다.
+ * 셸이 나타나지 않으면 예전처럼 새로 고친다. 워치가 심박을 안 남기는 회원도 있어 명상마다 세 번까지만 한다.
+ */
+function reopenForMeditationHr() {
+    if (!getRememberedNativeAppSource() || !supportsAutoMeditationHr(getRememberedNativeAppVersion())) return false;
+    if (!getRememberedMeditationHrReady() || !window.hasSensitiveDataConsent?.()) return false;
+    if (isActiveMeditationStatus(_meditationUiState?.status)) return false;
+    const watch = readMeditationWatch();
+    const tries = Number(watch?.reopenTries) || 0;
+    if (!watch || watch.record || tries >= MEDITATION_HR_REOPEN_MAX_TRIES) return false;
+    if (Date.parse(watch.completedAt) > Date.now()) return false;
+
+    writeMeditationJson(MEDITATION_HR_WATCH_KEY, { ...watch, reopenTries: tries + 1 });
+    // 운동 탭의 걸음수 새로 읽기가 같은 순간에 셸을 한 번 더 부르지 않게 한다. 걸음수는 이 길로도 새로 온다.
+    markNativeStepRefreshAttempt();
+    const fallback = window.setTimeout(() => window.location.reload(), MEDITATION_HR_REOPEN_FALLBACK_MS);
+    const shellAppeared = () => window.clearTimeout(fallback);
+    ['blur', 'pagehide'].forEach((type) => window.addEventListener(type, shellAppeared, { once: true }));
+
+    const target = new URL('habitschool://health-connect/reopen');
+    target.searchParams.set('source', 'web-meditation-return');
+    target.searchParams.set('returnTo', buildManualHealthConnectReturnUrl(getVisibleTabName()));
+    window.location.href = target.toString();
+    return true;
+}
+
+/** 앱을 열 때 온 명상 심박을 그 명상의 기록에 넣는다. 지난번에 못 쓴 값이 있으면 그것도 쓴다. */
+async function autoSaveLaunchMeditationHr(uid, params = {}) {
+    let watch = readMeditationWatch(uid);
+    if (!watch) return '';
+    const payload = params.mhVia === 'launch' ? parseMeditationHrPayload(params) : null;
+    if (payload?.status === 'ok' && payload.forKey === watch.completedAt) {
+        const change = computeMeditationHrChange(payload, practiceWindowFromLog(watch));
+        const record = buildMeditationHrRecord(change, { forCompletedAt: watch.completedAt });
+        if (record) {
+            watch = { ...watch, record };
+            writeMeditationJson(MEDITATION_HR_WATCH_KEY, watch);
+        }
+    }
+    if (!watch.record) return '';
+
+    let userData;
+    try {
+        const snap = await withRejectingTimeout(
+            getDocFromServer(doc(db, 'users', uid)), HEALTH_AUTOSAVE_READ_TIMEOUT_MS, 'meditation_hr_consent_read_timeout'
+        );
+        userData = snap.data() || {};
+    } catch (error) {
+        console.warn('[meditation-hr] 동의 기록을 읽지 못해 이번에는 건너뜀:', error?.message || error);
+        return '';
+    }
+    if (userData.consents?.sensitive?.agreed !== true) {
+        // 그사이 동의를 거두었다. 읽은 값을 기기에도 남기지 않는다.
+        clearMeditationJson(MEDITATION_HR_WATCH_KEY);
+        return '';
+    }
+    const savedLog = await readDailyLogForHealthAutoSave(`${uid}_${watch.dateStr}`);
+    if (!savedLog) return '';
+    const mind = savedLog.sleepAndMind || {};
+    if (mind.meditationCompletedAt && mind.meditationCompletedAt > watch.completedAt) {
+        // 그 뒤에 명상을 다시 했다. 지난 명상의 값은 쓰지 않는다.
+        forgetMeditationWatch(watch.completedAt);
+        return '';
+    }
+    if (normalizeMeditationHrRecord(mind.meditationHr, { completedAt: watch.completedAt })) {
+        // 단추로 먼저 가져왔다.
+        forgetMeditationWatch(watch.completedAt);
+        return '';
+    }
+    return commitMeditationWatch(watch, savedLog);
+}
+
+/** 들고 있는 값을 저장하고 명상 카드에 보인다. 명상이 아직 저장 전이면 화면에만 보이고 다음을 기다린다. */
+async function commitMeditationWatch(watch, savedLog) {
+    const result = normalizeMeditationHrRecord(watch.record, { completedAt: watch.completedAt });
+    if (!result) return '';
+    _meditationHr = { forCompletedAt: watch.completedAt, result };
+    if (_meditationUiState?.completedAt === watch.completedAt) renderMeditationUi({ skipGuideUpdate: true });
+    if (!(await saveMeditationHrRecord(watch.record, watch.dateStr, savedLog))) return '';
+    forgetMeditationWatch(watch.completedAt);
+    return t(watch.dateStr === getKstDateString() ? 'hcAuto.meditationToday' : 'hcAuto.meditationOn', {
+        date: watch.dateStr, start: result.startBpm, end: result.endBpm
+    });
 }
 
 /**
@@ -17670,11 +17832,11 @@ function resolvePendingMeditationHr() {
  * 이미 저장됐을 때만 쓴다 — 아직 저장 전이면 화면에만 보인다. 명상 자동 저장과 같이 updateDoc 하나로 쓴다.
  * firestore.rules 에 meditationHr 가 없으면 permission-denied 로 거부된다(규칙 배포 필요). 거부를 삼키지 않고 남긴다.
  */
-async function saveMeditationHrRecord(record, dateStr) {
+async function saveMeditationHrRecord(record, dateStr, savedLog = null) {
     const user = auth.currentUser;
     if (!record || !user || !dateStr) return false;
     const docId = `${user.uid}_${dateStr}`;
-    const cached = getCachedDailyLog(docId);
+    const cached = savedLog || getCachedDailyLog(docId);
     if (!cached?.sleepAndMind || cached.sleepAndMind.meditationCompletedAt !== record.forCompletedAt) {
         console.info('[meditation-hr] 그날 기록에 이 명상이 아직 없어 화면에만 보인다');
         return false;
@@ -18190,6 +18352,7 @@ window.startMeditationSession = function() {
     // 첫 단계 소리·진동(마음챙김은 시작 소리)은 준비가 끝나는 틱이 낸다. 지금은 준비 안내 한 줄만.
     speakMeditationPrepCue();
     startMeditationTimerTick();
+    rememberMeditationForHeartRate();
 };
 
 window.pauseMeditationSession = function() {
@@ -18223,6 +18386,7 @@ window.resumeMeditationSession = function() {
     setMeditationCueTokenFromState(_meditationUiState);
     renderMeditationUi();
     startMeditationTimerTick();
+    rememberMeditationForHeartRate();
 };
 
 function isActiveMeditationStatus(status = '') {
@@ -18241,6 +18405,7 @@ window.cancelMeditationSession = function() {
         && !isActiveMeditationStatus(_meditationRestorableState.status))
         ? _meditationRestorableState
         : readMeditationDraftState(getSelectedRecordDateStr());
+    cancelMeditationHrWatch(fallbackState?.completedAt);
     if (fallbackState) {
         _meditationUiState = createMeditationUiState(fallbackState);
     } else {
@@ -18562,7 +18727,7 @@ window.addEventListener('beforeunload', () => {
 
             if (elapsed >= RELOAD_THRESHOLD_MS) {
                 // 30분 이상 → 전체 새로고침 (Firebase 재연결 + 재로그인)
-                location.reload();
+                if (!reopenForMeditationHr()) location.reload();
             } else if (elapsed >= GALLERY_REFRESH_MS) {
                 // 1분 이상 → 갤러리 탭이 열려 있으면 데이터 재로드
                 const galleryEl = document.getElementById('gallery');

@@ -233,16 +233,16 @@ Removed in version 1.0.19 (versionCode 22). Only internal-test builds (1.0.16 to
 
 **심박수 (READ_HEART_RATE)**
 ```
-Habit School shows heart rate during a walk, run, hike or ride, averaged per minute, as the 'Avg HR N bpm' item and the 'Heart rate' graph on its workout card on the 'Exercise' tab. It also shows two more readings on the 'Mind' tab, to the member only: (1) average and lowest heart rate during last night's sleep on the sleep card, and (2) how heart rate changed from the start to the end of a meditation, only when the member taps 'See watch heart rate change' after finishing it. Heart rate is read only for the time of that workout, that sleep, or that meditation (from 2 minutes before it to 1 minute after).
+Habit School shows heart rate during a walk, run, hike or ride, averaged per minute, as the 'Avg HR N bpm' item and the 'Heart rate' graph on its workout card on the 'Exercise' tab. It also shows two more readings on the 'Mind' tab, to the member only: (1) average and lowest heart rate during last night's sleep on the sleep card, and (2) how heart rate changed from the start to the end of a meditation the member did in the app. This is read the next time the member opens the app, or when the member taps 'See watch heart rate change' after finishing. Heart rate is read only for the time of that workout, that sleep, or that meditation (from 2 minutes before it to 1 minute after).
 
-Where to see it: 'Exercise' tab → 'Today's steps' card → 'Import from Health Connect' (after the first import it reads 'Refresh from Health Connect') → allow → the card of a workout recorded with a watch. Sleep: 'Mind' tab → 'Sleep analysis' card → 'Avg HR asleep' and 'Lowest HR' at the bottom of the sleep card (shown when the watch recorded heart rate during that sleep). Meditation: 'Mind' tab → 'Today's meditation' card → finish a session → 'See watch heart rate change'.
+Where to see it: 'Exercise' tab → 'Today's steps' card → 'Import from Health Connect' (after the first import it reads 'Refresh from Health Connect') → allow → the card of a workout recorded with a watch. Sleep: 'Mind' tab → 'Sleep analysis' card → 'Avg HR asleep' and 'Lowest HR' at the bottom of the sleep card (shown when the watch recorded heart rate during that sleep). Meditation: 'Mind' tab → 'Today's meditation' card → finish a session → 'See watch heart rate change' (or reopen the app after the watch has synced).
 
 These readings describe the member's own record; the app gives no diagnosis or medical judgement and awards no points for them. Sleep and meditation heart rate are never shown to other members.
 
 Read only while the app is open; never written or deleted. Not used for advertising, sold, or shared with third parties.
 
-「운동」 탭 걷기·달리기·등산·자전거 운동 카드에 운동하는 동안의 심박을 1분 단위로 줄여 「평균 심박 N bpm」 칸과 「심박」 그래프로 보여 줍니다. 「마음」 탭에서는 본인에게만 두 가지를 더 보여 줍니다. (1) 어젯밤 자는 동안의 평균·가장 낮은 심박(수면 카드), (2) 명상을 마친 회원이 「워치 심박 변화 보기」를 눌렀을 때만, 명상 처음과 끝의 심박 변화. 그 운동·그 수면·그 명상(앞 2분부터 뒤 1분까지) 시간의 심박만 읽습니다.
-보는 곳: 「운동」 탭 → 「오늘의 걸음수」 카드 → 「Health Connect에서 가져오기」(한 번 가져온 뒤에는 「Health Connect 다시 가져오기」) → 허용 → 워치로 기록한 운동 카드. 수면은 「마음」 탭 → 「수면 분석」 카드의 수면 카드 맨 아래 「자는 동안 평균 심박」·「가장 낮은 심박」(그 수면 동안 워치가 심박을 쟀을 때 보입니다). 명상은 「마음」 탭 → 「오늘의 명상」 카드 → 명상을 마친 뒤 「워치 심박 변화 보기」.
+「운동」 탭 걷기·달리기·등산·자전거 운동 카드에 운동하는 동안의 심박을 1분 단위로 줄여 「평균 심박 N bpm」 칸과 「심박」 그래프로 보여 줍니다. 「마음」 탭에서는 본인에게만 두 가지를 더 보여 줍니다. (1) 어젯밤 자는 동안의 평균·가장 낮은 심박(수면 카드), (2) 앱에서 한 명상의 처음과 끝 심박 변화. 명상한 뒤 앱을 다시 열 때, 또는 명상을 마치고 「워치 심박 변화 보기」를 누를 때 읽습니다. 그 운동·그 수면·그 명상(앞 2분부터 뒤 1분까지) 시간의 심박만 읽습니다.
+보는 곳: 「운동」 탭 → 「오늘의 걸음수」 카드 → 「Health Connect에서 가져오기」(한 번 가져온 뒤에는 「Health Connect 다시 가져오기」) → 허용 → 워치로 기록한 운동 카드. 수면은 「마음」 탭 → 「수면 분석」 카드의 수면 카드 맨 아래 「자는 동안 평균 심박」·「가장 낮은 심박」(그 수면 동안 워치가 심박을 쟀을 때 보입니다). 명상은 「마음」 탭 → 「오늘의 명상」 카드 → 명상을 마친 뒤 「워치 심박 변화 보기」(또는 워치가 동기화된 뒤 앱을 다시 열기).
 본인의 기록을 보여 줄 뿐 진단이나 의학적 판단을 하지 않고, 포인트를 주지도 않습니다. 수면·명상 심박은 다른 회원에게 보이지 않습니다.
 앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
 ```

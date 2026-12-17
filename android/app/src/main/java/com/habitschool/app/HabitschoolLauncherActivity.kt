@@ -22,6 +22,9 @@ import com.habitschool.app.health.HealthConnectBodyCodec
 import com.habitschool.app.health.HealthConnectManager
 import com.habitschool.app.health.HealthConnectSnapshotDecider
 import com.habitschool.app.health.HealthConnectSnapshotStore
+import com.habitschool.app.health.MeditationHeartRateCodec
+import com.habitschool.app.health.MeditationWatchStore
+import com.habitschool.app.health.MeditationWatchWindow
 import com.habitschool.app.widget.NativeSurfaceUpdater
 import androidx.browser.trusted.sharing.ShareData
 import kotlinx.coroutines.Dispatchers
@@ -147,11 +150,58 @@ class HabitschoolLauncherActivity : AppCompatActivity() {
         // 걸음수와 체성분은 권한을 따로 묻는다. 하나만 허락한 회원도 그것은 받는다.
         coroutineScope {
             val body = async { readLaunchBodyJson(launchingUrl) }
+            val meditation = async { addLaunchMeditation(launchingUrl) }
             refreshLaunchSteps(launchingUrl)
             body.await()?.let { bodyJson ->
                 launchUrlOverride = AppRoutes.withLaunchBody(launchUrlOverride ?: launchingUrl, bodyJson)
             }
+            meditation.await()?.let { addTo ->
+                launchUrlOverride = addTo(launchUrlOverride ?: launchingUrl)
+            }
         }
+    }
+
+    // 지난 명상의 심박(1.0.21). 명상 「시작」 때 적어 둔 시간만 읽는다. 주소에 덧붙일 것을 함수로 돌려준다.
+    private suspend fun addLaunchMeditation(launchingUrl: Uri): ((Uri) -> Uri)? {
+        return withTimeoutOrNull(AUTO_HEALTH_SYNC_TIMEOUT_MS) {
+            runCatching {
+                val ready = healthConnectManager.hasHeartRatePermission()
+                // mhStatus 가 있으면 명상 단추로 막 가져온 길이다. 그 결과를 덮지 않는다.
+                val fromButton = launchingUrl.getQueryParameter("mhStatus") != null
+                val reading = if (ready && !fromButton) readRememberedMeditation() else null
+                val addTo: (Uri) -> Uri = { uri ->
+                    AppRoutes.withMeditationReady(uri, ready).let { withReady ->
+                        reading?.let { (forKey, result) ->
+                            AppRoutes.withLaunchMeditationHeartRate(withReady, forKey, result)
+                        } ?: withReady
+                    }
+                }
+                addTo
+            }
+                .onFailure { error -> Log.w(TAG, "Launch meditation heart rate read failed", error) }
+                .getOrNull()
+        }
+    }
+
+    private suspend fun readRememberedMeditation(): Pair<String, MeditationHeartRateCodec.Result>? {
+        val store = MeditationWatchStore(this)
+        val window = store.read() ?: return null
+        when (window.due(System.currentTimeMillis())) {
+            MeditationWatchWindow.Due.WAIT -> return null
+            MeditationWatchWindow.Due.EXPIRED -> {
+                store.clear()
+                return null
+            }
+            MeditationWatchWindow.Due.READ -> Unit
+        }
+        val from = window.startMillis - MeditationHeartRateCodec.LEAD_MILLIS
+        val to = window.endMillis + MeditationHeartRateCodec.TAIL_MILLIS
+        val result = MeditationHeartRateCodec.summarize(healthConnectManager.readHeartRateSamples(from, to), from, to)
+        // 워치가 아직 덜 넘겼다. 적어 둔 채로 두고 다음에 앱을 열 때 다시 읽는다.
+        if (result == null || !window.isCoveredBy(result)) return null
+        // 보냈다고 지우지 않는다. 앱이 뒤에 떠 있으면 크롬이 이 주소를 버릴 수 있고, 그것을 알 길이 없다.
+        // 36시간 동안 열 때마다 다시 보내고, 이미 저장한 명상이면 웹이 무시한다.
+        return window.forKey to result
     }
 
     // 최근 체성분(1.0.21). 웹이 잰 날짜로 저장한다. 같은 상한 안에 못 끝나면 빼고 연다.

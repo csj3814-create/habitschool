@@ -145,6 +145,14 @@
                     android:scheme="habitschool"
                     android:host="health-connect"
                     android:path="/meditation-hr" />
+                <data
+                    android:scheme="habitschool"
+                    android:host="health-connect"
+                    android:path="/meditation-watch" />
+                <data
+                    android:scheme="habitschool"
+                    android:host="health-connect"
+                    android:path="/reopen" />
             </intent-filter>
             <!-- 1.0.12(15): 앱 안 평점 창 (ReviewActivity). intent-filter 안의 data 는 서로 섞여
                  맞춰지므로(scheme×host×path) 호스트가 다른 주소는 따로 둔다. -->

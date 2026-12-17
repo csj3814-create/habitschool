@@ -18,7 +18,13 @@ import { t } from './i18n.js?v=650';
 export const MEDITATION_HR_MIN_NATIVE_VERSION = 23;
 
 // 셸이 주소에 싣는 이름들. hc* 는 체성분 복귀 표시라 따로 둔다.
-export const MEDITATION_HR_PARAM_KEYS = Object.freeze(['mhStatus', 'mhFor', 'mhStart', 'mhStep', 'mhHr', 'mhCount', 'mhOrigin']);
+// mhReady 는 "이 폰에서 심박을 읽을 수 있다", mhVia=launch 는 "앱을 열 때 저절로 읽어 온 것" 이다(1.0.21).
+export const MEDITATION_HR_PARAM_KEYS = Object.freeze(['mhStatus', 'mhFor', 'mhStart', 'mhStep', 'mhHr', 'mhCount', 'mhOrigin', 'mhVia', 'mhReady']);
+
+// 명상 「시작」을 기억했다가 다음에 앱을 열 때 심박을 읽어 주는 셸 (MeditationWatchStore).
+export const MEDITATION_HR_AUTO_MIN_NATIVE_VERSION = 24;
+// 이보다 오래된 명상은 더 기다리지 않는다. 셸은 하루 반까지만 읽는다.
+const WATCH_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000;
 
 const BPM_MIN = 30;
 const BPM_MAX = 230;
@@ -32,6 +38,50 @@ const STEADY_BPM = 2;
 export function supportsMeditationHr(nativeVersion) {
     const version = Number.parseInt(nativeVersion, 10);
     return Number.isFinite(version) && version >= MEDITATION_HR_MIN_NATIVE_VERSION;
+}
+
+export function supportsAutoMeditationHr(nativeVersion) {
+    const version = Number.parseInt(nativeVersion, 10);
+    return Number.isFinite(version) && version >= MEDITATION_HR_AUTO_MIN_NATIVE_VERSION;
+}
+
+/** 단추로 가져와 돌아온 길인가. 앱을 열 때 저절로 온 것(mhVia=launch)은 아니다. */
+export function isMeditationHrButtonReturn(params = {}) {
+    if (params.mhVia === 'launch') return false;
+    return params.focus === 'health-connect-meditation-hr' || !!params.mhStatus;
+}
+
+/**
+ * 시작한 명상 하나. 끝까지 하면 마친 시각이 끝나는 시각(endAtMs)과 같다(completeMeditationSession) —
+ * 그래서 시작할 때 이미 짝지을 이름을 안다. 일시정지했다 이어서 하면 끝나는 시각이 바뀌니 새로 만든다.
+ */
+export function buildMeditationWatch({ uid = '', dateStr = '', endAtMs = 0, durationSec = 0 } = {}) {
+    if (!uid || !dateStr || !(Number(endAtMs) > 0)) return null;
+    const completedAt = new Date(Number(endAtMs)).toISOString();
+    if (!practiceWindowFromLog({ completedAt, durationSec })) return null;
+    return { uid, dateStr, completedAt, durationSec: Math.round(Number(durationSec)) };
+}
+
+/** 셸에 시각만 적어 두게 하는 주소. 셸은 화면을 바꾸지 않고 바로 돌아온다(NativeEntryActivity). */
+export function buildMeditationWatchUrl(watch) {
+    const practice = practiceWindowFromLog(watch || {});
+    if (!practice) return '';
+    const query = new URLSearchParams({
+        source: 'web-meditation-start', start: String(practice.startMs), end: String(practice.endMs), for: watch.completedAt
+    });
+    return `habitschool://health-connect/meditation-watch?${query.toString()}`;
+}
+
+/** 시각 없이 부르면 셸이 적어 둔 것을 지운다(NativeEntryActivity.kt). */
+export const MEDITATION_WATCH_CANCEL_URL = 'habitschool://health-connect/meditation-watch?source=web-meditation-cancel';
+
+/** 기기에 적어 둔 명상을 다시 읽는다. 다른 회원 것이거나 오래됐으면 null. */
+export function normalizeMeditationWatch(raw, { uid = '', nowMs = Date.now() } = {}) {
+    if (!raw || typeof raw !== 'object' || !uid || raw.uid !== uid) return null;
+    const practice = practiceWindowFromLog(raw);
+    if (!practice || !/^\d{4}-\d{2}-\d{2}$/.test(String(raw.dateStr || ''))) return null;
+    if (nowMs - practice.endMs > WATCH_MAX_AGE_MS) return null;
+    return raw;
 }
 
 /**

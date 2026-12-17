@@ -680,7 +680,8 @@ describe('준비 시간', () => {
             speakMeditationPrepCue: () => calls.push('prep-voice'),
             maybePlayMeditationRunningCue: () => calls.push('cue'),
             playMeditationCue: (kind) => calls.push(`play:${kind}`),
-            startMeditationTimerTick: () => calls.push('tick')
+            startMeditationTimerTick: () => calls.push('tick'),
+            rememberMeditationForHeartRate: () => {}
         };
         const names = Object.keys(env);
         // eslint-disable-next-line no-new-func
