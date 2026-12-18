@@ -17857,6 +17857,15 @@ function reopenForMeditationHr() {
     if (Date.parse(watch.completedAt) > Date.now()) return false;
 
     writeMeditationJson(MEDITATION_HR_WATCH_KEY, { ...watch, reopenTries: tries + 1 });
+    openShellReopen('web-meditation-return');
+    return true;
+}
+
+/**
+ * 셸(런처)을 거쳐 같은 화면을 새로 연다. 런처는 열 때마다 걸음수·수면·운동·체성분·명상 심박을 읽어 주소에 싣는다.
+ * 셸이 나타나지 않으면(4초) 예전처럼 새로 고친다.
+ */
+function openShellReopen(source) {
     // 운동 탭의 걸음수 새로 읽기가 같은 순간에 셸을 한 번 더 부르지 않게 한다. 걸음수는 이 길로도 새로 온다.
     markNativeStepRefreshAttempt();
     const fallback = window.setTimeout(() => window.location.reload(), MEDITATION_HR_REOPEN_FALLBACK_MS);
@@ -17864,9 +17873,26 @@ function reopenForMeditationHr() {
     ['blur', 'pagehide'].forEach((type) => window.addEventListener(type, shellAppeared, { once: true }));
 
     const target = new URL('habitschool://health-connect/reopen');
-    target.searchParams.set('source', 'web-meditation-return');
+    target.searchParams.set('source', source);
     target.searchParams.set('returnTo', buildManualHealthConnectReturnUrl(getVisibleTabName()));
     window.location.href = target.toString();
+}
+
+/**
+ * 30분 넘게 비웠다 돌아와 어차피 새로 고칠 때, 1.0.21 이상 앱이면 셸을 거쳐 다시 연다. 거쳤으면 true.
+ *
+ * 앱이 뒤에 떠 있으면 아이콘을 눌러도 셸이 돌지 않아, 아침에 연 앱을 저녁에 다시 앞으로 가져와도
+ * 걸음수·체성분이 아침 숫자 그대로였다. 새로 고침을 셸 경유로 바꾸면 앱을 새로 연 것과 같아진다.
+ * 명상 심박 길(reopenForMeditationHr)과 같은 조건을 지킨다 — 명상 중이거나, 폰이 정리했다 되살린 탭이면
+ * (누르지 않고 셸을 부르면 크롬이 "계속할까요?" 를 띄운다) 그냥 새로 고친다.
+ * 1.0.21 심사 통과 뒤에 운영에 낸다(그 전 앱에는 /reopen 길이 없다 — 번호로 거른다).
+ */
+function reopenForHealthRefresh() {
+    if (!ENABLE_HEALTH_CONNECT_STEP_IMPORT) return false;
+    if (!getRememberedNativeAppSource() || !supportsAutoMeditationHr(getRememberedNativeAppVersion())) return false;
+    if (isActiveMeditationStatus(_meditationUiState?.status)) return false;
+    if (!canOpenShellWithoutTap()) return false;
+    openShellReopen('web-return');
     return true;
 }
 
@@ -18830,7 +18856,7 @@ window.addEventListener('beforeunload', () => {
 
             if (elapsed >= RELOAD_THRESHOLD_MS) {
                 // 30분 이상 → 전체 새로고침 (Firebase 재연결 + 재로그인)
-                if (!reopenForMeditationHr()) location.reload();
+                if (!reopenForMeditationHr() && !reopenForHealthRefresh()) location.reload();
             } else if (elapsed >= GALLERY_REFRESH_MS) {
                 // 1분 이상 → 갤러리 탭이 열려 있으면 데이터 재로드
                 const galleryEl = document.getElementById('gallery');

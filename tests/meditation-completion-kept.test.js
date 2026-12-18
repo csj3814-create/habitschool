@@ -174,6 +174,7 @@ function loadMachine({
         reconcileSettlementAfterBackgroundSave: (...args) => calls.reconcile.push(args),
         getDietProgramUserData: () => userData,
         // 명상 심박 자동 채우기(1.0.21). 기본은 앱 밖이라 아무것도 부르지 않는다.
+        ENABLE_HEALTH_CONNECT_STEP_IMPORT: true,
         getRememberedNativeAppSource: () => (nativeVersion ? 'android-shell' : ''),
         getRememberedNativeAppVersion: () => nativeVersion,
         getRememberedMeditationHrReady: () => hrReady,
@@ -213,6 +214,7 @@ function loadMachine({
             apply: (log) => applyMeditationLogToUi(log, { selectedDateStr: '${DATE}' }),
             payload: (saved) => buildMeditationSavePayload('${DATE}', saved),
             reopen: () => reopenForMeditationHr(),
+            healthReopen: () => reopenForHealthRefresh(),
             launch: (params) => autoSaveLaunchMeditationHr('u1', params),
             state: () => _meditationUiState
         };
@@ -593,7 +595,33 @@ describe('명상 심박을 다음에 앱을 열 때 저절로 채운다', () => 
             expect(m.reopen()).toBe(false);
             expect(m.window.location.href).toBe('');
         });
-        expect(app).toContain('if (!reopenForMeditationHr()) location.reload();');
+        expect(app).toContain('if (!reopenForMeditationHr() && !reopenForHealthRefresh()) location.reload();');
+    });
+
+    it('채울 명상이 없어도 1.0.21 이상 앱이면 셸을 거쳐 걸음수·체성분을 새로 읽는다', () => {
+        const m = loadMachine({ nativeVersion: '24' });
+        expect(m.reopen()).toBe(false);
+        expect(m.healthReopen()).toBe(true);
+        const url = new URL(m.window.location.href);
+        expect(url.pathname).toBe('/reopen');
+        expect(url.searchParams.get('source')).toBe('web-return');
+        expect(url.searchParams.get('returnTo')).toBe('https://habitschool.web.app/?tab=dashboard');
+        // 셸이 나타나지 않으면 예전처럼 새로 고친다.
+        m.timers.at(-1)();
+        expect(m.calls.reload).toBe(1);
+        // 동의·명상 심박 준비와 상관없다 — 런처가 권한 있는 것만 읽는다.
+        expect(loadMachine({ nativeVersion: '24', hrReady: false, sensitiveConsent: false }).healthReopen()).toBe(true);
+    });
+
+    it('예전 앱·웹·명상 중·되살린 탭이면 셸을 거치지 않고 그냥 새로 고친다', () => {
+        [{ nativeVersion: '' }, { nativeVersion: '23' }, { nativeVersion: '24', tabBroughtBack: true }].forEach((options) => {
+            const m = loadMachine(options);
+            expect(m.healthReopen()).toBe(false);
+            expect(m.window.location.href).toBe('');
+        });
+        const running = loadMachine({ nativeVersion: '24' });
+        running.start();
+        expect(running.healthReopen()).toBe(false);
     });
 
     it('중단하면 셸과 기기에서 시각을 지운다', () => {
