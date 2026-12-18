@@ -3361,7 +3361,7 @@ function keepGalleryTargetInView({ postId, commentId = '', reply = false } = {},
         const { target } = findTarget();
         if (!target) return;
         const top = target.getBoundingClientRect().top;
-        if (top >= -40 && top <= window.innerHeight * 0.5) return;
+        if (top >= -40 && top <= 160) return;
         target.scrollIntoView({ behavior: 'auto', block: 'start' });
         if (reply && !commentId) document.getElementById(`comment-input-${postId}`)?.focus({ preventScroll: true });
     }, intervalMs);
