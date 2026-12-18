@@ -12932,13 +12932,13 @@ exports.getAdminFirstRecordComments = onCall(
 // 대표: "첫 기록 새 회원께는 어차피 같은 멘트를 달게 되니 자동으로 달아줘."
 // 관제탑 목록과 같은 대상(첫 기록이 오늘·어제, 다른 회원 댓글 없음)에 대표 계정 이름으로 정해 둔 문장을 단다.
 // 앱의 댓글과 같은 함수로 달아 회원에게 댓글 알림이 가고 포인트도 같다.
-// 밤(22~8시)에는 댓글 알림이 가지 않으므로 낮에만 돈다. 밤에 남긴 첫 기록은 아침 8시에 단다.
+// 4시간마다 낮에만 돈다(8·12·16·20시, 대표 "4시간에 한 번 정도"). 밤(22~8시)에는 댓글 알림이 가지 않아 밤에 남긴 첫 기록은 아침 8시에 단다.
 // 회원마다 한 번만: first_record_welcome/{uid} 를 먼저 만들고, 이미 있으면 건너뛴다.
 // 끄려면 meta/firstRecordWelcome 에 enabled: false.
 exports.welcomeFirstRecords = onSchedule(
     {
         region: "asia-northeast3",
-        schedule: "*/30 8-21 * * *",
+        schedule: "0 8,12,16,20 * * *",
         timeZone: "Asia/Seoul",
         timeoutSeconds: 120,
         memory: "256MiB",

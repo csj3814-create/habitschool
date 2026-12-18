@@ -123,7 +123,7 @@ describe('첫 기록 환영 댓글', () => {
         const runtime = readRepoFile('functions/runtime.js');
         const fn = runtime.split('exports.welcomeFirstRecords = onSchedule(')[1].split('\n);')[0];
         // 밤(22~8시)에는 댓글 알림이 가지 않는다.
-        expect(fn).toContain('schedule: "*/30 8-21 * * *"');
+        expect(fn).toContain('schedule: "0 8,12,16,20 * * *"');
         expect(fn).toContain('timeZone: "Asia/Seoul"');
         expect(fn).toContain('meta/firstRecordWelcome');
         expect(fn).toMatch(/first_record_welcome\/\$\{row\.uid\}[\s\S]*markerRef\.create\(/);
