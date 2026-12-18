@@ -3334,6 +3334,28 @@ async function waitForGalleryCard(postId, timeoutMs = 6000) {
     return document.querySelector(selector);
 }
 
+// 앱을 막 연 때는 글로 내려간 뒤에도 위쪽 카드·사진이 늦게 채워지며 글이 아래로 밀려났다
+// (2026-12-18 관제탑 「글 열기」: 화면이 맨 위 근처에 남고 그 글은 2,600px 아래에 있었다).
+// 몇 초 동안 자리를 지켜 준다. 회원이 손을 대면 바로 그만둔다.
+function keepGalleryTargetInView(target, { durationMs = 4000, intervalMs = 400 } = {}) {
+    if (!target) return;
+    let stopped = false;
+    const stop = () => { stopped = true; };
+    const events = ['wheel', 'touchstart', 'keydown', 'mousedown'];
+    events.forEach((name) => window.addEventListener(name, stop, { once: true, passive: true }));
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+        const done = stopped || !target.isConnected || Date.now() - started > durationMs;
+        if (!done) {
+            const top = target.getBoundingClientRect().top;
+            if (top < -40 || top > window.innerHeight * 0.5) target.scrollIntoView({ behavior: 'auto', block: 'start' });
+            return;
+        }
+        window.clearInterval(timer);
+        events.forEach((name) => window.removeEventListener(name, stop));
+    }, intervalMs);
+}
+
 async function openGalleryPostFromNotification({ postId = '', commentId = '', reply = false } = {}) {
     if (!postId || !auth.currentUser) return false;
     if (getVisibleTabName() !== 'gallery') window.openTab?.('gallery', false);
@@ -3377,6 +3399,7 @@ async function openGalleryPostFromNotification({ postId = '', commentId = '', re
         ? card.querySelector(`.comment-item[data-comment-id="${CSS.escape(commentId)}"]`)
         : null;
     focusElementWithHighlight(commentEl || card);
+    keepGalleryTargetInView(commentEl || card);
     if (commentEl) {
         commentEl.classList.add('is-highlighted');
         window.setTimeout(() => commentEl.classList.remove('is-highlighted'), 2400);

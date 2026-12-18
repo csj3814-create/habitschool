@@ -36,20 +36,15 @@ function within(dateStr, from, to) {
     return !!dateStr && dateStr >= from && dateStr <= to;
 }
 
-function firstThumb(items, keys) {
-    for (const item of Array.isArray(items) ? items : []) {
-        for (const key of keys) {
-            if (item?.[key]) return String(item[key]);
-        }
-    }
-    return "";
-}
+/** 관제탑에 보여 줄 사진 수. 대표가 무엇을 찍었는지 보고 댓글을 쓰게 한다. */
+const MAX_PHOTOS = 4;
 
 /**
  * 갤러리 글(gallery_posts) 하나 → 목록에 필요한 것만.
- * 사진은 작은 그림(Thumb)을 먼저 쓰고, 없으면 원본을 쓴다.
+ * 사진은 작은 그림(thumb)과 원본(full)을 함께 준다. 작은 그림이 없으면 원본을 쓴다.
  * firstOtherCommentDate — 다른 회원의 첫 댓글이 달린 날(KST). 시각이 없는 옛 댓글이면 "".
- * @returns {{commentedByOthers:boolean, firstOtherCommentDate:string, kinds:string[], thumbUrl:string}}
+ * @returns {{commentedByOthers:boolean, firstOtherCommentDate:string, kinds:string[], thumbUrl:string,
+ *   photos:Array<{thumb:string, full:string}>, gratitude:string}}
  */
 function summarizeFirstPost(post) {
     const ownerId = String(post?.userId || "");
@@ -62,29 +57,35 @@ function summarizeFirstPost(post) {
         : "";
 
     const kinds = [];
-    let thumbUrl = "";
+    const photos = [];
+    const addPhoto = (thumb, full) => {
+        const original = String(full || thumb || "");
+        if (original && photos.length < MAX_PHOTOS) photos.push({ thumb: String(thumb || original), full: original });
+    };
     const diet = post?.diet || {};
-    const dietSlot = DIET_SLOTS.find((slot) => diet[`${slot}Url`]);
-    if (dietSlot) {
-        kinds.push("식단");
-        thumbUrl = diet[`${dietSlot}ThumbUrl`] || diet[`${dietSlot}Url`];
-    }
+    const dietSlots = DIET_SLOTS.filter((slot) => diet[`${slot}Url`]);
+    if (dietSlots.length) kinds.push("식단");
+    dietSlots.forEach((slot) => addPhoto(diet[`${slot}ThumbUrl`], diet[`${slot}Url`]));
+
     const exercise = post?.exercise || {};
-    const hasExercise = ["cardioList", "strengthList", "healthSessions"]
-        .some((key) => Array.isArray(exercise[key]) && exercise[key].length > 0);
-    if (hasExercise) {
-        kinds.push("운동");
-        thumbUrl = thumbUrl
-            || firstThumb(exercise.cardioList, ["imageThumbUrl", "imageUrl"])
-            || firstThumb(exercise.strengthList, ["videoThumbUrl"]);
-    }
+    const list = (key) => (Array.isArray(exercise[key]) ? exercise[key] : []);
+    if (["cardioList", "strengthList", "healthSessions"].some((key) => list(key).length > 0)) kinds.push("운동");
+    list("cardioList").forEach((item) => addPhoto(item?.imageThumbUrl, item?.imageUrl));
+    list("strengthList").forEach((item) => { if (item?.videoThumbUrl) addPhoto(item.videoThumbUrl, item.videoThumbUrl); });
+
     const sleep = post?.sleepAndMind || {};
-    if (sleep.sleepImageUrl || sleep.sleepSync || sleep.sleepAnalysis) {
-        kinds.push("수면");
-        thumbUrl = thumbUrl || sleep.sleepImageThumbUrl || sleep.sleepImageUrl || "";
-    }
+    if (sleep.sleepImageUrl || sleep.sleepSync || sleep.sleepAnalysis) kinds.push("수면");
+    addPhoto(sleep.sleepImageThumbUrl, sleep.sleepImageUrl);
     if (sleep.gratitude || sleep.meditationDone) kinds.push("마음");
-    return { commentedByOthers, firstOtherCommentDate, kinds, thumbUrl: String(thumbUrl || "") };
+
+    return {
+        commentedByOthers,
+        firstOtherCommentDate,
+        kinds,
+        thumbUrl: photos[0]?.thumb || "",
+        photos,
+        gratitude: typeof sleep.gratitude === "string" ? sleep.gratitude.trim().slice(0, 200) : "",
+    };
 }
 
 /**
@@ -122,6 +123,8 @@ function buildFirstRecordCommentQueue({ todayStr, users = [], logDatesByUid = {}
             postId: r.postId,
             kinds: r.post.kinds,
             thumbUrl: r.post.thumbUrl,
+            photos: r.post.photos || [],
+            gratitude: r.post.gratitude || "",
             recordedDays: r.recordedDays,
         }));
 

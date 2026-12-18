@@ -31,6 +31,14 @@ describe('summarizeFirstPost', () => {
         });
         expect(summary.kinds).toEqual(['식단', '운동', '마음']);
         expect(summary.thumbUrl).toBe('l_t.jpg');
+        // 관제탑에서 보고 댓글을 쓸 수 있게 사진(작은 그림·원본)과 감사 한 줄을 넘긴다.
+        expect(summary.photos).toEqual([{ thumb: 'l_t.jpg', full: 'l.jpg' }, { thumb: 'c.jpg', full: 'c.jpg' }]);
+        expect(summary.gratitude).toBe('고마워');
+    });
+
+    it('keeps at most four photos', () => {
+        const diet = Object.fromEntries(['breakfast', 'lunch', 'dinner', 'snack', 'meal5'].map((slot) => [`${slot}Url`, `${slot}.jpg`]));
+        expect(summarizeFirstPost({ userId: 'u', diet }).photos).toHaveLength(4);
     });
 
     it('falls back to an exercise or sleep picture when there is no meal', () => {

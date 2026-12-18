@@ -56,12 +56,20 @@
         .dash-view-toggle button { padding: 8px 18px; font-size: 13px; }
         .growth-note { font-size: 12px; color: #888; margin: -4px 0 14px; line-height: 1.6; }
         /* 첫 기록 새 회원 — 아직 댓글 없음 (2026-12-18) */
-        .first-comment-list { display: flex; flex-direction: column; gap: 8px; }
-        .first-comment-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid #eee; border-radius: 10px; }
-        .first-comment-row img, .first-comment-row .no-thumb { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; flex: none; background: #F3E5F5; }
-        .first-comment-row .who { flex: 1; min-width: 0; font-size: 13px; line-height: 1.5; }
+        .first-comment-list { display: flex; flex-direction: column; gap: 10px; }
+        .first-comment-row { padding: 12px; border: 1px solid #eee; border-radius: 10px; }
+        .first-comment-row .who { font-size: 13px; line-height: 1.5; margin-bottom: 8px; }
         .first-comment-row .who .meta { font-size: 11.5px; color: #888; }
-        .first-comment-row a.open-post { flex: none; padding: 8px 14px; border-radius: 8px; background: var(--primary); color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; }
+        .first-comment-row .who a.open-app { margin-left: 6px; font-size: 11.5px; color: var(--primary); }
+        .first-comment-row .photos { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+        .first-comment-row .photos img { width: 120px; height: 120px; border-radius: 8px; object-fit: cover; background: #F3E5F5; }
+        .first-comment-row .gratitude { font-size: 12.5px; color: #555; background: #FAF7FC; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; }
+        .first-comment-row .write { display: flex; gap: 8px; align-items: stretch; }
+        .first-comment-row textarea { flex: 1; min-height: 44px; resize: vertical; padding: 8px 10px; border: 1px solid #ddd; border-radius: 8px; font: inherit; font-size: 13px; }
+        .first-comment-row button.send-comment { flex: none; padding: 0 16px; border: 0; border-radius: 8px; background: var(--primary); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+        .first-comment-row button.send-comment:disabled { opacity: .5; cursor: default; }
+        .first-comment-row.is-done { background: #F1F8E9; border-color: #C5E1A5; }
+        .first-comment-row .done-msg { font-size: 12.5px; color: #2E7D32; }
         .card .val { font-size: 22px; font-weight: bold; margin-top: 6px; color: var(--primary); }
         .card.danger .val { color: var(--danger); }
         .card.green .val { color: #2E7D32; }
@@ -1496,6 +1504,7 @@
     const getAdminEconomyCallable = httpsCallable(fns, 'getAdminEconomy');
     const getAdminGrowthCallable = httpsCallable(fns, 'getAdminGrowth');
     const getAdminFirstRecordCommentsCallable = httpsCallable(fns, 'getAdminFirstRecordComments');
+    const addGalleryCommentCallable = httpsCallable(fns, 'addGalleryComment');
     const getAdminGlobalRewardSummaryCallable = httpsCallable(fns, 'getAdminGlobalRewardSummary');
     const getHealthTrendsCallable = httpsCallable(fns, 'getHealthTrends');
 
@@ -1858,8 +1867,15 @@
         }
     }
 
+    // 로그인에 걸린 시간을 단계별로 잰다(2026-12-18 "계정 고르고 화면 뜰 때까지 5초 이상").
+    // 서버의 권한 확인은 1.2초였다. 나머지가 어디서 나는지 다음 로그인 때 화면 위 이름 옆과 콘솔에 남긴다.
+    const adminLoginTiming = { clickAt: 0, popupDoneAt: 0 };
     document.getElementById('login-btn').onclick = async () => {
-        try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+        adminLoginTiming.clickAt = performance.now();
+        try {
+            await signInWithPopup(auth, new GoogleAuthProvider());
+            adminLoginTiming.popupDoneAt = performance.now();
+        }
         catch(e) { showErr(e.message); }
     };
     function showErr(msg) {
@@ -1874,11 +1890,18 @@
     };
 
     onAuthStateChanged(auth, async user => {
+        const authAt = performance.now();
         if (user && await isAdmin(user)) {
+            const adminAt = performance.now();
             document.getElementById('login-overlay').style.display = 'none';
             document.getElementById('admin-dashboard').style.display = 'block';
             const envLabel = APP_ENV === 'prod' ? 'PROD' : APP_ENV === 'staging' ? 'STAGING' : 'LOCAL';
-            document.getElementById('admin-info').textContent = `[${envLabel}] ${user.displayName || user.email}`;
+            const sec = (ms) => (ms / 1000).toFixed(1);
+            const timing = adminLoginTiming.clickAt
+                ? `로그인 ${sec(adminAt - adminLoginTiming.clickAt)}초 (구글 창 ${sec((adminLoginTiming.popupDoneAt || authAt) - adminLoginTiming.clickAt)} · 권한 확인 ${sec(adminAt - authAt)})`
+                : `열기 ${sec(adminAt)}초 (권한 확인 ${sec(adminAt - authAt)})`;
+            console.info('[관제탑 로그인]', timing);
+            document.getElementById('admin-info').textContent = `[${envLabel}] ${user.displayName || user.email} · ${timing}`;
             switchTab('dashboard');
         } else if (user) {
             showErr(`⛔ "${user.email}" 계정은 관리자 권한이 없습니다.`);
@@ -3381,21 +3404,52 @@
             return;
         }
         list.innerHTML = rows.map((row) => {
-            const thumb = row.thumbUrl && isPersistedStorageUrl(row.thumbUrl)
-                ? `<img src="${escapeHtml(row.thumbUrl)}" alt="" loading="lazy">`
-                : '<div class="no-thumb"></div>';
+            const photos = (Array.isArray(row.photos) ? row.photos : [])
+                .filter((photo) => isPersistedStorageUrl(photo.full) && isPersistedStorageUrl(photo.thumb))
+                .map((photo) => `<a href="${escapeHtml(photo.full)}" target="_blank" rel="noopener"><img src="${escapeHtml(photo.thumb)}" alt="" loading="lazy"></a>`)
+                .join('');
             const when = row.firstDate === data.todayStr ? '오늘' : '어제';
             const days = row.recordedDays > 1 ? ` · 그 뒤 ${row.recordedDays - 1}일 더 기록` : '';
-            return `<div class="first-comment-row">
-                ${thumb}
+            return `<div class="first-comment-row" data-post-id="${escapeHtml(row.postId)}">
                 <div class="who">
                     <b>${escapeHtml(row.name || '(이름 없음)')}</b>
+                    <a class="open-app" href="${escapeHtml(firstCommentPostUrl(row.postId))}" target="_blank" rel="noopener">앱에서 보기</a>
                     <div class="meta">${escapeHtml((row.kinds || []).join('·') || '기록')} · 첫 기록 ${when} · 가입 ${escapeHtml(row.createdDate)}${days}</div>
                 </div>
-                <a class="open-post" href="${escapeHtml(firstCommentPostUrl(row.postId))}" target="_blank" rel="noopener">글 열기</a>
+                ${photos ? `<div class="photos">${photos}</div>` : ''}
+                ${row.gratitude ? `<div class="gratitude">💭 ${escapeHtml(row.gratitude)}</div>` : ''}
+                <div class="write">
+                    <textarea maxlength="500" placeholder="첫 기록에 한마디 남겨 주세요. 회원에게 댓글 알림이 갑니다."></textarea>
+                    <button type="button" class="send-comment">댓글 달기</button>
+                </div>
             </div>`;
         }).join('');
     }
+
+    // 관제탑에서 바로 댓글을 단다(2026-12-18). 앱의 댓글과 같은 함수(addGalleryComment)라
+    // 이름·알림·포인트가 앱에서 단 것과 똑같다. 지금 로그인한 계정 이름으로 달린다.
+    document.getElementById('first-comment-list')?.addEventListener('click', async (event) => {
+        const button = event.target.closest('button.send-comment');
+        if (!button) return;
+        const row = button.closest('.first-comment-row');
+        const textarea = row?.querySelector('textarea');
+        const text = String(textarea?.value || '').trim();
+        if (!row || !text) { textarea?.focus(); return; }
+        button.disabled = true;
+        textarea.disabled = true;
+        button.textContent = '다는 중…';
+        try {
+            await addGalleryCommentCallable({ postId: row.dataset.postId, text });
+            row.classList.add('is-done');
+            row.querySelector('.write').outerHTML = `<div class="done-msg">✅ 댓글을 달았습니다 — ${escapeHtml(text)}</div>`;
+        } catch (error) {
+            console.error('첫 기록 댓글 달기 오류:', error);
+            adminToast(`댓글을 달지 못했습니다: ${error?.message || error}`, 'error');
+            button.disabled = false;
+            textarea.disabled = false;
+            button.textContent = '댓글 달기';
+        }
+    });
 
     async function loadFirstRecordComments() {
         try {
