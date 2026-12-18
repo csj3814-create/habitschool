@@ -25,12 +25,12 @@ const crypto = require("crypto");
 
 const FINGERPRINT_CONTEXT = "habitschool-wallet-key:fingerprint:v1";
 
-// 프로젝트 id → 올바른 비밀의 지문. null 이면 아직 계산 전이라 확인 없이 내려준다(경고만 남김).
+// 프로젝트 id → 올바른 비밀의 지문(2026-12-18 등록, 실제 v3 지갑을 열어 확인). null 이면 아직 계산 전이라 확인 없이 내려준다(경고만 남김).
 // 운영 값은 Secret Manager WALLET_KEY_PEPPER **버전 2** 의 지문이어야 한다(2026-12-15,
 // 회원 지갑 509개 모두 버전 2로 잠김).
 const EXPECTED_FINGERPRINTS = {
-    "habitschool-8497b": null,
-    "habitschool-staging": null,
+    "habitschool-8497b": "9d8cbb61cd3b0d1ed4f38d3367392f3e4887b9ba832de2d1250fbd1dc6d9b7ba",
+    "habitschool-staging": "26915086a516f83cf3d34bf1d4e36e3b1e39414255a5b89069950d23624c7b42", // 스테이징 버전 1
 };
 
 function fingerprintOf(secret) {
