@@ -3334,25 +3334,36 @@ async function waitForGalleryCard(postId, timeoutMs = 6000) {
     return document.querySelector(selector);
 }
 
-// 앱을 막 연 때는 글로 내려간 뒤에도 위쪽 카드·사진이 늦게 채워지며 글이 아래로 밀려났다
-// (2026-12-18 관제탑 「글 열기」: 화면이 맨 위 근처에 남고 그 글은 2,600px 아래에 있었다).
-// 몇 초 동안 자리를 지켜 준다. 회원이 손을 대면 바로 그만둔다.
-function keepGalleryTargetInView(target, { durationMs = 4000, intervalMs = 400 } = {}) {
-    if (!target) return;
+// 앱을 막 연 때는 글로 내려간 뒤 갤러리가 처음부터 다시 그려진다. 카드가 새 요소로 바뀌고
+// 위에 다른 카드가 채워지면서 그 글이 아래로 밀려났다(2026-12-18 관제탑 「글 열기」: 화면은 맨 위,
+// 그 글은 4,700px 아래). 그래서 요소가 아니라 글 id 로 몇 초 동안 다시 찾아 자리를 지킨다.
+// 회원이 손을 대면 바로 그만둔다.
+function keepGalleryTargetInView({ postId, commentId = '', reply = false } = {}, { durationMs = 8000, intervalMs = 300 } = {}) {
+    if (!postId) return;
     let stopped = false;
     const stop = () => { stopped = true; };
     const events = ['wheel', 'touchstart', 'keydown', 'mousedown'];
     events.forEach((name) => window.addEventListener(name, stop, { once: true, passive: true }));
+    const findTarget = () => {
+        const card = document.querySelector(`.gallery-card[data-post-id="${CSS.escape(postId)}"]`);
+        const comment = card && commentId
+            ? card.querySelector(`.comment-item[data-comment-id="${CSS.escape(commentId)}"]`)
+            : null;
+        return { card, target: comment || card };
+    };
     const started = Date.now();
     const timer = window.setInterval(() => {
-        const done = stopped || !target.isConnected || Date.now() - started > durationMs;
-        if (!done) {
-            const top = target.getBoundingClientRect().top;
-            if (top < -40 || top > window.innerHeight * 0.5) target.scrollIntoView({ behavior: 'auto', block: 'start' });
+        if (stopped || Date.now() - started > durationMs) {
+            window.clearInterval(timer);
+            events.forEach((name) => window.removeEventListener(name, stop));
             return;
         }
-        window.clearInterval(timer);
-        events.forEach((name) => window.removeEventListener(name, stop));
+        const { target } = findTarget();
+        if (!target) return;
+        const top = target.getBoundingClientRect().top;
+        if (top >= -40 && top <= window.innerHeight * 0.5) return;
+        target.scrollIntoView({ behavior: 'auto', block: 'start' });
+        if (reply && !commentId) document.getElementById(`comment-input-${postId}`)?.focus({ preventScroll: true });
     }, intervalMs);
 }
 
@@ -3399,7 +3410,7 @@ async function openGalleryPostFromNotification({ postId = '', commentId = '', re
         ? card.querySelector(`.comment-item[data-comment-id="${CSS.escape(commentId)}"]`)
         : null;
     focusElementWithHighlight(commentEl || card);
-    keepGalleryTargetInView(commentEl || card);
+    keepGalleryTargetInView({ postId, commentId: commentEl ? commentId : '', reply });
     if (commentEl) {
         commentEl.classList.add('is-highlighted');
         window.setTimeout(() => commentEl.classList.remove('is-highlighted'), 2400);
