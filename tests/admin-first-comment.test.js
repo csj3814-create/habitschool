@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import firstCommentModule from '../functions/admin-first-comment.js';
+import { readRepoFile } from './source-helpers.js';
+
+// 2026-12-18: 첫 기록에 다른 회원 댓글을 받은 새 회원 7명이 모두 다시 왔다.
+// 대표가 새 회원 첫 글에 직접 댓글을 달 수 있게 관제탑에 대상 목록을 둔다.
+
+const { summarizeFirstPost, buildFirstRecordCommentQueue } = firstCommentModule;
+const TODAY = '2026-12-18';
+const post = (overrides = {}) => ({ commentedByOthers: false, firstOtherCommentDate: '', kinds: ['식단'], thumbUrl: 't.jpg', ...overrides });
+
+describe('summarizeFirstPost', () => {
+    it('counts only comments by someone other than the owner', () => {
+        const own = summarizeFirstPost({ userId: 'u', comments: [{ userId: 'u', timestamp: 1 }] });
+        expect(own.commentedByOthers).toBe(false);
+        const other = summarizeFirstPost({
+            userId: 'u',
+            comments: [{ userId: 'x', timestamp: Date.parse('2026-12-17T16:30:00Z') }],
+        });
+        expect(other.commentedByOthers).toBe(true);
+        // 16:30 UTC = 다음 날 01:30 KST
+        expect(other.firstOtherCommentDate).toBe('2026-12-18');
+    });
+
+    it('picks the record kinds and a thumbnail, diet first', () => {
+        const summary = summarizeFirstPost({
+            userId: 'u',
+            diet: { lunchUrl: 'l.jpg', lunchThumbUrl: 'l_t.jpg' },
+            exercise: { cardioList: [{ imageUrl: 'c.jpg' }] },
+            sleepAndMind: { gratitude: '고마워' },
+        });
+        expect(summary.kinds).toEqual(['식단', '운동', '마음']);
+        expect(summary.thumbUrl).toBe('l_t.jpg');
+    });
+
+    it('falls back to an exercise or sleep picture when there is no meal', () => {
+        expect(summarizeFirstPost({ userId: 'u', exercise: { cardioList: [{ imageUrl: 'c.jpg' }] } }).thumbUrl).toBe('c.jpg');
+        expect(summarizeFirstPost({ userId: 'u', sleepAndMind: { sleepImageUrl: 's.jpg' } }).kinds).toEqual(['수면']);
+    });
+});
+
+describe('buildFirstRecordCommentQueue', () => {
+    it('lists new members whose first record was today or yesterday and has no comment', () => {
+        const users = [
+            { uid: 'today', createdDate: '2026-12-18', name: '오늘' },
+            { uid: 'yday', createdDate: '2026-12-15', name: '어제' },
+            { uid: 'old', createdDate: '2026-12-10', name: '사흘전' },
+            { uid: 'done', createdDate: '2026-12-17', name: '댓글받음' },
+            { uid: 'nopost', createdDate: '2026-12-17', name: '글없음' },
+            { uid: 'none', createdDate: '2026-12-17', name: '기록없음' },
+        ];
+        const logDatesByUid = {
+            today: ['2026-12-18'],
+            yday: ['2026-12-17', '2026-12-18'],
+            old: ['2026-12-16'],
+            done: ['2026-12-17'],
+            nopost: ['2026-12-18'],
+        };
+        const posts = {
+            'today_2026-12-18': post(),
+            'yday_2026-12-17': post({ kinds: ['운동'] }),
+            'old_2026-12-16': post(),
+            'done_2026-12-17': post({ commentedByOthers: true, firstOtherCommentDate: '2026-12-17' }),
+        };
+        const { queue } = buildFirstRecordCommentQueue({ todayStr: TODAY, users, logDatesByUid, posts });
+        // 어제 첫 기록이 먼저 — 더 급하다.
+        expect(queue.map((row) => row.uid)).toEqual(['yday', 'today']);
+        expect(queue[0]).toMatchObject({ name: '어제', firstDate: '2026-12-17', postId: 'yday_2026-12-17', kinds: ['운동'], recordedDays: 2 });
+    });
+
+    it('ignores records from before signup and members who joined more than 14 days ago', () => {
+        const users = [
+            { uid: 'a', createdDate: '2026-12-04', name: '' },
+            { uid: 'b', createdDate: '2026-12-05', name: '' },
+        ];
+        const logDatesByUid = { a: ['2026-12-18'], b: ['2026-12-01', '2026-12-18'] };
+        const posts = { 'a_2026-12-18': post(), 'b_2026-12-18': post() };
+        const { queue } = buildFirstRecordCommentQueue({ todayStr: TODAY, users, logDatesByUid, posts });
+        expect(queue.map((row) => row.uid)).toEqual(['b']);
+    });
+
+    it('compares 3-day return for members commented by the next day against the rest', () => {
+        const users = ['c1', 'c2', 'late', 'n1', 'n2', 'recent'].map((uid) => ({ uid, createdDate: '2026-12-08', name: uid }));
+        const logDatesByUid = {
+            c1: ['2026-12-10', '2026-12-12'],
+            c2: ['2026-12-10'],
+            late: ['2026-12-10', '2026-12-11'],
+            n1: ['2026-12-10', '2026-12-14'], // 4일 뒤 — 3일 창 밖
+            n2: ['2026-12-10'],
+            recent: ['2026-12-16'], // 3일을 다 못 봤다
+        };
+        const posts = {
+            'c1_2026-12-10': post({ commentedByOthers: true, firstOtherCommentDate: '2026-12-11' }),
+            'c2_2026-12-10': post({ commentedByOthers: true, firstOtherCommentDate: '2026-12-10' }),
+            'late_2026-12-10': post({ commentedByOthers: true, firstOtherCommentDate: '2026-12-13' }),
+            'n1_2026-12-10': post(),
+            'n2_2026-12-10': post(),
+            'recent_2026-12-16': post(),
+        };
+        const { summary } = buildFirstRecordCommentQueue({ todayStr: TODAY, users, logDatesByUid, posts });
+        expect(summary.returnCommented).toEqual({ people: 2, back: 1, rate: 50 });
+        // 늦게 받은 댓글(late)은 "못 받음" 에 든다.
+        expect(summary.returnNotCommented).toEqual({ people: 3, back: 1, rate: 33 });
+        expect(summary).toMatchObject({ firstRecorders: 6, withPost: 6, commented: 3, commentedRate: 50 });
+    });
+});
+
+describe('관제탑 연결', () => {
+    it('runtime exposes the admin-only callable and admin.html renders the list', () => {
+        const runtime = readRepoFile('functions/runtime.js');
+        expect(runtime).toMatch(/exports\.getAdminFirstRecordComments = onCall\([\s\S]{0,200}assertAdminRequest\(request\)/);
+        const admin = readRepoFile('admin.html');
+        expect(admin).toContain("httpsCallable(fns, 'getAdminFirstRecordComments')");
+        expect(admin).toContain('id="first-comment-list"');
+    });
+});
