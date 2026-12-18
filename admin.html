@@ -3394,7 +3394,7 @@
         const s = data.summary || {};
         const part = (label, x) => `${label} ${x.people}명 중 ${x.back}명 (${growthRate(x.rate)})`;
         setAdminText('first-comment-note',
-            `첫 기록이 오늘·어제이고 다른 회원 댓글이 아직 없는 새 회원입니다. 어제 분부터 위에 둡니다. ` +
+            `첫 기록이 오늘·어제이고 다른 회원 댓글이 아직 없는 새 회원입니다. 어제 분부터 위에 둡니다. 낮(8~22시)에는 30분마다 환영 댓글이 대표 계정으로 자동으로 달리고, 여기서 따로 다셔도 됩니다. ` +
             `최근 14일 가입·첫 기록 ${s.firstRecorders}명 중 글이 갤러리에 있는 ${s.withPost}명, 그중 댓글 받은 분 ${s.commented}명 (${growthRate(s.commentedRate)}). ` +
             `3일 안 다시 기록 — ${part('다음 날까지 댓글 받음', s.returnCommented)}, ${part('못 받음', s.returnNotCommented)}.`);
         if (!list) return;

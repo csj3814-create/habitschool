@@ -39,7 +39,7 @@ const contractAbi = require("./contract-abi.json");
 const { buildInviteLeaderboard } = require("./admin-invite-leaderboard");
 const { validateRange: validateSignupCohortRange, buildSignupCohortSummary } = require("./admin-signup-cohort");
 const { buildAdminGrowth } = require("./admin-growth");
-const { buildFirstRecordCommentQueue, summarizeFirstPost, SIGNUP_WINDOW_DAYS: FIRST_COMMENT_SIGNUP_DAYS } = require("./admin-first-comment");
+const { buildFirstRecordCommentQueue, summarizeFirstPost, buildFirstRecordWelcomeText, SIGNUP_WINDOW_DAYS: FIRST_COMMENT_SIGNUP_DAYS } = require("./admin-first-comment");
 const dailySeries = require("./admin-daily-series");
 // 기록한 날 = 포인트를 받은 날(대표 결정 2026-11-30). 관제탑 숫자는 이 기준 하나로 센다.
 const { isActiveAward, isActiveLog } = require("./activity-days");
@@ -12861,65 +12861,125 @@ exports.getAdminGrowth = onCall(
 //
 // 대표가 새 회원의 첫 글에 직접 댓글을 달 수 있게 대상만 골라 준다.
 // 계산은 functions/admin-first-comment.js. 최근 가입자의 기록과 첫 기록 날의 갤러리 글만 읽는다.
+async function collectFirstRecordCommentInput() {
+    const todayStr = getCurrentKstDateString();
+    // 가입 창보다 하루 넉넉히 읽고, 날짜는 계산 쪽에서 KST 로 다시 자른다.
+    const since = new Date(Date.now() - (FIRST_COMMENT_SIGNUP_DAYS + 1) * 86400000);
+
+    const [usersSnap, adminSnap, exclusionSnap] = await Promise.all([
+        db.collection("users")
+            .where("createdAt", ">=", since)
+            .select("createdAt", "name", "customDisplayName", "displayName")
+            .get(),
+        db.collection("admins").select().get(),
+        // 테스트 계정 표식(가입 통계와 같은 것). 운영진·테스트 계정은 목록에 올리지 않는다.
+        db.collection("stats_exclusions").select().get(),
+    ]);
+    const staffUids = new Set([...adminSnap.docs, ...exclusionSnap.docs].map((docSnap) => docSnap.id));
+    const users = usersSnap.docs.filter((docSnap) => !staffUids.has(docSnap.id)).map((docSnap) => {
+        const row = docSnap.data() || {};
+        const createdMs = row.createdAt?.toMillis?.();
+        return {
+            uid: docSnap.id,
+            createdDate: Number.isFinite(createdMs) ? toKstDateString(new Date(createdMs)) : "",
+            name: String(row.customDisplayName || row.displayName || row.name || "").trim(),
+        };
+    });
+
+    // 새 회원의 기록은 많아야 보름치라 회원별로 읽는다(in 은 한 번에 30명).
+    const logDatesByUid = {};
+    const uids = users.map((u) => u.uid);
+    for (let i = 0; i < uids.length; i += 30) {
+        const snap = await db.collection("daily_logs")
+            .where("userId", "in", uids.slice(i, i + 30))
+            .select("userId", "date", "awardedPoints")
+            .get();
+        snap.forEach((docSnap) => {
+            const row = docSnap.data() || {};
+            if (!row.userId || !row.date || !isActiveLog(row)) return;
+            (logDatesByUid[row.userId] = logDatesByUid[row.userId] || []).push(String(row.date));
+        });
+    }
+
+    // 첫 기록 날의 글만 읽는다. 글 id = 기록 문서 id = `${uid}_${날짜}`.
+    const postIds = [];
+    users.forEach((u) => {
+        const dates = (logDatesByUid[u.uid] || []).filter((d) => u.createdDate && d >= u.createdDate).sort();
+        if (dates.length) postIds.push(`${u.uid}_${dates[0]}`);
+    });
+    const posts = {};
+    for (let i = 0; i < postIds.length; i += 100) {
+        const refs = postIds.slice(i, i + 100).map((id) => db.doc(`gallery_posts/${id}`));
+        const snaps = refs.length ? await db.getAll(...refs) : [];
+        snaps.forEach((snap) => {
+            if (snap.exists) posts[snap.id] = summarizeFirstPost(snap.data());
+        });
+    }
+
+    return { todayStr, users, logDatesByUid, posts };
+}
+
 exports.getAdminFirstRecordComments = onCall(
     { region: "asia-northeast3", timeoutSeconds: 60 },
     async (request) => {
         await assertAdminRequest(request);
-        const todayStr = getCurrentKstDateString();
-        // 가입 창보다 하루 넉넉히 읽고, 날짜는 계산 쪽에서 KST 로 다시 자른다.
-        const since = new Date(Date.now() - (FIRST_COMMENT_SIGNUP_DAYS + 1) * 86400000);
+        return buildFirstRecordCommentQueue(await collectFirstRecordCommentInput());
+    }
+);
 
-        const [usersSnap, adminSnap, exclusionSnap] = await Promise.all([
-            db.collection("users")
-                .where("createdAt", ">=", since)
-                .select("createdAt", "name", "customDisplayName", "displayName")
-                .get(),
-            db.collection("admins").select().get(),
-            // 테스트 계정 표식(가입 통계와 같은 것). 운영진·테스트 계정은 목록에 올리지 않는다.
-            db.collection("stats_exclusions").select().get(),
-        ]);
-        const staffUids = new Set([...adminSnap.docs, ...exclusionSnap.docs].map((docSnap) => docSnap.id));
-        const users = usersSnap.docs.filter((docSnap) => !staffUids.has(docSnap.id)).map((docSnap) => {
-            const row = docSnap.data() || {};
-            const createdMs = row.createdAt?.toMillis?.();
-            return {
-                uid: docSnap.id,
-                createdDate: Number.isFinite(createdMs) ? toKstDateString(new Date(createdMs)) : "",
-                name: String(row.customDisplayName || row.displayName || row.name || "").trim(),
-            };
-        });
-
-        // 새 회원의 기록은 많아야 보름치라 회원별로 읽는다(in 은 한 번에 30명).
-        const logDatesByUid = {};
-        const uids = users.map((u) => u.uid);
-        for (let i = 0; i < uids.length; i += 30) {
-            const snap = await db.collection("daily_logs")
-                .where("userId", "in", uids.slice(i, i + 30))
-                .select("userId", "date", "awardedPoints")
-                .get();
-            snap.forEach((docSnap) => {
-                const row = docSnap.data() || {};
-                if (!row.userId || !row.date || !isActiveLog(row)) return;
-                (logDatesByUid[row.userId] = logDatesByUid[row.userId] || []).push(String(row.date));
-            });
+// ── 첫 기록 환영 댓글 (2026-12-18) ─────────────────────────────────────────
+//
+// 대표: "첫 기록 새 회원께는 어차피 같은 멘트를 달게 되니 자동으로 달아줘."
+// 관제탑 목록과 같은 대상(첫 기록이 오늘·어제, 다른 회원 댓글 없음)에 대표 계정 이름으로 정해 둔 문장을 단다.
+// 앱의 댓글과 같은 함수로 달아 회원에게 댓글 알림이 가고 포인트도 같다.
+// 밤(22~8시)에는 댓글 알림이 가지 않으므로 낮에만 돈다. 밤에 남긴 첫 기록은 아침 8시에 단다.
+// 회원마다 한 번만: first_record_welcome/{uid} 를 먼저 만들고, 이미 있으면 건너뛴다.
+// 끄려면 meta/firstRecordWelcome 에 enabled: false.
+exports.welcomeFirstRecords = onSchedule(
+    {
+        region: "asia-northeast3",
+        schedule: "*/30 8-21 * * *",
+        timeZone: "Asia/Seoul",
+        timeoutSeconds: 120,
+        memory: "256MiB",
+    },
+    async () => {
+        const switchSnap = await db.doc("meta/firstRecordWelcome").get();
+        if (switchSnap.exists && switchSnap.data()?.enabled === false) {
+            console.log("welcomeFirstRecords: 꺼져 있음");
+            return;
         }
-
-        // 첫 기록 날의 글만 읽는다. 글 id = 기록 문서 id = `${uid}_${날짜}`.
-        const postIds = [];
-        users.forEach((u) => {
-            const dates = (logDatesByUid[u.uid] || []).filter((d) => u.createdDate && d >= u.createdDate).sort();
-            if (dates.length) postIds.push(`${u.uid}_${dates[0]}`);
-        });
-        const posts = {};
-        for (let i = 0; i < postIds.length; i += 100) {
-            const refs = postIds.slice(i, i + 100).map((id) => db.doc(`gallery_posts/${id}`));
-            const snaps = refs.length ? await db.getAll(...refs) : [];
-            snaps.forEach((snap) => {
-                if (snap.exists) posts[snap.id] = summarizeFirstPost(snap.data());
-            });
+        let authorUid = "";
+        try {
+            authorUid = (await admin.auth().getUserByEmail(ADMIN_EMAILS[0])).uid;
+        } catch (error) {
+            console.error("welcomeFirstRecords: 대표 계정을 찾지 못함:", error?.message || error);
+            return;
         }
-
-        return buildFirstRecordCommentQueue({ todayStr, users, logDatesByUid, posts });
+        const { queue } = buildFirstRecordCommentQueue(await collectFirstRecordCommentInput());
+        const { addGalleryCommentHandler } = require("./gallery-comments");
+        let sent = 0;
+        let skipped = 0;
+        for (const row of queue) {
+            if (row.uid === authorUid) continue;
+            const markerRef = db.doc(`first_record_welcome/${row.uid}`);
+            try {
+                await markerRef.create({ uid: row.uid, postId: row.postId, authorUid, createdAt: FieldValue.serverTimestamp() });
+            } catch (error) {
+                skipped += 1; // 이미 환영했다(또는 다른 실행이 막 만들었다).
+                continue;
+            }
+            try {
+                const text = buildFirstRecordWelcomeText(row.kinds);
+                const result = await addGalleryCommentHandler({ auth: { uid: authorUid }, data: { postId: row.postId, text } });
+                await markerRef.set({ commentId: result?.comment?.id || "", sentAt: FieldValue.serverTimestamp() }, { merge: true });
+                sent += 1;
+            } catch (error) {
+                console.error(`welcomeFirstRecords: ${row.postId} 댓글 실패:`, error?.message || error);
+                await markerRef.set({ error: String(error?.message || error).slice(0, 200) }, { merge: true });
+            }
+        }
+        console.log(`welcomeFirstRecords: 대상 ${queue.length}명 → 댓글 ${sent}개, 이미 환영 ${skipped}명`);
     }
 );
 

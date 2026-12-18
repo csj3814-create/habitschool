@@ -174,6 +174,8 @@ exports.addGalleryComment = onCall(
 );
 
 exports.GALLERY_COMMENT_NOTIFICATION_TYPES = GALLERY_COMMENT_NOTIFICATION_TYPES;
+// 첫 기록 환영 댓글(runtime.js welcomeFirstRecords)이 앱의 댓글과 같은 길로 달리게 한다 — 이름·알림·포인트가 같다.
+exports.addGalleryCommentHandler = addGalleryCommentHandler;
 exports._test = {
     addGalleryCommentHandler,
     normalizeCommentText,

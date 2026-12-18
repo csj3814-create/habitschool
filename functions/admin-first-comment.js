@@ -154,7 +154,17 @@ function buildFirstRecordCommentQueue({ todayStr, users = [], logDatesByUid = {}
     };
 }
 
+/**
+ * 첫 기록 환영 댓글(2026-12-18 대표 결정: "어차피 같은 멘트를 달게 되니 자동으로").
+ * 대표가 정한 문장을 대표 계정 이름으로 단다. 식단이 없는 첫 기록(운동·수면만)이면 "식사" 를 뺀다.
+ */
+function buildFirstRecordWelcomeText(kinds = []) {
+    const what = Array.isArray(kinds) && kinds.includes("식단") ? "첫 식사 기록" : "첫 기록";
+    return `${what}을 남겨주셨네요 ^^ 환영합니다. 해빛스쿨에서 함께 건강 습관 만들어 봅시다!`;
+}
+
 module.exports = {
+    buildFirstRecordWelcomeText,
     SIGNUP_WINDOW_DAYS,
     QUEUE_DAYS,
     RETURN_DAYS,

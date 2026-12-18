@@ -5,7 +5,7 @@ import { readRepoFile } from './source-helpers.js';
 // 2026-12-18: 첫 기록에 다른 회원 댓글을 받은 새 회원 7명이 모두 다시 왔다.
 // 대표가 새 회원 첫 글에 직접 댓글을 달 수 있게 관제탑에 대상 목록을 둔다.
 
-const { summarizeFirstPost, buildFirstRecordCommentQueue } = firstCommentModule;
+const { summarizeFirstPost, buildFirstRecordCommentQueue, buildFirstRecordWelcomeText } = firstCommentModule;
 const TODAY = '2026-12-18';
 const post = (overrides = {}) => ({ commentedByOthers: false, firstOtherCommentDate: '', kinds: ['식단'], thumbUrl: 't.jpg', ...overrides });
 
@@ -110,6 +110,25 @@ describe('buildFirstRecordCommentQueue', () => {
         // 늦게 받은 댓글(late)은 "못 받음" 에 든다.
         expect(summary.returnNotCommented).toEqual({ people: 3, back: 1, rate: 33 });
         expect(summary).toMatchObject({ firstRecorders: 6, withPost: 6, commented: 3, commentedRate: 50 });
+    });
+});
+
+describe('첫 기록 환영 댓글', () => {
+    it('uses the owner sentence, dropping "식사" when the first record has no meal', () => {
+        expect(buildFirstRecordWelcomeText(['식단', '운동'])).toBe('첫 식사 기록을 남겨주셨네요 ^^ 환영합니다. 해빛스쿨에서 함께 건강 습관 만들어 봅시다!');
+        expect(buildFirstRecordWelcomeText(['수면'])).toBe('첫 기록을 남겨주셨네요 ^^ 환영합니다. 해빛스쿨에서 함께 건강 습관 만들어 봅시다!');
+    });
+
+    it('runs in the daytime only, once per member, through the app comment path', () => {
+        const runtime = readRepoFile('functions/runtime.js');
+        const fn = runtime.split('exports.welcomeFirstRecords = onSchedule(')[1].split('\n);')[0];
+        // 밤(22~8시)에는 댓글 알림이 가지 않는다.
+        expect(fn).toContain('schedule: "*/30 8-21 * * *"');
+        expect(fn).toContain('timeZone: "Asia/Seoul"');
+        expect(fn).toContain('meta/firstRecordWelcome');
+        expect(fn).toMatch(/first_record_welcome\/\$\{row\.uid\}[\s\S]*markerRef\.create\(/);
+        expect(fn).toContain('addGalleryCommentHandler({ auth: { uid: authorUid }');
+        expect(readRepoFile('functions/gallery-comments.js')).toContain('exports.addGalleryCommentHandler = addGalleryCommentHandler;');
     });
 });
 
