@@ -3338,7 +3338,9 @@ async function waitForGalleryCard(postId, timeoutMs = 6000) {
 // 위에 다른 카드가 채워지면서 그 글이 아래로 밀려났다(2026-12-18 관제탑 「글 열기」: 화면은 맨 위,
 // 그 글은 4,700px 아래). 그래서 요소가 아니라 글 id 로 몇 초 동안 다시 찾아 자리를 지킨다.
 // 회원이 손을 대면 바로 그만둔다.
-function keepGalleryTargetInView({ postId, commentId = '', reply = false } = {}, { durationMs = 8000, intervalMs = 300 } = {}) {
+// 피드에 없던 글(어제 글처럼 첫 쪽 밖)은 피드 맨 위에 붙여 보여 주는데, 다시 그려지면 그것도 지워진다.
+// restoreCard 가 있으면 사라진 카드를 다시 붙인다.
+function keepGalleryTargetInView({ postId, commentId = '', reply = false, restoreCard = null } = {}, { durationMs = 8000, intervalMs = 300 } = {}) {
     if (!postId) return;
     let stopped = false;
     const stop = () => { stopped = true; };
@@ -3358,7 +3360,11 @@ function keepGalleryTargetInView({ postId, commentId = '', reply = false } = {},
             events.forEach((name) => window.removeEventListener(name, stop));
             return;
         }
-        const { target } = findTarget();
+        let { target } = findTarget();
+        if (!target && restoreCard) {
+            restoreCard();
+            ({ target } = findTarget());
+        }
         if (!target) return;
         const top = target.getBoundingClientRect().top;
         if (top >= -40 && top <= 160) return;
@@ -3371,6 +3377,7 @@ async function openGalleryPostFromNotification({ postId = '', commentId = '', re
     if (!postId || !auth.currentUser) return false;
     if (getVisibleTabName() !== 'gallery') window.openTab?.('gallery', false);
     let card = await waitForGalleryCard(postId);
+    let restoreCard = null;
     if (!card) {
         try {
             const snap = await getDoc(doc(db, 'gallery_posts', postId));
@@ -3383,12 +3390,16 @@ async function openGalleryPostFromNotification({ postId = '', commentId = '', re
                 item = { id: snap.id, data: snap.data() };
                 cachedGalleryLogs = [item, ...cachedGalleryLogs];
             }
-            const built = buildGalleryCard(item, auth.currentUser.uid);
-            const container = document.getElementById('gallery-container');
-            if (built && container) {
+            const fallbackItem = item;
+            restoreCard = () => {
+                const container = document.getElementById('gallery-container');
+                const built = container && auth.currentUser ? buildGalleryCard(fallbackItem, auth.currentUser.uid) : null;
+                if (!built) return null;
+                if (!cachedGalleryLogs.some((entry) => entry.id === postId)) cachedGalleryLogs = [fallbackItem, ...cachedGalleryLogs];
                 container.prepend(built);
-                card = built;
-            }
+                return built;
+            };
+            card = restoreCard();
         } catch (error) {
             console.warn('[갤러리 알림] 글을 열지 못함:', error?.message || error);
             showToast(t('gallery.comment.postGone'));
@@ -3410,7 +3421,7 @@ async function openGalleryPostFromNotification({ postId = '', commentId = '', re
         ? card.querySelector(`.comment-item[data-comment-id="${CSS.escape(commentId)}"]`)
         : null;
     focusElementWithHighlight(commentEl || card);
-    keepGalleryTargetInView({ postId, commentId: commentEl ? commentId : '', reply });
+    keepGalleryTargetInView({ postId, commentId: commentEl ? commentId : '', reply, restoreCard });
     if (commentEl) {
         commentEl.classList.add('is-highlighted');
         window.setTimeout(() => commentEl.classList.remove('is-highlighted'), 2400);
