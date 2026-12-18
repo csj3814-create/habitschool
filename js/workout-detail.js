@@ -8,8 +8,8 @@
  * 본인 기록 화면에서만 쓴다. 존 경계를 보면 나이를 거꾸로 셀 수 있어서, 다른 회원이 보는 갤러리 카드는
  * 예전 그대로 buildHealthExerciseCardHtml 만 부른다.
  */
-import { buildHealthExerciseCardHtml } from './health-cards.js?v=653';
-import { describeAverageHeartRate, heartZones, minutesPerZone, zoneOf } from './heart-zones.js?v=653';
+import { buildHealthExerciseCardHtml } from './health-cards.js?v=654';
+import { describeAverageHeartRate, heartZones, minutesPerZone, zoneOf } from './heart-zones.js?v=654';
 
 const PLOT_W = 300;
 const PLOT_H = 100;
