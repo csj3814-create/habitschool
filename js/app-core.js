@@ -187,6 +187,7 @@ import { decideFeatureAccess, hasHealthProfileData, hasMeasuredScoreData, locked
 import { parseHealthConnectBodyPayload, parseHealthConnectLaunchBody, HEALTH_CONNECT_BODY_AUTOSAVE_MIN_NATIVE_VERSION, describeHealthConnectBody, supportsHealthConnectBody, isOlderThanSavedBody, compareHealthConnectHeight, describeHealthConnectHeight, healthConnectHeightButtonLabel } from './health-connect-body.js?v=655';
 import { MEDITATION_HR_PARAM_KEYS, parseMeditationHrPayload, supportsMeditationHr, supportsAutoMeditationHr, isMeditationHrButtonReturn, buildMeditationWatch, buildMeditationWatchUrl, MEDITATION_WATCH_CANCEL_URL, normalizeMeditationWatch, practiceWindowFromLog, computeMeditationHrChange, buildMeditationHrRecord, normalizeMeditationHrRecord, describeMeditationHr, canRetryMeditationHr } from './meditation-hr.js?v=655';
 import { askPlayReviewAfterSave, buildPlayStoreIntentUrl, isQuietForPlayReview } from './play-review.js?v=655';
+import { maybeShowGameCard } from './game-card.js?v=655';
 import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=655';
 import { createSharedImportTimeline } from './shared-import-timing.js?v=655';
 import { buildHealthConnectAutoSavePatch, buildYesterdayWorkoutPatch, carryAiAnalysis, describeHealthConnectAutoSave, planBodyAutoSave } from './health-connect-autosave.js?v=655';
@@ -27829,12 +27830,24 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
             // 완료 토스트가 뜬 다음 한 박자 뒤에 공유를 권한다. 별점 창을 띄웠으면 다음 저장으로 미룬다 — 한 순간에 하나만 부탁한다.
             setTimeout(() => {
                 if (reviewAsked) return;
-                maybeShowShareAfterSave({
+                const shareShown = maybeShowShareAfterSave({
                     user,
                     savedLog: galleryHydrationData,
                     dateStr: selectedDateStr,
                     hadUploadFailures: uploadFailures.length > 0,
                     firstResultShown: firstRecordResultShown
+                });
+                // 공유를 권하지 않은 저장에서만 게임을 권한다(game-card.js).
+                if (shareShown || firstRecordResultShown || uploadFailures.length > 0) return;
+                if (auth.currentUser?.uid !== user.uid) return;
+                maybeShowGameCard({
+                    env: APP_ENV,
+                    uid: user.uid,
+                    dateStr: selectedDateStr,
+                    today: getKstDateString(),
+                    isPartnerApp: window.isClinicMember?.() === true || window.isPartnerCoverMember?.() === true,
+                    isQuiet: isQuietForPlayReview,
+                    track: (name) => trackProductEvent(name)
                 });
             }, 900);
 

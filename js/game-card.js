@@ -1,0 +1,102 @@
+import { t } from './i18n.js?v=655';
+
+/**
+ * 오늘 기록을 마친 회원에게 해빛 식당 한 판을 권하는 카드 (2026-12-22 대표).
+ *
+ * 기록이 먼저, 게임은 그다음이다 — 저장이 끝난 자리에서만 뜨고 하루에 한 번이다. 「괜찮아요」를 누르면
+ * 일주일 쉰다. 공유 권유·별점 창·첫 기록 창이 뜬 저장에서는 부르지 않는다(app-core.js).
+ * 병원 연결 회원과 런비커스 앱에는 띄우지 않는다.
+ *
+ * 게임으로 포인트나 HBT 를 주지 않는다. HBT 는 사고팔 수 있어 게임 결과를 돈으로 바꿔 주는 길이 된다.
+ * 카드 문구에도 보상 얘기를 넣지 않는다.
+ *
+ * **아직 운영에서는 닫혀 있다.** 한국 회원을 게임으로 보내도 되는지(등급분류)를 확인한 뒤에 연다.
+ */
+export const GAME_CARD_OPEN_IN_PROD = false;
+export const DINER_URL = 'https://game.habitschool.kr/diner';
+
+const STATE_KEY_PREFIX = 'habitschoolGameCard:';
+const REST_MS = 7 * 86400000;
+// 못 본 척 두면 스스로 물러난다. 별점 창은 이 카드가 닫힐 때까지 기다린다(isQuietForPlayReview).
+const AUTO_HIDE_MS = 20000;
+
+export function isGameCardOpen(env) {
+    return env !== 'prod' || GAME_CARD_OPEN_IN_PROD;
+}
+
+/** state: { shownDate: 'yyyy-mm-dd', restUntil: ms } */
+export function shouldShowGameCard({ env, uid, dateStr, today, isPartnerApp = false, state = {}, now = Date.now() } = {}) {
+    if (!isGameCardOpen(env) || !uid || isPartnerApp) return false;
+    // 지난 날짜를 고쳐 저장한 것은 "오늘 기록 끝" 이 아니다.
+    if (!dateStr || dateStr !== today) return false;
+    return state.shownDate !== today && !(Number(state.restUntil) > now);
+}
+
+function readState(uid) {
+    try {
+        return JSON.parse(localStorage.getItem(STATE_KEY_PREFIX + uid) || 'null') || {};
+    } catch (_) {
+        return {};
+    }
+}
+
+function writeState(uid, state) {
+    try { localStorage.setItem(STATE_KEY_PREFIX + uid, JSON.stringify(state)); } catch (_) { }
+}
+
+/** 띄웠으면 true. track(이름) 은 본 수·간 수·쉬기로 한 수를 센다. */
+export function maybeShowGameCard({ env, uid, dateStr, today, isPartnerApp, isQuiet = () => true, track = () => {}, now = Date.now() } = {}) {
+    const state = readState(uid);
+    if (!shouldShowGameCard({ env, uid, dateStr, today, isPartnerApp, state, now }) || !isQuiet()) return false;
+    writeState(uid, { ...state, shownDate: today });
+
+    document.querySelector('.game-card')?.remove();
+    const make = (tag, className, text = '') => {
+        const el = document.createElement(tag);
+        el.className = className;
+        if (text) el.textContent = text;
+        return el;
+    };
+    const card = make('div', 'game-card');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-labelledby', 'game-card-title');
+
+    const picture = make('img', 'game-card-picture');
+    picture.src = '/assets/games/diner.webp';
+    picture.alt = '';
+    picture.width = 72;
+    picture.height = 72;
+    const title = make('div', 'game-card-title', t('gameCard.title'));
+    title.id = 'game-card-title';
+    const words = make('div', 'game-card-words');
+    words.append(title, make('p', 'game-card-body', t('gameCard.body')));
+    const top = make('div', 'game-card-top');
+    top.append(picture, words);
+
+    const timer = setTimeout(() => card.remove(), AUTO_HIDE_MS);
+    const close = () => { clearTimeout(timer); card.remove(); };
+
+    const later = make('button', 'game-card-later', t('gameCard.later'));
+    later.type = 'button';
+    later.addEventListener('click', () => {
+        close();
+        writeState(uid, { shownDate: today, restUntil: Date.now() + REST_MS });
+        track('game_card_dismiss');
+    });
+    // 새 창으로 연다. 앱에서는 게임을 닫으면 보던 기록 화면으로 돌아온다.
+    const open = make('a', 'game-card-open', t('gameCard.open'));
+    open.href = DINER_URL;
+    open.target = '_blank';
+    open.rel = 'noopener';
+    open.addEventListener('click', () => {
+        close();
+        track('game_card_open');
+    });
+    const actions = make('div', 'game-card-actions');
+    actions.append(later, open);
+
+    card.append(top, actions);
+    document.body.appendChild(card);
+    track('game_card_view');
+    return true;
+}

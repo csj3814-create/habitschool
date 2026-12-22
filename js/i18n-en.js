@@ -1384,6 +1384,12 @@ export const EN_MESSAGES = {
     'playReview.body': 'If Habit School is helping you, please leave a few words on Google Play. It helps other people find us.',
     'playReview.open': 'Rate on Google Play',
     'playReview.later': 'Maybe later',
+
+    // Haebit Diner card after a save (2026-12-22, js/game-card.js). No mention of points or HBT.
+    'gameCard.title': 'Today’s log is in!',
+    'gameCard.body': 'Fancy a quick break at Haebit Diner? It’s a short game about serving balanced plates.',
+    'gameCard.open': 'Open the diner',
+    'gameCard.later': 'No thanks',
     'dash.expandAll': 'Expand all',
     'dash.collapseAll': 'Collapse all',
     'dash.collapseArrow': 'Collapse ▲',

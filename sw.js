@@ -305,6 +305,7 @@ const STATIC_ASSETS = [
     './js/health-connect-body.js?v=655',
     './js/meditation-hr.js?v=655',
     './js/play-review.js?v=655',
+    './js/game-card.js?v=655',
     './js/profile-entry-hint.js?v=655',
     './js/profile-groups.js?v=655',
     './js/health-card-folds.js?v=655',

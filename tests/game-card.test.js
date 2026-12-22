@@ -1,0 +1,114 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { existsSync } from 'node:fs';
+import { DINER_URL, isGameCardOpen, maybeShowGameCard, shouldShowGameCard } from '../js/game-card.js';
+import { PRODUCT_EVENT_NAMES } from '../js/product-events.js';
+import { readRawRepoFile, readRepoFile } from './source-helpers.js';
+
+const TODAY = '2026-12-22';
+const NOW = Date.parse('2026-12-22T03:00:00Z');
+const ARGS = { env: 'staging', uid: 'u1', dateStr: TODAY, today: TODAY, now: NOW };
+
+describe('해빛 식당 권유 카드 — 언제 뜨는가', () => {
+    it('운영에서는 아직 닫혀 있다 (등급분류 확인 전)', () => {
+        expect(isGameCardOpen('prod')).toBe(false);
+        expect(shouldShowGameCard({ ...ARGS, env: 'prod' })).toBe(false);
+        expect(shouldShowGameCard(ARGS)).toBe(true);
+    });
+
+    it('오늘 기록을 저장했을 때만, 하루 한 번', () => {
+        expect(shouldShowGameCard({ ...ARGS, dateStr: '2026-12-21' })).toBe(false);
+        expect(shouldShowGameCard({ ...ARGS, dateStr: '' })).toBe(false);
+        expect(shouldShowGameCard({ ...ARGS, state: { shownDate: TODAY } })).toBe(false);
+        expect(shouldShowGameCard({ ...ARGS, state: { shownDate: '2026-12-21' } })).toBe(true);
+    });
+
+    it('병원·런비커스 앱과 로그인하지 않은 사람에게는 뜨지 않는다', () => {
+        expect(shouldShowGameCard({ ...ARGS, isPartnerApp: true })).toBe(false);
+        expect(shouldShowGameCard({ ...ARGS, uid: '' })).toBe(false);
+    });
+});
+
+describe('해빛 식당 권유 카드 — 화면', () => {
+    let store;
+    let cards;
+    const find = (node, name) => node.className === name ? node : (node.children || []).map((c) => find(c, name)).find(Boolean);
+
+    beforeEach(() => {
+        vi.useFakeTimers({ now: NOW });
+        store = new Map();
+        cards = [];
+        vi.stubGlobal('localStorage', { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) });
+        vi.stubGlobal('document', {
+            querySelector: () => cards[0] || null,
+            createElement: () => ({
+                children: [], listeners: {},
+                setAttribute() {},
+                addEventListener(type, fn) { this.listeners[type] = fn; },
+                append(...nodes) { this.children.push(...nodes); },
+                remove() { cards = cards.filter((card) => card !== this); },
+            }),
+            body: { appendChild: (card) => cards.push(card) },
+        });
+        return () => { vi.useRealTimers(); vi.unstubAllGlobals(); };
+    });
+
+    it('「식당 열러 가기」는 새 창으로 식당을 열고, 그날은 다시 뜨지 않는다', () => {
+        const track = vi.fn();
+        expect(maybeShowGameCard({ ...ARGS, track })).toBe(true);
+        const open = find(cards[0], 'game-card-open');
+        expect([open.href, open.target, open.rel]).toEqual([DINER_URL, '_blank', 'noopener']);
+        open.listeners.click();
+        expect(cards).toHaveLength(0);
+        expect(track.mock.calls.flat()).toEqual(['game_card_view', 'game_card_open']);
+        expect(maybeShowGameCard({ ...ARGS, track })).toBe(false);
+        const tomorrow = { dateStr: '2026-12-23', today: '2026-12-23', now: NOW + 86400000 };
+        expect(maybeShowGameCard({ ...ARGS, ...tomorrow, track })).toBe(true);
+    });
+
+    it('「괜찮아요」를 누르면 일주일 쉰다', () => {
+        maybeShowGameCard(ARGS);
+        find(cards[0], 'game-card-later').listeners.click();
+        const on = (day) => ({ ...ARGS, dateStr: `2026-12-${day}`, today: `2026-12-${day}`, now: NOW + (day - 22) * 86400000 });
+        expect(maybeShowGameCard(on(28))).toBe(false);
+        expect(maybeShowGameCard(on(29))).toBe(true);
+    });
+
+    it('다른 창이 떠 있으면 부르지 않고, 다음 저장 때 다시 본다', () => {
+        expect(maybeShowGameCard({ ...ARGS, isQuiet: () => false })).toBe(false);
+        expect(maybeShowGameCard(ARGS)).toBe(true);
+    });
+
+    it('그냥 두면 20초 뒤에 물러난다', () => {
+        maybeShowGameCard(ARGS);
+        vi.advanceTimersByTime(19000);
+        expect(cards).toHaveLength(1);
+        vi.advanceTimersByTime(1500);
+        expect(cards).toHaveLength(0);
+    });
+});
+
+describe('해빛 식당 권유 카드 — 이어진 곳', () => {
+    it('저장이 끝난 자리에서, 별점·공유·첫 기록 창이 뜨지 않았을 때만 부른다', () => {
+        const core = readRawRepoFile('js/app-core.js').replace(/\r\n/g, '\n');
+        expect(core.match(/maybeShowGameCard\(\{/g)).toHaveLength(1);
+        const around = core.slice(core.indexOf('maybeShowGameCard({') - 900, core.indexOf('maybeShowGameCard({') + 600);
+        expect(around).toContain('if (reviewAsked) return;');
+        expect(around).toContain('if (shareShown || firstRecordResultShown || uploadFailures.length > 0) return;');
+        expect(around).toContain('window.isClinicMember?.() === true || window.isPartnerCoverMember?.() === true');
+    });
+
+    it('문구에 포인트·HBT 얘기가 없다', () => {
+        for (const file of ['js/i18n-ko.js', 'js/i18n-en.js']) {
+            const lines = readRawRepoFile(file).split('\n').filter((line) => line.includes("'gameCard."));
+            expect(lines).toHaveLength(4);
+            lines.forEach((line) => expect(line).not.toMatch(/\dP\b|포인트|point|reward|보상|HBT/i));
+        }
+    });
+
+    it('이벤트·오프라인 목록·그림·관제탑 이름이 있다', () => {
+        for (const name of ['game_card_view', 'game_card_open', 'game_card_dismiss']) expect(PRODUCT_EVENT_NAMES).toContain(name);
+        expect(readRepoFile('sw.js')).toContain("'./js/game-card.js?v=");
+        expect(existsSync('assets/games/diner.webp')).toBe(true);
+        expect(readRawRepoFile('admin.html')).toContain("diner: '해빛 식당(게임)'");
+    });
+});

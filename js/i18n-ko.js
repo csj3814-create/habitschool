@@ -719,6 +719,12 @@ export const KO_MESSAGES = {
     'playReview.body': '해빛스쿨이 도움이 되고 있다면 플레이 스토어에 한 줄 남겨 주세요. 다른 분들이 해빛스쿨을 찾는 데 큰 힘이 돼요.',
     'playReview.open': '플레이 스토어에서 평가하기',
     'playReview.later': '다음에',
+
+    // 저장 뒤 해빛 식당 권유 카드(2026-12-22, js/game-card.js). 포인트·HBT 얘기는 넣지 않는다.
+    'gameCard.title': '오늘 기록하셨네요!',
+    'gameCard.body': '머리 식힐 겸 해빛 식당 한 판 하실래요? 손님상을 골고루 차려 내는 짧은 게임이에요.',
+    'gameCard.open': '식당 열러 가기',
+    'gameCard.later': '괜찮아요',
     'dash.expandAll': '전체 펼치기',
     'dash.collapseAll': '전체 접기',
     'dash.collapseArrow': '접기 ▲',
