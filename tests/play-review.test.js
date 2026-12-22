@@ -94,7 +94,7 @@ describe('플레이 앱 평점 부탁', () => {
         const around = core.slice(at - 200, at + 1500);
         expect(around).toContain('if (uploadFailures.length === 0) {');
         expect(around).toContain("getVisibleTabName() !== 'gallery' && isQuietForPlayReview()");
-        expect(around).toMatch(/if \(reviewAsked\) return;\s*const shareShown = maybeShowShareAfterSave\(/);
+        expect(around).toMatch(/const shareShown = !reviewAsked && maybeShowShareAfterSave\(/);
         expect(around).toContain('nativeVersion: getRememberedNativeAppVersion()');
         expect(readRepoFile('sw.js')).toContain("'./js/play-review.js?v=");
     });

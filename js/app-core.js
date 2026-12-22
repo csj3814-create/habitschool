@@ -27829,16 +27829,14 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
             }
             // 완료 토스트가 뜬 다음 한 박자 뒤에 공유를 권한다. 별점 창을 띄웠으면 다음 저장으로 미룬다 — 한 순간에 하나만 부탁한다.
             setTimeout(() => {
-                if (reviewAsked) return;
-                const shareShown = maybeShowShareAfterSave({
+                const shareShown = !reviewAsked && maybeShowShareAfterSave({
                     user,
                     savedLog: galleryHydrationData,
                     dateStr: selectedDateStr,
                     hadUploadFailures: uploadFailures.length > 0,
                     firstResultShown: firstRecordResultShown
                 });
-                // 공유를 권하지 않은 저장에서만 게임을 권한다(game-card.js).
-                if (shareShown || firstRecordResultShown || uploadFailures.length > 0) return;
+                // 그날 첫 저장에서만 게임을 권한다(game-card.js). 다른 창이 먼저 떴으면 그날은 권하지 않는다.
                 if (auth.currentUser?.uid !== user.uid) return;
                 maybeShowGameCard({
                     env: APP_ENV,
@@ -27846,7 +27844,8 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                     dateStr: selectedDateStr,
                     today: getKstDateString(),
                     isPartnerApp: window.isClinicMember?.() === true || window.isPartnerCoverMember?.() === true,
-                    isQuiet: isQuietForPlayReview,
+                    isQuiet: () => !reviewAsked && !shareShown && !firstRecordResultShown
+                        && uploadFailures.length === 0 && isQuietForPlayReview(),
                     track: (name) => trackProductEvent(name)
                 });
             }, 900);

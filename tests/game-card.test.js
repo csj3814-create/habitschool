@@ -73,9 +73,11 @@ describe('해빛 식당 권유 카드 — 화면', () => {
         expect(maybeShowGameCard(on(29))).toBe(true);
     });
 
-    it('다른 창이 떠 있으면 부르지 않고, 다음 저장 때 다시 본다', () => {
+    it('첫 저장에 다른 창이 떴으면 그날은 넘어가고, 다음 날 다시 뜬다', () => {
         expect(maybeShowGameCard({ ...ARGS, isQuiet: () => false })).toBe(false);
-        expect(maybeShowGameCard(ARGS)).toBe(true);
+        expect(maybeShowGameCard(ARGS)).toBe(false);
+        const tomorrow = { dateStr: '2026-12-23', today: '2026-12-23', now: NOW + 86400000 };
+        expect(maybeShowGameCard({ ...ARGS, ...tomorrow })).toBe(true);
     });
 
     it('그냥 두면 20초 뒤에 물러난다', () => {
@@ -92,8 +94,8 @@ describe('해빛 식당 권유 카드 — 이어진 곳', () => {
         const core = readRawRepoFile('js/app-core.js').replace(/\r\n/g, '\n');
         expect(core.match(/maybeShowGameCard\(\{/g)).toHaveLength(1);
         const around = core.slice(core.indexOf('maybeShowGameCard({') - 900, core.indexOf('maybeShowGameCard({') + 600);
-        expect(around).toContain('if (reviewAsked) return;');
-        expect(around).toContain('if (shareShown || firstRecordResultShown || uploadFailures.length > 0) return;');
+        expect(around).toContain('!reviewAsked && !shareShown && !firstRecordResultShown');
+        expect(around).toContain('uploadFailures.length === 0 && isQuietForPlayReview()');
         expect(around).toContain('window.isClinicMember?.() === true || window.isPartnerCoverMember?.() === true');
     });
 
