@@ -14736,6 +14736,35 @@ function renderAssetChallengePanel(activeChallenges = {}, todayStr = getKstDateS
     }
 }
 
+/**
+ * 채굴 반감기 카드의 「이번 주 채굴」. 비율은 월요일마다 지난 한 주 채굴량을 주간 기준과 비교해 정한다
+ * (functions/mining-rate-utils.js). 얼마나 채굴되면 비율이 바뀌는지 회원이 알 수 있게 기준을 같이 보인다.
+ */
+function renderHalvingWeek(week) {
+    const box = document.getElementById('halving-week');
+    if (!box) return;
+    const target = Number(week?.weeklyTarget) || 0;
+    if (!week || target <= 0) {
+        box.hidden = true;
+        return;
+    }
+    const fmt = (n) => Math.round(Number(n) || 0).toLocaleString();
+    const per100 = (rate) => formatPer100HbtDisplay((Number(rate) || 0) * 100);
+    const mined = Number(week.thisWeek?.mined) || 0;
+    const textEl = document.getElementById('halving-week-text');
+    if (textEl) textEl.textContent = `${fmt(mined)} / ${fmt(target)} HBT`;
+    const bar = document.getElementById('halving-week-bar');
+    if (bar) bar.style.width = mined > 0 ? `${Math.max(Math.min((mined / target) * 100, 100), 1).toFixed(1)}%` : '0%';
+    const noteEl = document.getElementById('halving-week-note');
+    if (noteEl) {
+        const values = { lastWeek: fmt(week.lastWeek?.mined), target: fmt(target), max: per100(week.maxRatePerPoint) };
+        let note = t(week.atMaxRate ? 'assets.halving.weekNoteMax' : 'assets.halving.weekNote', values);
+        if (mined > target) note += ` ${t('assets.halving.weekOver', { next: per100(week.nextRatePerPoint) })}`;
+        noteEl.textContent = note;
+    }
+    box.hidden = false;
+}
+
 // 라이트 모드(/app)에는 온체인 값이 없다. 스텁이 늘 null 을 돌려주는데, 그것을 "늦는 중" 으로 읽어
 // 자산 화면 전체를 2초마다 세 번 더 불러왔다(2026-12-10). 올 값이 없으면 묻지도 기다리지도 않는다.
 function refreshAssetTokenStats(uid = '') {
@@ -14797,6 +14826,8 @@ function refreshAssetTokenStats(uid = '') {
                 halvingProgressBar.style.width = progressPct.toFixed(1) + '%';
             }
         }
+
+        renderHalvingWeek(stats.weeklyMining);
 
         return stats;
     }).catch(err => {

@@ -552,6 +552,14 @@
     transition: width 0.5s;
 }
 
+.wallet-halving-week-note {
+    font-size: 11px;
+    line-height: 1.5;
+    color: #666;
+    margin: 6px 0 0;
+    word-break: keep-all;
+}
+
 .wallet-halving-schedule {
     background: rgba(255,255,255,0.6);
     border-radius: 10px;

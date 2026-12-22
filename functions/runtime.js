@@ -72,8 +72,12 @@ const {
 // 회원에게 가는 안내 메일은 전부 이 관문을 거친다(수신 거부, 종류 합산 빈도 상한).
 const { sendGuardedMemberEmail, handleUnsubscribeRequest } = require("./email-guard");
 const {
+    RATE_SCALE,
     getKstIsoWeekId,
     isCompletedRateDecision,
+    calculateNewRate,
+    buildWeeklyMiningStatus,
+    getMiningWeekWindows,
 } = require("./mining-rate-utils");
 const {
     calculateServerAwardedPoints,
@@ -3067,6 +3071,35 @@ exports.prefundWallet = onCall(
 // ========================================
 // 3. 토큰 전체 통계 조회
 // ========================================
+/**
+ * 지난주·이번 주 전환으로 채굴된 HBT (2026-12-22 대표: 관제탑·자산 탭에서 보이게).
+ * 주간 비율 검토(adjustMiningRate)와 같은 거래만 센다: 성공한 전환, 지금 체인.
+ * 읽지 못해도 토큰 통계 전체를 막지 않는다.
+ */
+async function readWeeklyMiningStatus(ratePerPoint, totalMinedHbt) {
+    try {
+        const todayStr = getCurrentKstDateString();
+        const { lastWeek } = getMiningWeekWindows(todayStr);
+        const snap = await db.collection("blockchain_transactions")
+            .where("type", "==", "conversion")
+            .where("status", "==", "success")
+            .where("network", "==", ACTIVE_CHAIN.networkTag)
+            .where("date", ">=", lastWeek.start)
+            .where("date", "<=", todayStr)
+            .select("date", "hbtReceived")
+            .get();
+        const minedByDate = {};
+        snap.forEach((docSnap) => {
+            const row = docSnap.data() || {};
+            minedByDate[row.date] = (minedByDate[row.date] || 0) + (Number(row.hbtReceived) || 0);
+        });
+        return buildWeeklyMiningStatus({ todayStr, ratePerPoint, totalMinedHbt, minedByDate });
+    } catch (error) {
+        console.warn("[getTokenStats] 주간 채굴량을 읽지 못함:", error?.message || error);
+        return null;
+    }
+}
+
 exports.getTokenStats = onCall(
     {
         region: "asia-northeast3",
@@ -3100,6 +3133,9 @@ exports.getTokenStats = onCall(
                 mse30: challengeMetrics.mse30
             });
 
+            const totalMinedHbt = parseFloat(ethers.formatUnits(stats[1], decimals));
+            const weeklyMining = await readWeeklyMiningStatus(Number(stats[3]) / RATE_SCALE, totalMinedHbt);
+
             // v2 getTokenStats 반환: totalSupply, totalMined, totalBurned, currentRate, currentPhase, weeklyTarget, remainingInPool, totalStaked, totalSlashed
             return {
                 totalSupply: ethers.formatUnits(stats[0], decimals),
@@ -3116,6 +3152,7 @@ exports.getTokenStats = onCall(
                 remainingInPool: ethers.formatUnits(stats[6], decimals),
                 totalStaked: ethers.formatUnits(totalStaked, decimals),
                 totalSlashed: ethers.formatUnits(totalSlashed, decimals),
+                weeklyMining,
                 challengeBonusPolicy: {
                     ...challengeBonusPolicy,
                     masterFullCompletionStaked: challengeMetrics.masterFullCompletionStaked,
@@ -9590,111 +9627,7 @@ exports.migrateHbtToCoins = onCall(
 // 12. 주간 채굴 난이도 자동 조절 (매주 월요일 00:00 KST)
 // ========================================
 
-// 난이도 조절 상수
-const RATE_SCALE = 100_000_000; // 10^8 (온체인 비율 스케일)
-const MAX_RATE = 4.0;           // 1P = 최대 4 HBT
-const MIN_RATE = 0.5;           // 최소 비율 (Phase 1 기준: 0.5 HBT/P)
-const MAX_RATE_MULTIPLIER = 2.0; // 주당 최대 2배 상승
-const MIN_RATE_MULTIPLIER = 0.5; // 주당 최소 절반 하락
-
-// Phase 경계값 (HBT 단위)
-const PHASE1_END = 35_000_000;
-const PHASE2_END = 52_500_000;
-const PHASE3_END = 61_250_000;
-const MINING_POOL = 70_000_000;
-
-// Phase별 주간 목표
-const PHASE1_WEEKLY = 140_000;
-const PHASE2_WEEKLY = 70_000;
-const PHASE3_WEEKLY = 35_000;
-
-/**
- * 누적 채굴량 기반 Phase 및 주간 목표 결정
- */
-function getPhaseAndWeeklyTarget(totalMinedHbt) {
-    if (totalMinedHbt < PHASE1_END) return { phase: 1, weeklyTarget: PHASE1_WEEKLY };
-    if (totalMinedHbt < PHASE2_END) return { phase: 2, weeklyTarget: PHASE2_WEEKLY };
-    if (totalMinedHbt < PHASE3_END) return { phase: 3, weeklyTarget: PHASE3_WEEKLY };
-
-    // Phase 4+: 무한 반감
-    let remaining = MINING_POOL - PHASE3_END;
-    let extraMined = totalMinedHbt - PHASE3_END;
-    let target = PHASE3_WEEKLY;
-    let threshold = remaining / 2;
-    let phase = 4;
-
-    while (extraMined >= threshold && threshold > 0) {
-        extraMined -= threshold;
-        threshold /= 2;
-        target /= 2;
-        phase++;
-    }
-    if (target < 1) target = 1;
-    return { phase, weeklyTarget: target };
-}
-
-/**
- * 새로운 P:HBT 교환 비율 계산
- */
-function calculateNewRate(currentRate, last7DaysMinted, totalMinedHbt) {
-    const { phase, weeklyTarget } = getPhaseAndWeeklyTarget(totalMinedHbt);
-
-    // 조정 비율 계산
-    let rawRatio;
-    if (last7DaysMinted <= 0) {
-        rawRatio = MAX_RATE_MULTIPLIER; // 채굴 없음 → 최대 상승
-    } else {
-        rawRatio = weeklyTarget / last7DaysMinted;
-    }
-
-    // 변동폭 제한 (Smoothing)
-    let adjustmentRatio = rawRatio;
-    let clamped = false;
-    let clampReason = "";
-
-    if (adjustmentRatio > MAX_RATE_MULTIPLIER) {
-        adjustmentRatio = MAX_RATE_MULTIPLIER;
-        clamped = true;
-        clampReason = `상승 제한 (${rawRatio.toFixed(4)}x → ${MAX_RATE_MULTIPLIER}x)`;
-    } else if (adjustmentRatio < MIN_RATE_MULTIPLIER) {
-        adjustmentRatio = MIN_RATE_MULTIPLIER;
-        clamped = true;
-        clampReason = `하락 제한 (${rawRatio.toFixed(4)}x → ${MIN_RATE_MULTIPLIER}x)`;
-    }
-
-    let newRate = currentRate * adjustmentRatio;
-
-    // Phase 동적 상한선/하한선 (반감기마다 절반)
-    const phaseMultiplier = Math.pow(2, phase - 1);
-    const effectiveMaxRate = MAX_RATE / phaseMultiplier;
-    const effectiveMinRate = MIN_RATE / phaseMultiplier;
-
-    if (newRate > effectiveMaxRate) {
-        newRate = effectiveMaxRate;
-        clamped = true;
-        clampReason = `상한선 적용 (Phase ${phase}: → ${effectiveMaxRate} HBT/P)`;
-    }
-    if (newRate < effectiveMinRate) {
-        newRate = effectiveMinRate;
-        clamped = true;
-        clampReason = `하한선 적용 (Phase ${phase}: → ${effectiveMinRate} HBT/P)`;
-    }
-
-    // 온체인 형식 변환 (RATE_SCALE = 10^8)
-    let newRateScaled = Math.round(newRate * RATE_SCALE);
-    if (newRateScaled < 1) newRateScaled = 1;
-
-    return {
-        newRate: parseFloat(newRate.toFixed(8)),
-        newRateScaled,
-        phase,
-        weeklyTarget,
-        adjustmentRatio: parseFloat(adjustmentRatio.toFixed(6)),
-        rawRatio: parseFloat(rawRatio.toFixed(6)),
-        clamped,
-        clampReason
-    };
-}
+// 비율 계산(상수·Phase·calculateNewRate)은 functions/mining-rate-utils.js 에 있다.
 
 /**
  * 매주 월요일 00:00 KST (일요일 15:00 UTC) 자동 실행

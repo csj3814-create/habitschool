@@ -868,6 +868,14 @@
             <div class="box">
                 <h3>⚙️ 마이닝 레이트</h3>
                 <p style="font-size:12px;color:#777;margin:-6px 0 12px;">매주 월요일 00:00 KST 자동 검토 · 변동 없음과 실패도 이력에 기록</p>
+                <div id="mining-week-summary" style="display:none;background:#F8F0FB;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12px;color:#555;line-height:1.6;">
+                    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:4px;">
+                        <div>지난주 채굴 <strong id="mining-week-last" style="color:#7B1FA2;font-size:14px;">-</strong></div>
+                        <div>이번 주 채굴 <strong id="mining-week-this" style="color:#7B1FA2;font-size:14px;">-</strong></div>
+                        <div>주간 기준 <strong id="mining-week-target">-</strong></div>
+                    </div>
+                    <div id="mining-week-rule"></div>
+                </div>
                 <div class="chart-wrap" style="height:160px;"><canvas id="miningChart"></canvas></div>
                 <div class="row-inp">
                     <input type="number" id="rate-val" class="inp" placeholder="계수 (예: 0.8)" step="0.01" min="0.01" max="5" style="width:140px;">
@@ -3996,6 +4004,34 @@
         return rows;
     }
 
+    /**
+     * 마이닝 레이트 칸의 지난주·이번 주 채굴량. 월요일 00:00 검토는 지난 월~일 전환 채굴량을 주간 기준과 비교한다
+     * (functions/mining-rate-utils.js). 기준보다 많으면 내려가고(최대 절반), 적으면 올라간다(최대 2배, 구간 상한까지).
+     */
+    function renderMiningWeekSummary(week) {
+        const box = document.getElementById('mining-week-summary');
+        if (!box || !week || !(Number(week.weeklyTarget) > 0)) return;
+        const hbt = (n) => `${formatAdminNumber(Math.round(Number(n) || 0))} HBT`;
+        const per100 = (rate) => `100P = ${formatAdminNumber((Number(rate) || 0) * 100)} HBT`;
+        const md = (d) => String(d || '').slice(5).replace('-', '/');
+        document.getElementById('mining-week-last').textContent = hbt(week.lastWeek?.mined);
+        document.getElementById('mining-week-this').textContent = hbt(week.thisWeek?.mined);
+        document.getElementById('mining-week-target').textContent = hbt(week.weeklyTarget);
+        const thisMined = Number(week.thisWeek?.mined) || 0;
+        const target = Number(week.weeklyTarget);
+        const lines = [
+            `지난주 ${md(week.lastWeek?.start)}~${md(week.lastWeek?.end)} · 이번 주 ${md(week.thisWeek?.start)}~${md(week.thisWeek?.end)} (포인트→HBT 전환만)`,
+            week.atMaxRate
+                ? `지금 ${per100(week.ratePerPoint)}은 이 구간 최고 비율이라 내려가기만 합니다. 한 주에 ${hbt(target)}(지금 비율로 ${formatAdminNumber(week.targetPoints)}P 전환)보다 많이 채굴되면 다음 월요일에 기준÷채굴량만큼 내려갑니다(한 번에 최대 절반).`
+                : `한 주에 ${hbt(target)}(지금 비율로 ${formatAdminNumber(week.targetPoints)}P 전환)보다 많이 채굴되면 내려가고(최대 절반), 적으면 올라갑니다(최대 2배, ${per100(week.maxRatePerPoint)}까지).`,
+            thisMined > target
+                ? `<strong style="color:#C62828;">이번 주는 이미 기준을 넘었습니다 — ${md(week.nextReviewDate)} 월요일에 ${per100(week.nextRatePerPoint)} 이하로 내려갑니다.</strong>`
+                : `이대로면 ${md(week.nextReviewDate)} 월요일 비율: ${per100(week.nextRatePerPoint)}`,
+        ];
+        document.getElementById('mining-week-rule').innerHTML = lines.map((line) => `<div>${line}</div>`).join('');
+        box.style.display = '';
+    }
+
     async function loadAdminTokenStats() {
         if (adminTokenStatsCache) return adminTokenStatsCache;
         try {
@@ -4424,6 +4460,9 @@
         allPointsRows = await loadAllPointsData(usersQ);
         renderAllPoints();
 
+        // 지난주·이번 주 채굴량과 비율이 바뀌는 기준 (getTokenStats.weeklyMining)
+        loadAdminTokenStats().then((stats) => renderMiningWeekSummary(stats?.weeklyMining)).catch(() => {});
+
         // Mining rate history
         try {
             const mSnap = await getDocs(query(collection(db,'mining_rate_history'), orderBy('timestamp','desc'), limit(8)));
@@ -4448,10 +4487,13 @@
                 const errorDetail = r.errorMessage
                     ? `<div style="color:#C62828;margin-top:4px;overflow-wrap:anywhere;">${escapeHtml(String(r.errorMessage).slice(0, 180))}</div>`
                     : '';
+                const minedDetail = Number.isFinite(Number(r.last7DaysMinted)) && r.last7DaysMinted !== null
+                    ? `<div style="color:#7B1FA2;margin-top:3px;">지난 7일 채굴 ${formatAdminNumber(Number(r.last7DaysMinted))} HBT${r.weeklyTarget ? ` / 기준 ${formatAdminNumber(Number(r.weeklyTarget))}` : ''}</div>`
+                    : '';
                 return `<tr>
                     <td><strong>${escapeHtml(r.weekId||'-')}</strong><div style="color:#888;margin-top:3px;">${date}</div></td>
                     <td>${rateLabel}</td>
-                    <td><span class="badge ${statusMeta[1]}">${escapeHtml(statusMeta[0])}</span><div style="margin-top:5px;">${escapeHtml(r.reason||'-')}</div>${errorDetail}</td>
+                    <td><span class="badge ${statusMeta[1]}">${escapeHtml(statusMeta[0])}</span><div style="margin-top:5px;">${escapeHtml(r.reason||'-')}</div>${minedDetail}${errorDetail}</td>
                 </tr>`;
             }).join('') : '<tr><td colspan="3" style="color:#999;">이력 없음</td></tr>';
 
