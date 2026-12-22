@@ -183,7 +183,7 @@ describe('account deletion actually deletes', () => {
             const held = source.split('const HELD_QUERIES = Object.freeze([')[1].split(']);')[0];
             ['gallery_posts', 'share_cards', 'habit_group_members', 'friendships']
                 .forEach((name) => expect(held, `${name} 이 보관 목록에 없다`).toContain(`["${name}",`));
-            expect(source).toContain('const HELD_DOCS_BY_UID = Object.freeze(["users", "health_profiles"]);');
+            expect(source).toContain('const HELD_DOCS_BY_UID = Object.freeze(["users", "health_profiles", "garden_links"]);');
             // 트리거가 걸린 컬렉션을 옮겼다 되돌리면 포인트·그룹 진행이 다시 계산된다.
             ['daily_logs', 'point_ledger', 'habit_group_checkins']
                 .forEach((name) => expect(held).not.toContain(`"${name}"`));

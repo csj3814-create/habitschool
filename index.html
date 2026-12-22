@@ -2496,6 +2496,25 @@
                     <div class="chatbot-link-foot" id="chatbot-link-last-used">최근 연결 이력은 아직 없어요.</div>
                 </div>
 
+                <!-- 해빛 정원 연결(2026-12-22). 켜고 끄기와 동작은 js/garden-link.js. -->
+                <div class="card garden-link-card" id="garden-link-card" hidden>
+                    <div class="chatbot-link-head">
+                        <div>
+                            <h3>🌷 해빛 정원</h3>
+                            <p>오늘의 기록으로 우리 반 정원을 함께 키우는 게임이에요.</p>
+                        </div>
+                    </div>
+                    <div id="garden-link-code-box" class="chatbot-link-code-box" hidden>
+                        <div class="chatbot-link-code-label">연결이 안 됐다면 게임 화면에 이 코드를 넣어 주세요 (10분)</div>
+                        <strong id="garden-link-code" class="chatbot-link-command">-</strong>
+                    </div>
+                    <button type="button" id="garden-link-open" class="submit-btn chatbot-link-primary">해빛 정원 가기</button>
+                    <div class="chatbot-link-foot">
+                        <span id="garden-link-state"></span>
+                        <button type="button" id="garden-link-end" class="garden-link-end" hidden>연결 끊기</button>
+                    </div>
+                </div>
+
                 <!-- 6. 친구 요청 -->
                 <div class="card friend-request-card" id="profile-friend-requests-card" style="display:none;">
                     <div class="friend-request-head">
@@ -3728,6 +3747,37 @@
             <div class="chatbot-connect-modal-actions">
                 <button type="button" class="wallet-modal-btn cancel" onclick="cancelChatbotConnect()">취소</button>
                 <button type="button" id="chatbot-connect-confirm-btn" class="wallet-modal-btn confirm" onclick="confirmChatbotConnect()">연결하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 해빛 정원 연결 동의. 알려 주는 내용이 바뀌면 js/garden-link.js 와 functions/garden-link.js 의 동의 버전을 올린다. -->
+    <div class="modal-overlay" id="garden-link-modal" role="dialog" aria-modal="true" aria-labelledby="garden-link-modal-title">
+        <div class="modal-content chatbot-connect-modal-content">
+            <h3 id="garden-link-modal-title" class="chatbot-connect-modal-title">해빛 정원과 연결할까요?</h3>
+            <p class="chatbot-connect-modal-copy">게임 사이트에 아래 내용만 알려 줘요.</p>
+            <div class="chatbot-connect-modal-summary">
+                <div class="chatbot-connect-summary-row">
+                    <span>받는 곳</span>
+                    <strong>해빛스쿨 운영자가 함께 운영하는 게임 사이트 (game.habitschool.kr)</strong>
+                </div>
+                <div class="chatbot-connect-summary-row">
+                    <span>알려 주는 것</span>
+                    <strong>날짜별로 식단·운동·마음을 했는지 (최근 14일부터, 워치로 채워진 기록 포함)</strong>
+                </div>
+                <div class="chatbot-connect-summary-row">
+                    <span>쓰는 곳</span>
+                    <strong>내 화단과 우리 반 정원 키우기. 반 친구에게는 합계만 보여요.</strong>
+                </div>
+                <div class="chatbot-connect-summary-row">
+                    <span>기간</span>
+                    <strong>연결을 끊거나 탈퇴할 때까지</strong>
+                </div>
+            </div>
+            <p class="chatbot-connect-modal-copy garden-link-modal-note">사진, 기록한 내용, 건강 수치, 이름은 보내지 않아요. 동의하지 않아도 해빛스쿨은 그대로 쓸 수 있고, 연결은 언제든 여기서 끊을 수 있어요.</p>
+            <div class="chatbot-connect-modal-actions">
+                <button type="button" id="garden-link-cancel" class="wallet-modal-btn cancel">취소</button>
+                <button type="button" id="garden-link-agree" class="wallet-modal-btn confirm">동의하고 가기</button>
             </div>
         </div>
     </div>

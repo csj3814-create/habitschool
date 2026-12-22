@@ -308,6 +308,7 @@ const STATIC_ASSETS = [
     './js/game-card.js?v=656',
     './js/profile-entry-hint.js?v=656',
     './js/profile-groups.js?v=656',
+    './js/garden-link.js?v=656',
     './js/health-card-folds.js?v=656',
     './js/record-viewer.js?v=656',
     './js/scroll-lock.js?v=656',

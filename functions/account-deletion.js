@@ -43,7 +43,8 @@ const HELD_QUERIES = Object.freeze([
     ["habit_group_members", "uid", "=="],
     ["friendships", "users", "array-contains"],
 ]);
-const HELD_DOCS_BY_UID = Object.freeze(["users", "health_profiles"]);
+// garden_links 는 해빛 정원 연결(functions/garden-link.js). 옮기면 게임 쪽 열쇠가 바로 멈추고 반에서도 빠진다.
+const HELD_DOCS_BY_UID = Object.freeze(["users", "health_profiles", "garden_links"]);
 
 // 업로드가 실제로 쓰는 경로. 썸네일까지 빠짐없이 적는다.
 const STORAGE_PREFIXES = Object.freeze([
@@ -105,6 +106,8 @@ const OWNED_DOCS_BY_UID = Object.freeze([
     "emailLogs",
     "admin_messages",
     "health_profiles",
+    // 해빛 정원 연결(동의·열쇠 해시·들어간 반). 반 문서 garden_classes 에는 회원 정보가 없다.
+    "garden_links",
     // 관제탑 가입 통계에서 빼는 테스트 계정 표식. 운영자가 콘솔에서 만든다.
     "stats_exclusions",
 ]);

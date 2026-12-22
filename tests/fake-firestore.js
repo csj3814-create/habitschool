@@ -112,6 +112,8 @@ export function createFakeFirestore(initial = {}) {
     const db = {
         collection: (name) => query(name),
         doc: (path) => docRef(path),
+        // 실제 getAll 처럼 마지막에 { fieldMask } 를 받을 수 있다.
+        getAll: (...args) => Promise.all(args.filter((arg) => typeof arg.get === 'function').map((ref) => ref.get())),
         async runTransaction(fn) {
             // 실제처럼 읽기를 모두 끝낸 뒤 쓰기를 한꺼번에 반영한다.
             const writes = [];

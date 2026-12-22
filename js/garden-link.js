@@ -1,0 +1,108 @@
+/**
+ * 해빛 정원 가기 — 게임 사이트의 정원 게임과 계정을 잇는 프로필 카드(2026-12-22 대표 결정: 버튼 연결).
+ *
+ * 처음 한 번 동의를 받고, 서버가 만든 10분짜리 표를 주소의 # 뒤에 실어 게임 사이트로 보낸다.
+ * # 뒤는 서버 기록과 이전 주소(referrer)에 남지 않는다. 서버 쪽은 functions/garden-link.js.
+ *
+ * **아직 운영에서는 닫혀 있다.** 열기 전에 끝낼 일: tasks/2026-12-22_해빛정원_연결.md.
+ */
+
+/** 운영에서 카드를 보일지. true 로 바꾸기 전에 개인정보처리방침을 먼저 고친다(tests/garden-link-card.test.js 가 본다). */
+export const GARDEN_LINK_OPEN_IN_PROD = false;
+/** functions/garden-link.js 의 값과 같아야 한다. 동의 화면의 내용이 바뀌면 둘 다 올린다. */
+export const GARDEN_CONSENT_VERSION = 1;
+
+const GAME_ORIGINS = { prod: 'https://game.habitschool.kr', staging: 'https://game.habitschool.kr', local: 'http://localhost:3000' };
+
+export function isGardenLinkOpen(env) {
+    return env !== 'prod' || GARDEN_LINK_OPEN_IN_PROD;
+}
+
+/** 게임 사이트의 연결 화면. 이미 이어졌으면 표 없이 보내고, 그 화면이 정원을 바로 연다. */
+export function gardenUrl(env, ticket = '') {
+    const page = `${GAME_ORIGINS[env] || GAME_ORIGINS.prod}/connect/habitschool`;
+    return ticket ? `${page}#code=${encodeURIComponent(ticket)}` : page;
+}
+
+/**
+ * call(이름, 자료) 는 서버 함수를 부르고 data 를 돌려준다. go(주소) 는 화면을 옮긴다.
+ */
+export function initGardenLink({ env, call, go, isSignedIn, askLogin, toast, errorText, confirmEnd, doc = document }) {
+    const $ = (id) => doc.getElementById(id);
+    const card = $('garden-link-card');
+    if (!card || !isGardenLinkOpen(env)) return;
+    card.hidden = false;
+
+    // null 은 아직 모름
+    let linked = null;
+
+    const show = () => {
+        $('garden-link-end').hidden = linked !== true;
+        $('garden-link-state').textContent = linked ? '연결되어 있어요.' : '';
+    };
+
+    const readStatus = async () => {
+        linked = (await call('getGardenLink')).linked === true;
+        show();
+    };
+
+    const busy = async (button, work) => {
+        if (button.disabled) return;
+        button.disabled = true;
+        try {
+            await work();
+        } catch (error) {
+            console.error('garden link error:', error);
+            toast(`⚠️ ${errorText(error, '연결하지 못했어요. 잠시 뒤에 다시 해 주세요.')}`);
+        } finally {
+            button.disabled = false;
+        }
+    };
+
+    const closeModal = () => { $('garden-link-modal').style.display = 'none'; };
+
+    $('garden-link-open').addEventListener('click', (event) => {
+        if (!isSignedIn()) return askLogin();
+        return busy(event.currentTarget, async () => {
+            // 끊긴 것을 모르고 보내지 않게 누를 때마다 다시 묻는다.
+            await readStatus();
+            if (linked) go(gardenUrl(env));
+            else $('garden-link-modal').style.display = 'flex';
+        });
+    });
+
+    $('garden-link-agree').addEventListener('click', (event) => busy(event.currentTarget, async () => {
+        const { code, ticket } = await call('startGardenLink', { consentVersion: GARDEN_CONSENT_VERSION });
+        // 게임 사이트가 표를 받지 못했을 때 돌아와서 보고 직접 넣을 6자리 코드를 남겨 둔다.
+        $('garden-link-code').textContent = code;
+        $('garden-link-code-box').hidden = false;
+        closeModal();
+        go(gardenUrl(env, ticket));
+    }));
+
+    $('garden-link-cancel').addEventListener('click', closeModal);
+    $('garden-link-modal').addEventListener('click', (event) => {
+        if (event.target === event.currentTarget) closeModal();
+    });
+
+    $('garden-link-end').addEventListener('click', (event) => {
+        if (!confirmEnd('해빛 정원과 연결을 끊을까요? 들어간 반에서도 나가게 돼요. 게임 속 내 화단은 그대로 있어요.')) return undefined;
+        return busy(event.currentTarget, async () => {
+            await call('endGardenLink');
+            linked = false;
+            $('garden-link-code-box').hidden = true;
+            show();
+            toast('해빛 정원과 연결을 끊었어요.');
+        });
+    });
+
+    // 카드가 처음 보일 때 한 번만 상태를 묻는다. 앱을 열 때마다 서버를 부르지 않는다.
+    if (typeof IntersectionObserver === 'function') {
+        const observer = new IntersectionObserver((entries) => {
+            if (!entries.some((entry) => entry.isIntersecting) || !isSignedIn()) return;
+            observer.disconnect();
+            readStatus().catch((error) => console.warn('garden link status error:', error?.message || error));
+        });
+        observer.observe(card);
+    }
+}

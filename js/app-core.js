@@ -188,6 +188,7 @@ import { parseHealthConnectBodyPayload, parseHealthConnectLaunchBody, HEALTH_CON
 import { MEDITATION_HR_PARAM_KEYS, parseMeditationHrPayload, supportsMeditationHr, supportsAutoMeditationHr, isMeditationHrButtonReturn, buildMeditationWatch, buildMeditationWatchUrl, MEDITATION_WATCH_CANCEL_URL, normalizeMeditationWatch, practiceWindowFromLog, computeMeditationHrChange, buildMeditationHrRecord, normalizeMeditationHrRecord, describeMeditationHr, canRetryMeditationHr } from './meditation-hr.js?v=656';
 import { askPlayReviewAfterSave, buildPlayStoreIntentUrl, isQuietForPlayReview } from './play-review.js?v=656';
 import { maybeShowGameCard, renderGameDoor } from './game-card.js?v=656';
+import { initGardenLink } from './garden-link.js?v=656';
 import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=656';
 import { createSharedImportTimeline } from './shared-import-timing.js?v=656';
 import { buildHealthConnectAutoSavePatch, buildYesterdayWorkoutPatch, carryAiAnalysis, describeHealthConnectAutoSave, planBodyAutoSave } from './health-connect-autosave.js?v=656';
@@ -631,6 +632,16 @@ window.uploadBloodTestPhoto = uploadBloodTestPhoto;
 window.loadBloodTestHistory = loadBloodTestHistory;
 window.changeDisplayName = changeDisplayName;
 window.generateChatbotLinkCode = generateChatbotLinkCode;
+initGardenLink({
+    env: APP_ENV,
+    call: async (name, data) => (await httpsCallable(functions, name)(data)).data || {},
+    go: (url) => window.location.assign(url),
+    isSignedIn: () => Boolean(auth.currentUser),
+    askLogin: () => { document.getElementById('login-modal').style.display = 'flex'; },
+    toast: showToast,
+    errorText: serverErrorText,
+    confirmEnd: (text) => window.confirm(text),
+});
 window.copyChatbotLinkCode = copyChatbotLinkCode;
 window.cancelChatbotConnect = cancelChatbotConnect;
 window.closeChatbotConnectModal = closeChatbotConnectModal;

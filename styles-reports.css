@@ -2331,6 +2331,7 @@ body.dark-mode .step-detail-item { color: #bbb; }
 }
 
 .chatbot-link-card,
+.garden-link-card,
 .friend-request-card {
     border: 1.5px solid #ebc893;
     background: linear-gradient(135deg, #fffdf8, #fff5e8);
@@ -2381,6 +2382,21 @@ body.dark-mode .step-detail-item { color: #bbb; }
 
 .chatbot-link-foot {
     margin-top: 10px;
+}
+
+.garden-link-end {
+    min-height: 32px;
+    padding: 4px 8px;
+    border: none;
+    background: none;
+    color: inherit;
+    font-size: 12px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.chatbot-connect-modal-copy.garden-link-modal-note {
+    margin: 12px 0 0;
 }
 
 .chatbot-link-status strong {
@@ -3807,6 +3823,7 @@ body.dark-mode .dashboard-referral-shortcut-copy span {
 }
 
 body.dark-mode .chatbot-link-card,
+body.dark-mode .garden-link-card,
 body.dark-mode .friend-request-card {
     background: linear-gradient(135deg, #2a241a, #231d15);
     border-color: #6b573f;

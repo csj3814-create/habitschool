@@ -17,6 +17,11 @@ const FAST_START_MODULES = {
     buyMonthlyCoaching: "./monthly-coaching",
     // 해빛 배지 펼치기(2026-11-24): 잠들어 있을 때 runtime.js 전체를 읽느라 몇 초씩 걸렸다.
     getGlobalRewardSnapshot: "./global-reward-snapshot",
+    // 해빛 정원 연결(2026-12-22): 게임 사이트로 넘어가거나 정원이 열리기를 기다린다.
+    gardenApi: "./garden-link",
+    getGardenLink: "./garden-link",
+    startGardenLink: "./garden-link",
+    endGardenLink: "./garden-link",
 };
 
 const fastStartModule = FAST_START_MODULES[process.env.FUNCTION_TARGET];
@@ -42,6 +47,7 @@ if (fastStartModule) {
     const { getGlobalRewardSnapshot } = require("./global-reward-snapshot");
     const { buyMonthlyCoaching, getCoachingReviewQueue, sendCoachingDoctorNote } = require("./monthly-coaching");
     const { getWalletKeyPepper } = require("./wallet-key-pepper");
+    const { gardenApi, getGardenLink, startGardenLink, endGardenLink } = require("./garden-link");
 
     module.exports = {
         ...runtime,
@@ -59,5 +65,9 @@ if (fastStartModule) {
         getCoachingReviewQueue,
         sendCoachingDoctorNote,
         getWalletKeyPepper,
+        gardenApi,
+        getGardenLink,
+        startGardenLink,
+        endGardenLink,
     };
 }

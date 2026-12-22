@@ -26,7 +26,7 @@ describe('영어 HTML 의 프로필 정적 글자', () => {
         profile = profile.slice(0, profile.indexOf('<div class="simple-profile-shell"'))
             + profile.slice(profile.indexOf('<div class="english-profile-shell"'));
         // 영어에서 숨는 한국 전용 카드
-        for (const cls of ['chatbot-link-card', 'profile-update-card', 'version-switch-card']) {
+        for (const cls of ['chatbot-link-card', 'garden-link-card', 'profile-update-card', 'version-switch-card']) {
             const i = profile.indexOf(`class="card ${cls}`);
             expect(i, cls).toBeGreaterThan(-1);
             const next = profile.indexOf('<div class="card', i + 10);

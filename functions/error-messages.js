@@ -19,6 +19,7 @@ const HANGUL = /[가-힣]/;
 
 const EXACT = new Map([
     ["로그인이 필요합니다.", "Please sign in."],
+    ["해빛 정원 연결에 동의해 주세요.", "Please agree to connect Haebit Garden first."],
     ["초대 코드는 가입 후 14일 안에만 넣을 수 있어요.", "An invite code can only be entered within 14 days of signing up."],
     ["로그인이 필요", "Please sign in."],
     ["로그인 필요", "Please sign in."],
