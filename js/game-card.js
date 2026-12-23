@@ -1,4 +1,5 @@
 import { t } from './i18n.js?v=657';
+import { isPlayModeActive } from './app-mode.js?v=657';
 
 /**
  * 오늘 기록을 마친 회원에게 해빛 식당 한 판을 권하는 카드 (2026-12-22 대표).
@@ -15,6 +16,8 @@ import { t } from './i18n.js?v=657';
  */
 export const GAME_CARD_OPEN_IN_PROD = true;
 export const DINER_URL = 'https://game.habitschool.kr/diner';
+/** 플레이 앱에서 열면 표시를 단다. 게임의 「해빛스쿨로 돌아가기」가 앱 화면(/app)으로 돌아오게 한다(2026-12-23). */
+export const dinerUrl = (inApp = isPlayModeActive()) => (inApp ? `${DINER_URL}?from=app` : DINER_URL);
 
 const STATE_KEY_PREFIX = 'habitschoolGameCard:';
 const REST_MS = 7 * 86400000;
@@ -83,7 +86,7 @@ export function renderGameDoor(slot, { env, hasAnyRecord = false, recordedToday 
         row.append(...(recordedToday || lines.length === 1 ? [image, words, arrow] : [image, words]));
         return row;
     };
-    const diner = { picture: '/assets/games/diner.webp', event: 'game_door_open', href: DINER_URL };
+    const diner = { picture: '/assets/games/diner.webp', event: 'game_door_open', href: dinerUrl() };
     if (!openGarden) {
         slot.replaceChildren(door({ ...diner, lines: [t(recordedToday ? 'gameCard.doorOpen' : 'gameCard.doorLocked')] }));
         return;
@@ -149,7 +152,7 @@ export function maybeShowGameCard({ env, uid, dateStr, today, isPartnerApp, isQu
     });
     // 새 창으로 연다. 앱에서는 게임을 닫으면 보던 기록 화면으로 돌아온다.
     const open = make('a', 'game-card-open', t('gameCard.open'));
-    open.href = DINER_URL;
+    open.href = dinerUrl();
     open.target = '_blank';
     open.rel = 'noopener';
     open.addEventListener('click', () => {

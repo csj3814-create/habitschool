@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { existsSync } from 'node:fs';
-import { DINER_URL, isGameCardOpen, maybeShowGameCard, renderGameDoor, shouldShowGameCard } from '../js/game-card.js';
+import { DINER_URL, dinerUrl, isGameCardOpen, maybeShowGameCard, renderGameDoor, shouldShowGameCard } from '../js/game-card.js';
 import { PRODUCT_EVENT_NAMES } from '../js/product-events.js';
 import { readRawRepoFile, readRepoFile } from './source-helpers.js';
 
@@ -188,5 +188,12 @@ describe('해빛 식당 권유 카드 — 이어진 곳', () => {
         expect(readRepoFile('sw.js')).toContain("'./js/game-card.js?v=");
         for (const game of ['diner', 'garden']) expect(existsSync(`assets/games/${game}.webp`)).toBe(true);
         expect(readRawRepoFile('admin.html')).toContain("diner: '해빛 식당(게임)'");
+    });
+});
+
+describe('앱에서 연 게임', () => {
+    it('플레이 앱에서만 돌아올 곳 표시를 단다', () => {
+        expect(dinerUrl(false)).toBe(DINER_URL);
+        expect(dinerUrl(true)).toBe(`${DINER_URL}?from=app`);
     });
 });

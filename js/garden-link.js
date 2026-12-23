@@ -6,6 +6,7 @@
  *
  * 2026-12-23 v657 부터 운영에 열려 있다. 문제가 생기면 아래 GARDEN_LINK_OPEN_IN_PROD 를 false 로 되돌려 배포하면 카드와 문이 숨는다.
  */
+import { isPlayModeActive } from './app-mode.js?v=657';
 
 /** 운영에서 카드를 보일지. true 로 바꾸기 전에 개인정보처리방침을 먼저 고친다(tests/garden-link-card.test.js 가 본다). */
 export const GARDEN_LINK_OPEN_IN_PROD = true;
@@ -18,9 +19,9 @@ export function isGardenLinkOpen(env) {
     return env !== 'prod' || GARDEN_LINK_OPEN_IN_PROD;
 }
 
-/** 게임 사이트의 연결 화면. 이미 이어졌으면 표 없이 보내고, 그 화면이 정원을 바로 연다. */
-export function gardenUrl(env, ticket = '') {
-    const page = `${GAME_ORIGINS[env] || GAME_ORIGINS.prod}/connect/habitschool`;
+/** 게임 사이트의 연결 화면. 이미 이어졌으면 표 없이 보내고, 그 화면이 정원을 바로 연다. 앱에서 열면 from=app 을 단다(game-card.js dinerUrl 과 같은 뜻). */
+export function gardenUrl(env, ticket = '', inApp = isPlayModeActive()) {
+    const page = `${GAME_ORIGINS[env] || GAME_ORIGINS.prod}/connect/habitschool${inApp ? '?from=app' : ''}`;
     return ticket ? `${page}#code=${encodeURIComponent(ticket)}` : page;
 }
 

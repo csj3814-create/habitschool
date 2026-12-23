@@ -107,6 +107,8 @@ describe('해빛 정원 카드', () => {
         expect(url.origin).toBe('https://game.habitschool.kr');
         expect(url.search).toBe('');
         expect(url.hash).toBe(`#code=${TICKET}`);
+        // 앱에서 연 것만 표시한다. 표시는 # 앞에, 표는 그대로 # 뒤에.
+        expect(gardenUrl('prod', TICKET, true)).toBe(`https://game.habitschool.kr/connect/habitschool?from=app#code=${TICKET}`);
     });
 });
 
