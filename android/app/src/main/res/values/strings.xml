@@ -5,7 +5,11 @@
 <resources>
     <string name="app_name">Habit School</string>
     <!-- 글이 아니라 설정이라 언어마다 두지 않는다. -->
-    <string name="asset_statements">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://habitschool.web.app\"}}]</string>
+    <string name="asset_statements">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://habitschool.web.app\"}},{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://game.habitschool.kr\"}}]</string>
+    <!-- 1.0.22: 해빛 식당·해빛 정원. 여기 적고 그 사이트의 /.well-known/assetlinks.json 이 이 앱을 가리켜야 주소창 없이 열린다. -->
+    <string-array name="additional_trusted_origins" translatable="false">
+        <item>https://game.habitschool.kr</item>
+    </string-array>
     <string name="twa_share_target">{\"action\":\"https://habitschool.web.app/share-target\",\"method\":\"POST\",\"enctype\":\"multipart/form-data\",\"params\":{\"title\":\"title\",\"text\":\"text\",\"files\":[{\"name\":\"dietPhotos\",\"accept\":[\"image/*\",\"text/csv\",\"text/comma-separated-values\",\"application/csv\",\".csv\",\"application/octet-stream\"]}]}}</string>
 
     <string name="native_health_title">Connect Health Connect</string>
