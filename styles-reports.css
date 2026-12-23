@@ -2395,8 +2395,70 @@ body.dark-mode .step-detail-item { color: #bbb; }
     cursor: pointer;
 }
 
-.chatbot-connect-modal-copy.garden-link-modal-note {
+/* 정원 동의 창. 값이 여러 줄이라 이름표를 위에 두고 왼쪽으로 맞춘다. 내용만 스크롤하고 단추는 늘 보인다.
+   층을 올리지 않으면 아래 메뉴와 버전 글자가 창 위에 겹친다. */
+#garden-link-modal {
+    z-index: 1300;
+}
+
+.garden-link-modal-content {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    padding: 20px 18px 18px;
+    overflow: hidden;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+
+.garden-link-modal-body {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.garden-link-modal-content .chatbot-connect-modal-title {
+    margin: 0 0 4px;
+    font-size: 19px;
+}
+
+.garden-link-modal-content .chatbot-connect-modal-copy {
+    margin-bottom: 12px;
+}
+
+.garden-link-modal-content .chatbot-connect-summary-row {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+}
+
+.garden-link-modal-content .chatbot-connect-summary-row + .chatbot-connect-summary-row {
+    margin-top: 8px;
+    padding-top: 8px;
+}
+
+.garden-link-modal-content .chatbot-connect-summary-row strong {
+    max-width: none;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.5;
+    word-break: keep-all;
+}
+
+.garden-link-modal-content .chatbot-connect-modal-actions {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-top: 14px;
+}
+
+.garden-link-modal-content .wallet-modal-btn.confirm {
+    flex: 2;
+}
+
+.garden-link-modal-content .garden-link-modal-note {
     margin: 12px 0 0;
+    font-size: 12px;
 }
 
 .chatbot-link-status strong {
