@@ -9,9 +9,9 @@ const NOW = Date.parse('2026-12-22T03:00:00Z');
 const ARGS = { env: 'staging', uid: 'u1', dateStr: TODAY, today: TODAY, now: NOW };
 
 describe('해빛 식당 권유 카드 — 언제 뜨는가', () => {
-    it('운영에서는 아직 닫혀 있다 (등급분류 확인 전)', () => {
-        expect(isGameCardOpen('prod')).toBe(false);
-        expect(shouldShowGameCard({ ...ARGS, env: 'prod' })).toBe(false);
+    it('운영에서도 열려 있다 (2026-12-23 대표)', () => {
+        expect(isGameCardOpen('prod')).toBe(true);
+        expect(shouldShowGameCard({ ...ARGS, env: 'prod' })).toBe(true);
         expect(shouldShowGameCard(ARGS)).toBe(true);
     });
 
@@ -131,11 +131,11 @@ describe('내 기록의 해빛 식당 문', () => {
         expect(slot.children).toHaveLength(1);
     });
 
-    it('첫 기록이 없는 회원과 운영에서는 보이지 않는다', () => {
+    it('첫 기록이 없는 회원에게는 보이지 않고, 운영에서는 보인다', () => {
         draw({ hasAnyRecord: false });
         expect([slot.hidden, slot.children.length]).toEqual([true, 0]);
         draw({ env: 'prod', recordedToday: true });
-        expect([slot.hidden, slot.children.length]).toEqual([true, 0]);
+        expect([slot.hidden, slot.children.length]).toEqual([false, 1]);
     });
 
     it('병원·런비커스 앱에서는 숨기고, 기록 칸 바로 아래에 있다', () => {

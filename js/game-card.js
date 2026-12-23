@@ -1,4 +1,4 @@
-import { t } from './i18n.js?v=655';
+import { t } from './i18n.js?v=656';
 
 /**
  * 오늘 기록을 마친 회원에게 해빛 식당 한 판을 권하는 카드 (2026-12-22 대표).
@@ -10,9 +10,10 @@ import { t } from './i18n.js?v=655';
  * 게임으로 포인트나 HBT 를 주지 않는다. HBT 는 사고팔 수 있어 게임 결과를 돈으로 바꿔 주는 길이 된다.
  * 카드 문구에도 보상 얘기를 넣지 않는다.
  *
- * **아직 운영에서는 닫혀 있다.** 한국 회원을 게임으로 보내도 되는지(등급분류)를 확인한 뒤에 연다.
+ * 2026-12-23 운영에 열었다. 등급분류는 지금 규모에서 받지 않기로 했다(대표). 게임에 광고나 결제를 붙이면 다시 확인한다.
+ * 급히 닫을 때는 아래 값을 false 로 — 카드와 「내 기록」의 식당 문이 함께 사라진다.
  */
-export const GAME_CARD_OPEN_IN_PROD = false;
+export const GAME_CARD_OPEN_IN_PROD = true;
 export const DINER_URL = 'https://game.habitschool.kr/diner';
 
 const STATE_KEY_PREFIX = 'habitschoolGameCard:';
