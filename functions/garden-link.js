@@ -9,6 +9,9 @@
  *    버튼이 안 될 때 손으로 넣는 6자리 코드다. 게임 사이트 **서버**가 둘 중 하나를 gardenApi 의 link 로 열쇠와
  *    바꾸면 둘 다 끝난다. 표·코드·열쇠는 해시만 저장한다.
  *  - 6자리는 짧아서 찍어 맞힐 수 있으므로 모두 합쳐 시도 횟수를 센다. 누가 일부러 다 써 버려도 버튼은 그대로 된다.
+ *  - 게임 사이트에 같은 이메일로 로그인했으면 묻지 않고 잇는다(linkSameEmail, 2026-12-23 대표). 다르면 표를 쓰지 않고
+ *    거절해, 게임 사이트가 「연결하기」 단추를 보인다 — 남이 만든 연결 주소로 들어온 사람이 모르고 이어지지 않게 한다.
+ *    게임 사이트가 이메일의 해시를 보내오고 여기서 견준다. 회원의 이메일은 나가지 않는다.
  *  - 나가는 것은 날짜별 식단·운동·마음 여부와 반 합계뿐이다. 이름·uid·점수·사진·내용은 보내지 않는다.
  *    워치(Health Connect)로 채워진 운동·걸음·잠도 "했음" 으로 센다. 두 사이트의 운영자가 같아 제3자 제공이 아니다(2026-12-22
  *    대표 결정). 워치에서 왔다는 것과 수치는 보내지 않는다.
@@ -57,6 +60,8 @@ function getDb() {
 }
 
 const sha256 = (text) => crypto.createHash("sha256").update(String(text)).digest("hex");
+/** 게임 사이트도 똑같이 만든다: 앞뒤 빈칸을 떼고 소문자로 바꾼 이메일의 sha256(16진수). */
+const emailHash = (email) => sha256(String(email).trim().toLowerCase());
 const cleanCode = (raw) => String(raw ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16);
 
 function randomCode(length) {
@@ -167,8 +172,14 @@ async function takeCodeTry(db, now) {
     });
 }
 
-/** raw 는 버튼이 실어 온 표이거나 손으로 넣은 6자리 코드다. */
-async function redeemCode(db, raw, now) {
+/** 확인된 이메일만. 없으면 null. */
+async function readVerifiedEmail(uid) {
+    const user = await admin.auth().getUser(uid);
+    return user.emailVerified && user.email ? user.email : null;
+}
+
+/** raw 는 버튼이 실어 온 표이거나 손으로 넣은 6자리 코드다. mayLink(uid) 가 거짓이면 표를 쓰지 않고 거절한다. */
+async function redeemCode(db, raw, now, mayLink = null) {
     const ticket = typeof raw === "string" && TICKET.test(raw);
     const code = ticket ? raw : cleanCode(raw);
     if (!ticket && code.length !== CODE_LENGTH) return fail(400, "bad_code");
@@ -178,6 +189,7 @@ async function redeemCode(db, raw, now) {
     const found = await db.collection(LINKS).where(field, "==", hash).limit(1).get();
     if (found.empty) return fail(400, "bad_code");
     const ref = found.docs[0].ref;
+    if (mayLink && !(await mayLink(ref.id))) return fail(409, "other_account");
     const token = crypto.randomBytes(32).toString("base64url");
     // 같은 것이 동시에 두 번 와도, 표와 코드가 함께 와도 한 번만 바뀐다.
     const ok = await db.runTransaction(async (tx) => {
@@ -265,9 +277,17 @@ async function removeLink(db, uid) {
 }
 
 /** 게임 사이트 서버가 부르는 한 곳. { status, body } 를 돌려준다. */
-async function handleGardenRequest({ db, body, token, now = Date.now() }) {
+async function handleGardenRequest({ db, body, token, now = Date.now(), emailOf = readVerifiedEmail }) {
     const action = body && typeof body === "object" ? body.action : null;
     if (action === "link") return redeemCode(db, body.code, now);
+    if (action === "linkSameEmail") {
+        // 버튼이 실어 온 표만 받는다. 손으로 넣은 코드는 이미 본인이 누른 것이라 link 로 온다.
+        if (typeof body.code !== "string" || !TICKET.test(body.code)) return fail(400, "bad_code");
+        return redeemCode(db, body.code, now, async (uid) => {
+            const email = await emailOf(uid);
+            return Boolean(email) && body.emailHash === emailHash(email);
+        });
+    }
 
     if (!token) return fail(401, "unlinked");
     const found = await db.collection(LINKS).where("tokenHash", "==", sha256(token)).limit(1).get();

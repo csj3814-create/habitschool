@@ -1,4 +1,5 @@
 // 해빛 정원 연결 서버(functions/garden-link.js). 약속: 게임 사이트로는 "했는지"만 나간다.
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createFakeFirestore } from './fake-firestore.js';
@@ -82,6 +83,28 @@ describe('연결 코드', () => {
         const later = NOW + 10 * 60 * 1000;
         const again = await start('minji', later);
         expect((await call(null, 'link', { code: again.code }, later)).status).toBe(200);
+    });
+
+    it('같은 이메일이면 묻지 않고 잇고, 다르면 표를 남겨 두고 거절한다', async () => {
+        const hash = (text) => createHash('sha256').update(text).digest('hex');
+        const emails = { minji: 'Minji@Example.com', haru: null };
+        const same = (code, emailHash) => handleGardenRequest({
+            db, now: NOW, emailOf: async (uid) => emails[uid], body: { action: 'linkSameEmail', code, emailHash },
+        });
+        const { ticket, code } = await start('minji');
+        for (const wrong of [hash('haru@example.com'), 'minji@example.com', '', undefined, null]) {
+            expect(await same(ticket, wrong)).toEqual({ status: 409, body: { error: 'other_account' } });
+        }
+        // 6자리 코드로는 되지 않는다.
+        expect((await same(code, hash('minji@example.com'))).body).toEqual({ error: 'bad_code' });
+        expect((await same(ticket, hash('minji@example.com'))).body.token).toMatch(/^[\w-]{43}$/);
+        expect((await same(ticket, hash('minji@example.com'))).body).toEqual({ error: 'bad_code' });
+        // 거절당한 표는 단추로 그대로 쓴다. 이메일이 없는 계정은 늘 단추로 간다.
+        const haru = await start('haru');
+        for (const guess of [undefined, null, hash(''), hash('null')]) {
+            expect((await same(haru.ticket, guess)).body).toEqual({ error: 'other_account' });
+        }
+        expect((await call(null, 'link', { code: haru.ticket })).status).toBe(200);
     });
 
     it('같은 코드가 동시에 와도 열쇠는 하나만 산다', async () => {
