@@ -26,7 +26,17 @@ export function gardenUrl(env, ticket = '', inApp = isPlayModeActive()) {
 }
 
 /**
- * call(이름, 자료) 는 서버 함수를 부르고 data 를 돌려준다. go(주소) 는 화면을 옮긴다.
+ * 게임은 새 창에서 연다(2026-12-23 대표). 서버에 물은 뒤라 브라우저가 새 창을 막을 수 있다 — 그때는 지금 창에서 연다.
+ * 'noopener' 를 주면 막혔는지 알 수 없어, 열고 나서 opener 를 끊는다.
+ */
+export function openGameWindow(url, win = window) {
+    const opened = win.open(url, '_blank');
+    if (opened) opened.opener = null;
+    else win.location.assign(url);
+}
+
+/**
+ * call(이름, 자료) 는 서버 함수를 부르고 data 를 돌려준다. go(주소) 는 게임을 연다.
  * 돌려주는 함수는 누른 단추를 받아 카드의 「해빛 정원 가기」와 같은 일을 한다(내 기록의 정원 문). 닫혀 있으면 null.
  */
 export function initGardenLink({ env, call, go, isSignedIn, askLogin, toast, errorText, confirmEnd, doc = document }) {
@@ -61,6 +71,15 @@ export function initGardenLink({ env, call, go, isSignedIn, askLogin, toast, err
         }
     };
 
+    // 새 창에서 연결을 마치고 이 화면으로 돌아오면 카드를 맞춘다.
+    const refreshOnReturn = () => {
+        if (doc.visibilityState !== 'visible') return;
+        doc.removeEventListener('visibilitychange', refreshOnReturn);
+        readStatus()
+            .then(() => { if (linked) $('garden-link-code-box').hidden = true; })
+            .catch((error) => console.warn('garden link status error:', error?.message || error));
+    };
+
     const closeModal = () => { $('garden-link-modal').style.display = 'none'; };
 
     const open = (button) => {
@@ -80,6 +99,7 @@ export function initGardenLink({ env, call, go, isSignedIn, askLogin, toast, err
         $('garden-link-code').textContent = code;
         $('garden-link-code-box').hidden = false;
         closeModal();
+        doc.addEventListener('visibilitychange', refreshOnReturn);
         go(gardenUrl(env, ticket));
     }));
 

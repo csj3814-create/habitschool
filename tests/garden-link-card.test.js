@@ -1,7 +1,7 @@
 // 프로필의 「해빛 정원」 카드(js/garden-link.js): 동의 없이는 아무것도 시작하지 않는다.
 import { describe, expect, it, vi } from 'vitest';
 import {
-    GARDEN_CONSENT_VERSION, GARDEN_LINK_OPEN_IN_PROD, gardenUrl, initGardenLink, isGardenLinkOpen,
+    GARDEN_CONSENT_VERSION, GARDEN_LINK_OPEN_IN_PROD, gardenUrl, initGardenLink, isGardenLinkOpen, openGameWindow,
 } from '../js/garden-link.js';
 import { readRepoFile } from './source-helpers.js';
 
@@ -19,9 +19,15 @@ function screen({ env = 'local', signedIn = true, linked = false, sayYes = true,
     const go = vi.fn();
     const toast = vi.fn();
     const askLogin = vi.fn();
+    const doc = {
+        visibilityState: 'visible', on: {},
+        getElementById: (id) => elements[id] || null,
+        addEventListener(type, fn) { this.on[type] = fn; },
+        removeEventListener(type) { delete this.on[type]; },
+    };
     const open = initGardenLink({
         env, go, toast, askLogin,
-        doc: { getElementById: (id) => elements[id] || null },
+        doc,
         isSignedIn: () => signedIn,
         errorText: (_error, fallback) => fallback,
         confirmEnd: () => sayYes,
@@ -33,7 +39,7 @@ function screen({ env = 'local', signedIn = true, linked = false, sayYes = true,
     });
     const el = (name) => elements[`garden-link-${name}`];
     const click = async (name) => el(name).on.click({ currentTarget: el(name), target: el(name) });
-    return { el, click, calls, go, toast, askLogin, open };
+    return { el, click, calls, go, toast, askLogin, open, doc };
 }
 
 describe('해빛 정원 카드', () => {
@@ -48,6 +54,34 @@ describe('해빛 정원 카드', () => {
         expect(s.go).toHaveBeenCalledWith(`http://localhost:3000/connect/habitschool#code=${TICKET}`);
         expect(s.el('code').textContent).toBe('ABC234');
         expect(s.el('code-box').hidden).toBe(false);
+    });
+
+    it('새 창에서 연결하고 돌아오면 카드가 연결됨으로 바뀌고 코드를 치운다', async () => {
+        const s = screen({ linked: true });
+        await s.click('agree');
+        expect(s.el('code-box').hidden).toBe(false);
+        s.doc.visibilityState = 'hidden';
+        s.doc.on.visibilitychange();
+        expect(s.calls).toHaveLength(1);
+        s.doc.visibilityState = 'visible';
+        s.doc.on.visibilitychange();
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(s.el('state').textContent).toBe('연결되어 있어요.');
+        expect(s.el('code-box').hidden).toBe(true);
+        expect(s.doc.on.visibilitychange).toBeUndefined();
+    });
+
+    it('게임은 새 창에서 열고, 브라우저가 막으면 지금 창에서 연다', () => {
+        const opened = { opener: 'app' };
+        const win = { open: vi.fn(() => opened), location: { assign: vi.fn() } };
+        openGameWindow('https://x.test/', win);
+        expect(win.open).toHaveBeenCalledWith('https://x.test/', '_blank');
+        expect(opened.opener).toBe(null);
+        expect(win.location.assign).not.toHaveBeenCalled();
+        win.open = vi.fn(() => null);
+        openGameWindow('https://x.test/', win);
+        expect(win.location.assign).toHaveBeenCalledWith('https://x.test/');
+        expect(readRepoFile('js/app-core.js')).toContain('go: openGameWindow,');
     });
 
     it('취소하면 아무것도 만들지 않는다', async () => {
