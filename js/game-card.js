@@ -34,47 +34,64 @@ export function shouldShowGameCard({ env, uid, dateStr, today, isPartnerApp = fa
 }
 
 /**
- * 「내 기록」 맨 위, 식단·운동·마음 칸 아래의 한 줄 — 해빛 식당 문 (2026-12-23 대표).
+ * 「내 기록」 맨 위, 식단·운동·마음 칸 아래의 한 줄 — 게임으로 가는 문 (2026-12-23 대표).
  *
  * 오늘 기록하기 전에는 닫혀 있고 누르면 기록하러 간다. 기록하면 문이 열려 게임으로 간다.
+ * openGarden 이 있으면 식당을 반으로 줄이고 옆에 해빛 정원을 붙인다. 정원은 처음에 동의를 받으므로
+ * 주소로 바로 가지 않고 프로필 카드와 같은 길(js/garden-link.js)을 부른다.
  * 첫 기록도 아직 없는 회원에게는 보이지 않는다 — 그 화면은 할 일 하나만 남긴 자리다.
  * 병원 연결 회원과 런비커스 앱에서는 CSS 가 숨긴다(연결·해제가 화면을 다시 그리지 않아도 맞는다).
  */
-export function renderGameDoor(slot, { env, hasAnyRecord = false, recordedToday = false, onRecord = () => {}, track = () => {} } = {}) {
+export function renderGameDoor(slot, { env, hasAnyRecord = false, recordedToday = false, onRecord = () => {}, openGarden = null, track = () => {} } = {}) {
     if (!slot) return;
     slot.hidden = !isGameCardOpen(env) || !hasAnyRecord;
     if (slot.hidden) {
         slot.replaceChildren();
         return;
     }
-    const row = document.createElement(recordedToday ? 'a' : 'button');
-    row.className = recordedToday ? 'game-door-row is-open' : 'game-door-row';
-    if (recordedToday) {
-        row.href = DINER_URL;
-        row.target = '_blank';
-        row.rel = 'noopener';
-    } else {
-        row.type = 'button';
+    const make = (tag, className, text = '') => {
+        const el = document.createElement(tag);
+        el.className = className;
+        if (text) el.textContent = text;
+        return el;
+    };
+    const door = ({ picture, lines, event, href = '', onOpen = () => {} }) => {
+        const link = recordedToday && href;
+        const row = make(link ? 'a' : 'button', recordedToday ? 'game-door-row is-open' : 'game-door-row');
+        if (link) {
+            row.href = href;
+            row.target = '_blank';
+            row.rel = 'noopener';
+        } else {
+            row.type = 'button';
+        }
+        row.addEventListener('click', () => {
+            track(recordedToday ? event : 'game_door_locked');
+            if (recordedToday) onOpen(row);
+            else onRecord();
+        });
+        const image = make('img', 'game-door-picture');
+        image.src = picture;
+        image.alt = '';
+        image.width = 32;
+        image.height = 32;
+        const words = make('span', 'game-door-words');
+        words.append(...lines.map((text, i) => make('span', i ? 'game-door-sub' : 'game-door-name', text)));
+        const arrow = make('span', 'game-door-arrow', '›');
+        arrow.setAttribute('aria-hidden', 'true');
+        row.append(image, words, arrow);
+        return row;
+    };
+    const diner = { picture: '/assets/games/diner.webp', event: 'game_door_open', href: DINER_URL };
+    if (!openGarden) {
+        slot.replaceChildren(door({ ...diner, lines: [t(recordedToday ? 'gameCard.doorOpen' : 'gameCard.doorLocked')] }));
+        return;
     }
-    row.addEventListener('click', () => {
-        track(recordedToday ? 'game_door_open' : 'game_door_locked');
-        if (!recordedToday) onRecord();
-    });
-    const picture = document.createElement('img');
-    picture.className = 'game-door-picture';
-    picture.src = '/assets/games/diner.webp';
-    picture.alt = '';
-    picture.width = 32;
-    picture.height = 32;
-    const words = document.createElement('span');
-    words.className = 'game-door-words';
-    words.textContent = t(recordedToday ? 'gameCard.doorOpen' : 'gameCard.doorLocked');
-    const arrow = document.createElement('span');
-    arrow.className = 'game-door-arrow';
-    arrow.setAttribute('aria-hidden', 'true');
-    arrow.textContent = '›';
-    row.append(picture, words, arrow);
-    slot.replaceChildren(row);
+    const sub = (key) => t(recordedToday ? key : 'gameCard.doorWait');
+    slot.replaceChildren(
+        door({ ...diner, lines: [t('gameCard.dinerName'), sub('gameCard.dinerGo')] }),
+        door({ picture: '/assets/games/garden.webp', event: 'garden_door_open', onOpen: openGarden, lines: [t('gameCard.gardenName'), sub('gameCard.gardenGo')] })
+    );
 }
 
 function readState(uid) {

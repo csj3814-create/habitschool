@@ -632,7 +632,7 @@ window.uploadBloodTestPhoto = uploadBloodTestPhoto;
 window.loadBloodTestHistory = loadBloodTestHistory;
 window.changeDisplayName = changeDisplayName;
 window.generateChatbotLinkCode = generateChatbotLinkCode;
-initGardenLink({
+const openGarden = initGardenLink({
     env: APP_ENV,
     call: async (name, data) => (await httpsCallable(functions, name)(data)).data || {},
     go: (url) => window.location.assign(url),
@@ -22004,6 +22004,8 @@ function _renderDashboardWithData(data, todayStr, weekStrs, currentWeekId, user)
             hasAnyRecord: lifecycle !== 'first',
             recordedToday: getDashboardTodayPointTotal(awardedToday) > 0,
             onRecord: () => openTab(getNextRecordTab(awardedToday)),
+            // 정원 게임은 한국어뿐이다. 영어 앱은 프로필 카드도 숨긴다(styles-en.css).
+            openGarden: isEnglishLocale() ? null : openGarden,
             track: (name) => trackProductEvent(name)
         });
         syncDashboardPanels();

@@ -131,6 +131,24 @@ describe('내 기록의 해빛 식당 문', () => {
         expect(slot.children).toHaveLength(1);
     });
 
+    it('정원이 열려 있으면 식당 옆에 나란히 서고, 정원은 동의부터 받는 길로 간다', () => {
+        const onRecord = vi.fn();
+        const openGarden = vi.fn();
+        const track = vi.fn();
+        draw({ openGarden, onRecord, track });
+        expect(slot.children.map((row) => row.tag)).toEqual(['button', 'button']);
+        slot.children[1].listeners.click();
+        expect(onRecord).toHaveBeenCalledOnce();
+        expect(openGarden).not.toHaveBeenCalled();
+
+        draw({ openGarden, recordedToday: true, track });
+        const [diner, garden] = slot.children;
+        expect([diner.tag, diner.href, garden.tag, garden.href]).toEqual(['a', DINER_URL, 'button', undefined]);
+        garden.listeners.click();
+        expect(openGarden).toHaveBeenCalledWith(garden);
+        expect(track.mock.calls.flat()).toEqual(['game_door_locked', 'garden_door_open']);
+    });
+
     it('첫 기록이 없는 회원에게는 보이지 않고, 운영에서는 보인다', () => {
         draw({ hasAnyRecord: false });
         expect([slot.hidden, slot.children.length]).toEqual([true, 0]);
@@ -160,15 +178,15 @@ describe('해빛 식당 권유 카드 — 이어진 곳', () => {
     it('문구에 포인트·HBT 얘기가 없다', () => {
         for (const file of ['js/i18n-ko.js', 'js/i18n-en.js']) {
             const lines = readRawRepoFile(file).split('\n').filter((line) => line.includes("'gameCard."));
-            expect(lines).toHaveLength(6);
+            expect(lines).toHaveLength(11);
             lines.forEach((line) => expect(line).not.toMatch(/\dP\b|포인트|point|reward|보상|HBT/i));
         }
     });
 
     it('이벤트·오프라인 목록·그림·관제탑 이름이 있다', () => {
-        for (const name of ['game_card_view', 'game_card_open', 'game_card_dismiss', 'game_door_open', 'game_door_locked']) expect(PRODUCT_EVENT_NAMES).toContain(name);
+        for (const name of ['game_card_view', 'game_card_open', 'game_card_dismiss', 'game_door_open', 'game_door_locked', 'garden_door_open']) expect(PRODUCT_EVENT_NAMES).toContain(name);
         expect(readRepoFile('sw.js')).toContain("'./js/game-card.js?v=");
-        expect(existsSync('assets/games/diner.webp')).toBe(true);
+        for (const game of ['diner', 'garden']) expect(existsSync(`assets/games/${game}.webp`)).toBe(true);
         expect(readRawRepoFile('admin.html')).toContain("diner: '해빛 식당(게임)'");
     });
 });

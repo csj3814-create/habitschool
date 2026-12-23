@@ -1163,102 +1163,102 @@ html:where(.clinic-theme).show-intro:not(.ko-landing):not(.clinic-entry):not(.pa
     background: var(--clinic-brand);
     border: 1px solid var(--clinic-brand)
 }
-/*  styles-features.css:8335  */
+/*  styles-features.css:8337  */
 :where(html.clinic-theme) .game-door-row.is-open {
     border: 1px solid var(--clinic-brand-light);
     background: var(--clinic-brand-wash);
     color: var(--clinic-brand-dark)
 }
-/*  styles-features.css:8360  */
+/*  styles-features.css:8362  */
 :where(html.clinic-theme) body.dark-mode .referral-friend-name {
     color: var(--clinic-brand-pale)
 }
-/*  styles-features.css:8991  */
+/*  styles-features.css:8993  */
 html:where(.clinic-theme).partner-cover .tab-btn.active {
     color: var(--clinic-brand);
     border-bottom-color: var(--clinic-brand)
 }
-/*  styles-features.css:9006  */
+/*  styles-features.css:9008  */
 :where(html.clinic-theme) .partner-cover-hero__kicker {
     color: var(--clinic-brand)
 }
-/*  styles-features.css:9008  */
+/*  styles-features.css:9010  */
 :where(html.clinic-theme) .partner-cover-hero__cta {
     background: var(--clinic-brand)
 }
-/*  styles-features.css:9023  */
+/*  styles-features.css:9025  */
 :where(html.clinic-theme) .running-mileage-main strong {
     color: var(--clinic-brand)
 }
-/*  styles-features.css:9024  */
+/*  styles-features.css:9026  */
 :where(html.clinic-theme) .running-mileage-main span {
     color: var(--clinic-brand)
 }
-/*  styles-features.css:9026  */
+/*  styles-features.css:9028  */
 :where(html.clinic-theme) .running-mileage-day-km {
     color: var(--clinic-brand)
 }
-/*  styles-features.css:9027  */
+/*  styles-features.css:9029  */
 :where(html.clinic-theme) .running-mileage-day.is-done .weekly-activity-day-dot {
     background: var(--clinic-brand)
 }
-/*  styles-features.css:9050  */
+/*  styles-features.css:9052  */
 :where(html.clinic-theme) .weekly-activity-tab.is-active {
     box-shadow: 0 2px 8px color-mix(in srgb, var(--clinic-brand) 25%, transparent)
 }
-/*  styles-features.css:9086  */
+/*  styles-features.css:9088  */
 :where(html.clinic-theme) .partner-intro__join {
     color: var(--clinic-brand)
 }
-/*  styles-features.css:9103  */
+/*  styles-features.css:9105  */
 :where(html.clinic-theme) .partner-intro__share {
     background: var(--clinic-brand)
 }
-/*  styles-features.css:9117  */
+/*  styles-features.css:9119  */
 :where(html.clinic-theme) .partner-intro__share-benefit strong {
     color: var(--clinic-brand)
 }
-/*  styles-features.css:9157  */
+/*  styles-features.css:9159  */
 :where(html.clinic-theme) .runbickers-login-points .invite-landing-title {
     color: var(--clinic-brand)
 }
-/*  styles-features.css:9183  */
+/*  styles-features.css:9185  */
 :where(html.clinic-theme) .habit-group-join-error {
     background: var(--clinic-brand-wash);
     border: 1px solid var(--clinic-brand-light);
     color: var(--clinic-brand-dark)
 }
-/*  styles-features.css:9287  */
+/*  styles-features.css:9289  */
 :where(html.clinic-theme) .weekly-slim-item .slim-score {
     color: var(--clinic-brand)
 }
-/*  styles-features.css:9292  */
+/*  styles-features.css:9294  */
 :where(html.clinic-theme) .weekly-slim-item .slim-chevron {
     color: var(--clinic-brand-soft)
 }
-/*  styles-features.css:9299  */
+/*  styles-features.css:9301  */
 :where(html.clinic-theme) body.dark-mode .weekly-slim-item .slim-score {
     color: var(--clinic-brand-light)
 }
-/*  styles-features.css:9300  */
+/*  styles-features.css:9302  */
 :where(html.clinic-theme) body.dark-mode .gallery-slim-box .slim-note {
     color: var(--clinic-brand-soft)
 }
-/*  styles-features.css:9303  */
+/*  styles-features.css:9305  */
 :where(html.clinic-theme) .hbt-conversion-band {
     background: var(--clinic-brand-wash);
     border: 1px solid color-mix(in srgb, var(--clinic-brand) 25%, transparent);
     color: var(--clinic-brand-dark)
 }
-/*  styles-features.css:9315  */
+/*  styles-features.css:9317  */
 :where(html.clinic-theme) .hbt-conversion-band-track {
     background: color-mix(in srgb, var(--clinic-brand) 18%, transparent)
 }
-/*  styles-features.css:9323  */
+/*  styles-features.css:9325  */
 :where(html.clinic-theme) .hbt-conversion-band-track i {
     background: var(--clinic-brand)
 }
-/*  styles-features.css:9334  */
+/*  styles-features.css:9336  */
 :where(html.clinic-theme) .hbt-conversion-band[data-phase="unconfirmed"] {
     background: var(--clinic-brand-wash);
     border-color: color-mix(in srgb, var(--clinic-brand) 35%, transparent)

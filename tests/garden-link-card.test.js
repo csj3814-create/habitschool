@@ -19,7 +19,7 @@ function screen({ env = 'local', signedIn = true, linked = false, sayYes = true,
     const go = vi.fn();
     const toast = vi.fn();
     const askLogin = vi.fn();
-    initGardenLink({
+    const open = initGardenLink({
         env, go, toast, askLogin,
         doc: { getElementById: (id) => elements[id] || null },
         isSignedIn: () => signedIn,
@@ -33,7 +33,7 @@ function screen({ env = 'local', signedIn = true, linked = false, sayYes = true,
     });
     const el = (name) => elements[`garden-link-${name}`];
     const click = async (name) => el(name).on.click({ currentTarget: el(name), target: el(name) });
-    return { el, click, calls, go, toast, askLogin };
+    return { el, click, calls, go, toast, askLogin, open };
 }
 
 describe('해빛 정원 카드', () => {
@@ -63,6 +63,16 @@ describe('해빛 정원 카드', () => {
         await s.click('open');
         expect(s.go).toHaveBeenCalledWith('http://localhost:3000/connect/habitschool');
         expect(s.el('end').hidden).toBe(false);
+    });
+
+    it('내 기록의 정원 문도 같은 길을 간다. 운영에서 닫혀 있으면 길이 없다', async () => {
+        const s = screen();
+        const button = { disabled: false };
+        await s.open(button);
+        expect(s.el('modal').style.display).toBe('flex');
+        expect(s.go).not.toHaveBeenCalled();
+        expect(button.disabled).toBe(false);
+        expect(screen({ env: 'prod' }).open === null).toBe(!GARDEN_LINK_OPEN_IN_PROD);
     });
 
     it('로그인하지 않았으면 로그인부터', async () => {

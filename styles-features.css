@@ -8308,15 +8308,16 @@ body.dark-mode .guide-help-close {
 .game-card-open { background: #E65100; border: 1px solid #E65100; color: #FFFFFF; }
 
 /* 내 기록 맨 위의 해빛 식당 문 (js/game-card.js renderGameDoor). 기록 칸보다 낮고 옅게 — 할 일이 아니라 덤이다. */
-.game-door { margin-top: 8px; }
+.game-door { display: flex; gap: 8px; margin-top: 8px; }
 html.clinic-branded .game-door, html.partner-cover .game-door { display: none; }
 .game-door-row {
     display: flex;
     align-items: center;
-    gap: 10px;
-    width: 100%;
+    gap: 8px;
+    flex: 1 1 0;
+    min-width: 0;
     min-height: 48px;
-    padding: 6px 12px;
+    padding: 6px 10px;
     box-sizing: border-box;
     border: 1px dashed #D9CBB8;
     border-radius: 14px;
@@ -8330,7 +8331,8 @@ html.clinic-branded .game-door, html.partner-cover .game-door { display: none; }
     cursor: pointer;
 }
 .game-door-picture { flex: none; border-radius: 9px; object-fit: cover; filter: grayscale(1); opacity: 0.6; }
-.game-door-words { flex: 1; min-width: 0; word-break: keep-all; }
+.game-door-words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; word-break: keep-all; }
+.game-door-sub { font-size: 12px; font-weight: 500; }
 .game-door-arrow { flex: none; font-size: 18px; line-height: 1; }
 .game-door-row.is-open { border: 1px solid #FFCC80; background: #FFF8EC; color: #8E4F00; }
 .game-door-row.is-open .game-door-picture { filter: none; opacity: 1; }

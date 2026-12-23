@@ -26,11 +26,12 @@ export function gardenUrl(env, ticket = '') {
 
 /**
  * call(이름, 자료) 는 서버 함수를 부르고 data 를 돌려준다. go(주소) 는 화면을 옮긴다.
+ * 돌려주는 함수는 누른 단추를 받아 카드의 「해빛 정원 가기」와 같은 일을 한다(내 기록의 정원 문). 닫혀 있으면 null.
  */
 export function initGardenLink({ env, call, go, isSignedIn, askLogin, toast, errorText, confirmEnd, doc = document }) {
     const $ = (id) => doc.getElementById(id);
     const card = $('garden-link-card');
-    if (!card || !isGardenLinkOpen(env)) return;
+    if (!card || !isGardenLinkOpen(env)) return null;
     card.hidden = false;
 
     // null 은 아직 모름
@@ -61,15 +62,16 @@ export function initGardenLink({ env, call, go, isSignedIn, askLogin, toast, err
 
     const closeModal = () => { $('garden-link-modal').style.display = 'none'; };
 
-    $('garden-link-open').addEventListener('click', (event) => {
+    const open = (button) => {
         if (!isSignedIn()) return askLogin();
-        return busy(event.currentTarget, async () => {
+        return busy(button, async () => {
             // 끊긴 것을 모르고 보내지 않게 누를 때마다 다시 묻는다.
             await readStatus();
             if (linked) go(gardenUrl(env));
             else $('garden-link-modal').style.display = 'flex';
         });
-    });
+    };
+    $('garden-link-open').addEventListener('click', (event) => open(event.currentTarget));
 
     $('garden-link-agree').addEventListener('click', (event) => busy(event.currentTarget, async () => {
         const { code, ticket } = await call('startGardenLink', { consentVersion: GARDEN_CONSENT_VERSION });
@@ -105,4 +107,5 @@ export function initGardenLink({ env, call, go, isSignedIn, askLogin, toast, err
         });
         observer.observe(card);
     }
+    return open;
 }
