@@ -727,7 +727,7 @@ export const KO_MESSAGES = {
     'gameCard.later': '괜찮아요',
     'gameCard.doorLocked': '오늘 기록하면 해빛 식당 문이 열려요',
     'gameCard.doorOpen': '해빛 식당 한 판 하기',
-    'gameCard.doorWait': '기록하면 열려요',
+    'gameCard.doorWait': '기록하면 열림',
     'gameCard.dinerName': '해빛 식당',
     'gameCard.dinerGo': '한 판 하기',
     'gameCard.gardenName': '해빛 정원',

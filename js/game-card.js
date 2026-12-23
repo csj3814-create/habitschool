@@ -79,7 +79,7 @@ export function renderGameDoor(slot, { env, hasAnyRecord = false, recordedToday 
         words.append(...lines.map((text, i) => make('span', i ? 'game-door-sub' : 'game-door-name', text)));
         const arrow = make('span', 'game-door-arrow', '›');
         arrow.setAttribute('aria-hidden', 'true');
-        // 잠긴 두 칸에서는 화살표를 빼야 「기록하면 열려요」가 한 줄에 들어간다.
+        // 잠긴 두 칸에서는 화살표를 빼야 「기록하면 열림」이 한 줄에 들어간다.
         row.append(...(recordedToday || lines.length === 1 ? [image, words, arrow] : [image, words]));
         return row;
     };
