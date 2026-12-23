@@ -4,11 +4,11 @@
  * 처음 한 번 동의를 받고, 서버가 만든 10분짜리 표를 주소의 # 뒤에 실어 게임 사이트로 보낸다.
  * # 뒤는 서버 기록과 이전 주소(referrer)에 남지 않는다. 서버 쪽은 functions/garden-link.js.
  *
- * **아직 운영에서는 닫혀 있다.** 열기 전에 끝낼 일: tasks/2026-12-22_해빛정원_연결.md.
+ * 2026-12-23 v657 부터 운영에 열려 있다. 문제가 생기면 아래 GARDEN_LINK_OPEN_IN_PROD 를 false 로 되돌려 배포하면 카드와 문이 숨는다.
  */
 
 /** 운영에서 카드를 보일지. true 로 바꾸기 전에 개인정보처리방침을 먼저 고친다(tests/garden-link-card.test.js 가 본다). */
-export const GARDEN_LINK_OPEN_IN_PROD = false;
+export const GARDEN_LINK_OPEN_IN_PROD = true;
 /** functions/garden-link.js 의 값과 같아야 한다. 동의 화면의 내용이 바뀌면 둘 다 올린다. */
 export const GARDEN_CONSENT_VERSION = 1;
 
