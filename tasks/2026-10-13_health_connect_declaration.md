@@ -104,6 +104,7 @@ sell it, or share it with third parties.
 
 ## 콘솔 칸별 문구 — 「건강 앱」 2단계 「건강 데이터 권한」 (1.0.21)
 
+2026-12-23 해빛 정원을 열며 걸음 수·운동·수면 세 칸에 정원 단락을 더해 제출했다(검토 중).
 2026-12-04 정리. Play Console → 앱 콘텐츠 → 건강 앱 → 2단계 칸마다 아래 상자를 통째로 붙여 넣는다(영어 다음 한국어).
 화면 이름은 앱 글자 그대로다(한국어 `index.html`, 영어 `en/index.html`·`js/i18n-en.js`·`js/health-cards.js`).
 **아이콘(이모지)은 넣지 않는다.** 예전에 통과한 문구에도 없었고, 같은 칸이라도 언어마다 아이콘이 달라(예: 걸음 카드) 헷갈리게 만든다. 심사자는 글자로 찾는다.
@@ -179,10 +180,15 @@ Habit School shows today's step count as the large number in the 'Today's steps'
 
 Where to see it: 'Exercise' tab → 'Today's steps' card → 'Import from Health Connect' (after the first import it reads 'Refresh from Health Connect') → allow.
 
+Optional game: if the member agrees on a separate consent screen to connect 'Haebit Garden' (a habit game run by the same operator at game.habitschool.kr), a day with 8,000 steps or more counts as a day the exercise habit was done, and only that yes/no for each date is sent to the game, where the member's garden grows as a reward for keeping healthy habits. The step count is not sent, nor is the fact that it came from Health Connect. Classmates in the game see group totals only. The member can disconnect at any time on the same card.
+Where to see it (Korean screens only): tap your name at the top left → '친구·초대' → '해빛 정원' card → '해빛 정원 가기' → consent screen.
+
 Read only while the app is open; never written or deleted. Not used for advertising, sold, or shared with third parties.
 
 「운동」 탭 「오늘의 걸음수」 카드의 큰 숫자로 오늘 걸음 수를 보여 주고, 건강습관 점수의 신체활동 항목과 홈 화면 위젯에 씁니다. 앱을 열 때 그날 기록에 저장하며, 회원이 직접 넣은 값은 덮지 않습니다.
 보는 곳: 「운동」 탭 → 「오늘의 걸음수」 카드 → 「Health Connect에서 가져오기」(한 번 가져온 뒤에는 「Health Connect 다시 가져오기」) → 허용.
+선택 게임: 회원이 따로 뜨는 동의 화면에서 「해빛 정원」(같은 운영자가 game.habitschool.kr 에서 운영하는 습관 게임) 연결에 동의하면, 하루 8,000보 이상인 날은 운동 습관을 한 날로 치고 날짜별로 했는지 안 했는지만 게임에 알려 건강 습관을 이어 간 만큼 정원이 자라게 합니다. 걸음 수는 보내지 않고, Health Connect 에서 왔다는 것도 알리지 않습니다. 게임 속 반 친구에게는 합계만 보입니다. 연결은 같은 카드에서 언제든 끊을 수 있습니다.
+보는 곳(한국어 화면에만 있음): 맨 위 왼쪽 이름 → 「친구·초대」 → 「해빛 정원」 카드 → 「해빛 정원 가기」 → 동의 화면.
 앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
 ```
 
@@ -192,10 +198,15 @@ Habit School shows each workout recorded today as a workout card (a workout done
 
 Where to see it: 'Exercise' tab → 'Today's steps' card → 'Import from Health Connect' (after the first import it reads 'Refresh from Health Connect') → allow.
 
+Optional game: if the member agrees on a separate consent screen to connect 'Haebit Garden' (a habit game run by the same operator at game.habitschool.kr), a day with a workout of 10 minutes or more counts as a day the exercise habit was done, and only that yes/no for each date is sent to the game, where the member's garden grows as a reward for keeping healthy habits. The workout type, duration, distance and other figures are not sent, nor is the fact that it came from Health Connect. Classmates in the game see group totals only. The member can disconnect at any time on the same card.
+Where to see it (Korean screens only): tap your name at the top left → '친구·초대' → '해빛 정원' card → '해빛 정원 가기' → consent screen.
+
 Read only while the app is open; never written or deleted. Not used for advertising, sold, or shared with third parties.
 
 오늘 한 운동을 「운동」 탭 「오늘의 걸음수」 카드 맨 아래 운동 카드(종류·운동 시간·시작 시각)로 보여 주고(어제 한 운동은 어제 기록에 더함), 건강습관 점수의 신체활동 시간을 계산합니다. 달리기 모임 회원은 Health Connect 에서 읽은 달리기(예: 워치 기록, 거리·시간)가 그날 모임 인증(1km 이상, 1km에 12분 안)에도 쓰이고 이번 주 러닝 마일리지에도 더해집니다.
 보는 곳: 「운동」 탭 → 「오늘의 걸음수」 카드 → 「Health Connect에서 가져오기」(한 번 가져온 뒤에는 「Health Connect 다시 가져오기」) → 허용.
+선택 게임: 회원이 따로 뜨는 동의 화면에서 「해빛 정원」(같은 운영자가 game.habitschool.kr 에서 운영하는 습관 게임) 연결에 동의하면, 10분 이상 운동한 날은 운동 습관을 한 날로 치고 날짜별로 했는지 안 했는지만 게임에 알려 건강 습관을 이어 간 만큼 정원이 자라게 합니다. 운동 종류·시간·거리 같은 내용은 보내지 않고, Health Connect 에서 왔다는 것도 알리지 않습니다. 게임 속 반 친구에게는 합계만 보입니다. 연결은 같은 카드에서 언제든 끊을 수 있습니다.
+보는 곳(한국어 화면에만 있음): 맨 위 왼쪽 이름 → 「친구·초대」 → 「해빛 정원」 카드 → 「해빛 정원 가기」 → 동의 화면.
 앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
 ```
 
@@ -263,10 +274,15 @@ Habit School shows last night's sleep duration, bedtime and wake time, plus the 
 
 Where to see it: Sleep is one of the six permissions in the Health Connect dialog of the 'Exercise' tab. Then 'Mind' tab → 'Sleep analysis' card. 'Import sleep from Health Connect' reads it again (and opens the same dialog if Health Connect is not connected yet).
 
+Optional game: if the member agrees on a separate consent screen to connect 'Haebit Garden' (a habit game run by the same operator at game.habitschool.kr), a day with a night's sleep record counts as a day the mind habit was done, and only that yes/no for each date is sent to the game, where the member's garden grows as a reward for keeping healthy habits. Sleep times, duration and stages are not sent, nor is the fact that it came from Health Connect. Classmates in the game see group totals only. The member can disconnect at any time on the same card.
+Where to see it (Korean screens only): tap your name at the top left → '친구·초대' → '해빛 정원' card → '해빛 정원 가기' → consent screen.
+
 Read only while the app is open; never written or deleted. Not used for advertising, sold, or shared with third parties.
 
 「마음」 탭 「수면 분석」 카드에 어젯밤 수면 시간·잠든 시각·깬 시각을, 수면 앱이 Health Connect 에 단계를 남겼으면 수면 단계 그래프(깸·렘·얕은 잠·깊은 잠)도 보여 주고, 「어젯밤 수면 시간」 칸과 건강습관 점수의 수면 항목에 씁니다. 낮잠은 빼고, 회원이 직접 적은 값은 덮지 않습니다.
 보는 곳: 수면은 「운동」 탭 Health Connect 권한 창의 6개 중 하나입니다. 허용한 뒤 「마음」 탭 → 「수면 분석」 카드. 「Health Connect에서 수면 가져오기」는 다시 읽어 옵니다(Health Connect를 아직 연결하지 않았으면 같은 권한 창이 뜹니다).
+선택 게임: 회원이 따로 뜨는 동의 화면에서 「해빛 정원」(같은 운영자가 game.habitschool.kr 에서 운영하는 습관 게임) 연결에 동의하면, 밤잠 기록이 있는 날은 마음 습관을 한 날로 치고 날짜별로 했는지 안 했는지만 게임에 알려 건강 습관을 이어 간 만큼 정원이 자라게 합니다. 잠든 시각·수면 시간·수면 단계는 보내지 않고, Health Connect 에서 왔다는 것도 알리지 않습니다. 게임 속 반 친구에게는 합계만 보입니다. 연결은 같은 카드에서 언제든 끊을 수 있습니다.
+보는 곳(한국어 화면에만 있음): 맨 위 왼쪽 이름 → 「친구·초대」 → 「해빛 정원」 카드 → 「해빛 정원 가기」 → 동의 화면.
 앱을 쓰는 동안에만 읽고 쓰거나 지우지 않습니다. 광고에 쓰거나 판매·제3자 제공하지 않습니다.
 ```
 
