@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { existsSync } from 'node:fs';
-import { DINER_URL, isGameCardOpen, maybeShowGameCard, shouldShowGameCard } from '../js/game-card.js';
+import { DINER_URL, isGameCardOpen, maybeShowGameCard, renderGameDoor, shouldShowGameCard } from '../js/game-card.js';
 import { PRODUCT_EVENT_NAMES } from '../js/product-events.js';
 import { readRawRepoFile, readRepoFile } from './source-helpers.js';
 
@@ -89,6 +89,64 @@ describe('해빛 식당 권유 카드 — 화면', () => {
     });
 });
 
+describe('내 기록의 해빛 식당 문', () => {
+    let slot;
+    const draw = (options) => {
+        renderGameDoor(slot, { env: 'staging', hasAnyRecord: true, ...options });
+        return slot.children[0];
+    };
+
+    beforeEach(() => {
+        const make = (tag) => ({
+            tag, children: [], listeners: {},
+            setAttribute() {},
+            addEventListener(type, fn) { this.listeners[type] = fn; },
+            append(...nodes) { this.children.push(...nodes); },
+            replaceChildren(...nodes) { this.children = nodes; },
+        });
+        slot = make('div');
+        vi.stubGlobal('document', { createElement: make });
+        return () => vi.unstubAllGlobals();
+    });
+
+    it('오늘 기록하기 전에는 닫혀 있고, 누르면 기록하러 간다', () => {
+        const onRecord = vi.fn();
+        const track = vi.fn();
+        const row = draw({ onRecord, track });
+        expect([row.tag, row.href]).toEqual(['button', undefined]);
+        row.listeners.click();
+        expect(onRecord).toHaveBeenCalledOnce();
+        expect(track).toHaveBeenCalledWith('game_door_locked');
+    });
+
+    it('기록하면 열리고, 누르면 새 창으로 식당에 간다', () => {
+        const onRecord = vi.fn();
+        const track = vi.fn();
+        const row = draw({ recordedToday: true, onRecord, track });
+        expect([row.tag, row.href, row.target, row.rel]).toEqual(['a', DINER_URL, '_blank', 'noopener']);
+        row.listeners.click();
+        expect(onRecord).not.toHaveBeenCalled();
+        expect(track).toHaveBeenCalledWith('game_door_open');
+        draw({ recordedToday: true });
+        expect(slot.children).toHaveLength(1);
+    });
+
+    it('첫 기록이 없는 회원과 운영에서는 보이지 않는다', () => {
+        draw({ hasAnyRecord: false });
+        expect([slot.hidden, slot.children.length]).toEqual([true, 0]);
+        draw({ env: 'prod', recordedToday: true });
+        expect([slot.hidden, slot.children.length]).toEqual([true, 0]);
+    });
+
+    it('병원·런비커스 앱에서는 숨기고, 기록 칸 바로 아래에 있다', () => {
+        expect(readRawRepoFile('styles-features.css')).toContain('html.clinic-branded .game-door, html.partner-cover .game-door { display: none; }');
+        const html = readRawRepoFile('index.html');
+        const at = html.indexOf('id="game-door"');
+        expect(at).toBeGreaterThan(html.indexOf('id="dashboard-action-mind"'));
+        expect(at).toBeLessThan(html.indexOf('id="dashboard-extra-stack"'));
+    });
+});
+
 describe('해빛 식당 권유 카드 — 이어진 곳', () => {
     it('저장이 끝난 자리에서, 별점·공유·첫 기록 창이 뜨지 않았을 때만 부른다', () => {
         const core = readRawRepoFile('js/app-core.js').replace(/\r\n/g, '\n');
@@ -102,13 +160,13 @@ describe('해빛 식당 권유 카드 — 이어진 곳', () => {
     it('문구에 포인트·HBT 얘기가 없다', () => {
         for (const file of ['js/i18n-ko.js', 'js/i18n-en.js']) {
             const lines = readRawRepoFile(file).split('\n').filter((line) => line.includes("'gameCard."));
-            expect(lines).toHaveLength(4);
+            expect(lines).toHaveLength(6);
             lines.forEach((line) => expect(line).not.toMatch(/\dP\b|포인트|point|reward|보상|HBT/i));
         }
     });
 
     it('이벤트·오프라인 목록·그림·관제탑 이름이 있다', () => {
-        for (const name of ['game_card_view', 'game_card_open', 'game_card_dismiss']) expect(PRODUCT_EVENT_NAMES).toContain(name);
+        for (const name of ['game_card_view', 'game_card_open', 'game_card_dismiss', 'game_door_open', 'game_door_locked']) expect(PRODUCT_EVENT_NAMES).toContain(name);
         expect(readRepoFile('sw.js')).toContain("'./js/game-card.js?v=");
         expect(existsSync('assets/games/diner.webp')).toBe(true);
         expect(readRawRepoFile('admin.html')).toContain("diner: '해빛 식당(게임)'");

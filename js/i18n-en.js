@@ -1390,6 +1390,8 @@ export const EN_MESSAGES = {
     'gameCard.body': 'Fancy a quick break at Haebit Diner? It’s a short game about serving balanced plates.',
     'gameCard.open': 'Open the diner',
     'gameCard.later': 'No thanks',
+    'gameCard.doorLocked': 'Log something today to open Haebit Diner',
+    'gameCard.doorOpen': 'Play a round at Haebit Diner',
     'dash.expandAll': 'Expand all',
     'dash.collapseAll': 'Collapse all',
     'dash.collapseArrow': 'Collapse ▲',

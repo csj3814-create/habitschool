@@ -187,7 +187,7 @@ import { decideFeatureAccess, hasHealthProfileData, hasMeasuredScoreData, locked
 import { parseHealthConnectBodyPayload, parseHealthConnectLaunchBody, HEALTH_CONNECT_BODY_AUTOSAVE_MIN_NATIVE_VERSION, describeHealthConnectBody, supportsHealthConnectBody, isOlderThanSavedBody, compareHealthConnectHeight, describeHealthConnectHeight, healthConnectHeightButtonLabel } from './health-connect-body.js?v=655';
 import { MEDITATION_HR_PARAM_KEYS, parseMeditationHrPayload, supportsMeditationHr, supportsAutoMeditationHr, isMeditationHrButtonReturn, buildMeditationWatch, buildMeditationWatchUrl, MEDITATION_WATCH_CANCEL_URL, normalizeMeditationWatch, practiceWindowFromLog, computeMeditationHrChange, buildMeditationHrRecord, normalizeMeditationHrRecord, describeMeditationHr, canRetryMeditationHr } from './meditation-hr.js?v=655';
 import { askPlayReviewAfterSave, buildPlayStoreIntentUrl, isQuietForPlayReview } from './play-review.js?v=655';
-import { maybeShowGameCard } from './game-card.js?v=655';
+import { maybeShowGameCard, renderGameDoor } from './game-card.js?v=655';
 import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=655';
 import { createSharedImportTimeline } from './shared-import-timing.js?v=655';
 import { buildHealthConnectAutoSavePatch, buildYesterdayWorkoutPatch, carryAiAnalysis, describeHealthConnectAutoSave, planBodyAutoSave } from './health-connect-autosave.js?v=655';
@@ -21985,6 +21985,15 @@ function _renderDashboardWithData(data, todayStr, weekStrs, currentWeekId, user)
             recordedDayCount,
             primaryHabit: ud.settings?.primaryHabit,
             todayAwarded,
+        });
+        const selectedDay = getDashboardSelectedDateState(user.uid, todayAwarded);
+        const awardedToday = selectedDay.isSelectedToday ? selectedDay.awarded : todayAwarded;
+        renderGameDoor(document.getElementById('game-door'), {
+            env: APP_ENV,
+            hasAnyRecord: lifecycle !== 'first',
+            recordedToday: getDashboardTodayPointTotal(awardedToday) > 0,
+            onRecord: () => openTab(getNextRecordTab(awardedToday)),
+            track: (name) => trackProductEvent(name)
         });
         syncDashboardPanels();
 

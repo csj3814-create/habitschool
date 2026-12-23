@@ -32,6 +32,50 @@ export function shouldShowGameCard({ env, uid, dateStr, today, isPartnerApp = fa
     return state.shownDate !== today && !(Number(state.restUntil) > now);
 }
 
+/**
+ * 「내 기록」 맨 위, 식단·운동·마음 칸 아래의 한 줄 — 해빛 식당 문 (2026-12-23 대표).
+ *
+ * 오늘 기록하기 전에는 닫혀 있고 누르면 기록하러 간다. 기록하면 문이 열려 게임으로 간다.
+ * 첫 기록도 아직 없는 회원에게는 보이지 않는다 — 그 화면은 할 일 하나만 남긴 자리다.
+ * 병원 연결 회원과 런비커스 앱에서는 CSS 가 숨긴다(연결·해제가 화면을 다시 그리지 않아도 맞는다).
+ */
+export function renderGameDoor(slot, { env, hasAnyRecord = false, recordedToday = false, onRecord = () => {}, track = () => {} } = {}) {
+    if (!slot) return;
+    slot.hidden = !isGameCardOpen(env) || !hasAnyRecord;
+    if (slot.hidden) {
+        slot.replaceChildren();
+        return;
+    }
+    const row = document.createElement(recordedToday ? 'a' : 'button');
+    row.className = recordedToday ? 'game-door-row is-open' : 'game-door-row';
+    if (recordedToday) {
+        row.href = DINER_URL;
+        row.target = '_blank';
+        row.rel = 'noopener';
+    } else {
+        row.type = 'button';
+    }
+    row.addEventListener('click', () => {
+        track(recordedToday ? 'game_door_open' : 'game_door_locked');
+        if (!recordedToday) onRecord();
+    });
+    const picture = document.createElement('img');
+    picture.className = 'game-door-picture';
+    picture.src = '/assets/games/diner.webp';
+    picture.alt = '';
+    picture.width = 32;
+    picture.height = 32;
+    const words = document.createElement('span');
+    words.className = 'game-door-words';
+    words.textContent = t(recordedToday ? 'gameCard.doorOpen' : 'gameCard.doorLocked');
+    const arrow = document.createElement('span');
+    arrow.className = 'game-door-arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '›';
+    row.append(picture, words, arrow);
+    slot.replaceChildren(row);
+}
+
 function readState(uid) {
     try {
         return JSON.parse(localStorage.getItem(STATE_KEY_PREFIX + uid) || 'null') || {};

@@ -50,6 +50,8 @@ const EXPECTED_EVENT_NAMES = [
     'game_card_view',
     'game_card_open',
     'game_card_dismiss',
+    'game_door_open',
+    'game_door_locked',
     'first_record_later',
     'first_record_onboarding_fail',
     'first_record_photo_open',

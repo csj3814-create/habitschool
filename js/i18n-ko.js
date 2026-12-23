@@ -725,6 +725,8 @@ export const KO_MESSAGES = {
     'gameCard.body': '머리 식힐 겸 해빛 식당 한 판 하실래요? 손님상을 골고루 차려 내는 짧은 게임이에요.',
     'gameCard.open': '식당 열러 가기',
     'gameCard.later': '괜찮아요',
+    'gameCard.doorLocked': '오늘 기록하면 해빛 식당 문이 열려요',
+    'gameCard.doorOpen': '해빛 식당 한 판 하기',
     'dash.expandAll': '전체 펼치기',
     'dash.collapseAll': '전체 접기',
     'dash.collapseArrow': '접기 ▲',

@@ -8307,6 +8307,34 @@ body.dark-mode .guide-help-close {
 .game-card-later { flex: 0 1 34%; background: transparent; border: 1px solid #E0D6CC; color: #6D5D52; }
 .game-card-open { background: #E65100; border: 1px solid #E65100; color: #FFFFFF; }
 
+/* 내 기록 맨 위의 해빛 식당 문 (js/game-card.js renderGameDoor). 기록 칸보다 낮고 옅게 — 할 일이 아니라 덤이다. */
+.game-door { margin-top: 8px; }
+html.clinic-branded .game-door, html.partner-cover .game-door { display: none; }
+.game-door-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
+    padding: 6px 12px;
+    box-sizing: border-box;
+    border: 1px dashed #D9CBB8;
+    border-radius: 14px;
+    background: transparent;
+    color: #6D5D52;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+.game-door-picture { flex: none; border-radius: 9px; object-fit: cover; filter: grayscale(1); opacity: 0.6; }
+.game-door-words { flex: 1; min-width: 0; word-break: keep-all; }
+.game-door-arrow { flex: none; font-size: 18px; line-height: 1; }
+.game-door-row.is-open { border: 1px solid #FFCC80; background: #FFF8EC; color: #8E4F00; }
+.game-door-row.is-open .game-door-picture { filter: none; opacity: 1; }
+
 /* 초대한 친구 목록 — 프로필 초대 현황 아래(2026-11-03) */
 .referral-friend-list {
     list-style: none;
