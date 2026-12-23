@@ -34,7 +34,7 @@
 <body>
 <div class="container">
     <h1>Privacy Policy</h1>
-    <p class="date">Effective date: August 15, 2026 · Last changed: December 17, 2026 (heart rate during sleep and meditation, automatic saving of body composition; 1-d / Habit Coach chat: items collected, processors and overseas transfer, share links; 1-d, 1-f, 2, 4, 5, 6-a / age added to the basic details you enter; 1-c)</p>
+    <p class="date">Effective date: August 15, 2026 · Optional feature added: December 23, 2026 (linking the game Haebit Garden; 1-d, 2, 4, 5, 6-a — separate consent is asked only of those who link it) · Last changed: December 17, 2026 (heart rate during sleep and meditation, automatic saving of body composition; 1-d / Habit Coach chat: items collected, processors and overseas transfer, share links; 1-d, 1-f, 2, 4, 5, 6-a / age added to the basic details you enter; 1-c)</p>
 
     <p>Habit School (the “Service”) complies with the Personal Information Protection Act of the Republic of Korea and other applicable laws. This policy describes only the data the Service actually collects, stores, and transmits.</p>
 
@@ -72,6 +72,7 @@
             <tr><td>Sleep</td><td>Sleep sessions (bedtime, wake time, sleep stages), heart rate during that sleep</td><td>Today's sleep hours, health habit score (sleep), average and lowest heart rate on the sleep card</td></tr>
             <tr><td>Meditation</td><td>Heart rate during a meditation (from 2 minutes before it to 1 minute after), if you have allowed heart rate access and agreed to health data use. The app notes on your phone when you started, and the next time you open it, reads heart rate for that time only. It also reads it when you tap "See watch heart rate change" after finishing</td><td>Showing how heart rate changed from the start to the end of the meditation</td></tr>
             <tr><td>Body composition</td><td>Weight, body fat percentage, basal metabolic rate, lean body mass, bone mass, body water mass, height</td><td>Profile body composition fields and history, BMI and metabolic health score</td></tr>
+            <tr><td>Haebit Garden<br>(only if you link it)</td><td>That day's exercise and mind records filled in from the activity and sleep items above</td><td>Turned into <strong>only whether</strong> you did the exercise or mind habit that day, to grow your garden in the game</td></tr>
         </table>
     </div>
     <ul>
@@ -126,10 +127,16 @@
         <li>Awarding and managing points, and running weekly missions and challenges</li>
         <li>Exchanging points for mobile coupons and delivering them</li>
         <li>Issuing and displaying blockchain token rewards</li>
+        <li>Telling the game Haebit Garden, if you link it, whether you kept a record, so that your garden grows</li>
         <li>Linking a KakaoTalk group-chat account to an app account, looking up records and providing share links in the chat, and AI answers and coaching</li>
         <li>Sending push notifications</li>
         <li>Improving the service, responding to errors, and preventing abuse</li>
     </ul>
+    <div class="callout">
+        <p><strong>Linking the game Haebit Garden (optional)</strong></p>
+        <p>Haebit Garden is a game on a site (game.habitschool.kr) run by the same operator as Habit School. <strong>Only if you agree to link it</strong>, the game uses whether you recorded meals, exercise and mind on each of the last 14 days (including records filled in from a watch), today's date, and the name, size and totals of the class you joined.</p>
+        <p><strong>Photos, what you wrote, health figures, your name and your email are not sent, and nothing is used for advertising.</strong> The game's save keeps the dates and items received for up to 16 days; they are erased when you next open the game after unlinking. You can unlink at any time in your profile, and every feature of Habit School works without linking.</p>
+    </div>
 
     <h2>3. Provision to third parties</h2>
     <p>We do not provide personal information to third parties without the user’s consent, except as follows.</p>
@@ -155,6 +162,8 @@
             <tr><td>Google LLC (Gemini API)</td><td>AI analysis of meal, exercise, sleep, mind and body composition records and blood test reports, 4-week coaching, gallery translation, and Habit Coach chat answers and coaching</td></tr>
             <tr><td>Render Services, Inc.</td><td>Hosting the Habit Coach chat server and share-link pages</td></tr>
             <tr><td>Google LLC (Google Analytics)</td><td>Usage statistics</td></tr>
+            <tr><td>Supabase, Inc.</td><td>If you link Haebit Garden: storing the game site's link data and game saves</td></tr>
+            <tr><td>Vercel Inc.</td><td>If you link Haebit Garden: running the game site's servers</td></tr>
         </table>
     </div>
     <p>Our agreements with processors include terms requiring personal information to be handled safely, and we oversee their compliance.</p>
@@ -206,6 +215,13 @@
                 <td>Transmitted over the network when you ask for an AI answer or coaching in the chat</td>
                 <td>Generating the answer or coaching / see the notice below</td>
             </tr>
+            <tr>
+                <td>Supabase, Inc. · Vercel Inc.<br>(Haebit Garden)</td>
+                <td>Seoul, Republic of Korea<br>(ap-northeast-2, icn1) — stored and processed in Korea</td>
+                <td>If you link Haebit Garden: the link key and time of linking; whether you recorded meals, exercise and mind on each day; and the name, size and totals of the class you joined</td>
+                <td>Transmitted over the network when you link or play</td>
+                <td>Growing your garden / the link key until you unlink, the daily marks in the game's save for up to 16 days</td>
+            </tr>
         </table>
     </div>
     <div class="callout">
@@ -229,6 +245,7 @@
         <li>Our copies of the blockchain transaction records and point redemption records</li>
         <li>KakaoTalk group-chat linking data (nickname, email address, app account identifier, time of linking)</li>
         <li>Share links created in the chat (<code>!해빛기록</code>, <code>!하루영상</code>)</li>
+        <li>Haebit Garden link data (time of consent, hash of the link key, class you joined)</li>
         <li>The authentication account itself</li>
     </ul>
     <p style="font-size:14px; color:#666;">Chat linking data does not wait for account deletion; it is <strong>erased as soon as you unlink</strong>. When you delete your account, a job that runs once a day erases the linking data and share links.</p>
