@@ -59,14 +59,3 @@ export function secondRecordReminderHour(hour) {
     if (h >= 8 && h <= 21) return h;
     return nextMealReminderHour(h);
 }
-
-// 「나중에 할게요」 다음에 묻는 시각(2026-12-11). 앞으로 올 끼니 셋. 두 시간 안에 올 끼니는 건너뛴다 —
-// 방금 "나중에" 라고 한 분을 곧바로 부르지 않는다. dayOffset 0 은 오늘, 1 은 내일.
-const FIRST_RECORD_REMINDER_HOURS = [8, 12, 18];
-export function firstRecordReminderOptions(hour) {
-    const now = Math.min(23, Math.max(0, Math.floor(Number(hour)) || 0));
-    return [0, 1]
-        .flatMap((dayOffset) => FIRST_RECORD_REMINDER_HOURS.map((slot) => ({ hour: slot, dayOffset })))
-        .filter((option) => option.dayOffset > 0 || option.hour - now >= 2)
-        .slice(0, 3);
-}

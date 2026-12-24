@@ -3365,13 +3365,13 @@
         setAdminText('g-referred', growthRate(g.spread.referredRate));
         html('g-referred-sub', `최근 30일 가입 ${g.spread.signups30}명 중 ${g.spread.referred30}명<br>어디서 왔는지는 「가입 통계」 탭`);
 
-        // 「나중에 할게요」 다음 "언제 알려 드릴까요?"(settings.firstRecordReminder, 2026-12-11)부터 쌓인다.
+        // 「나중에 할게요」 다음 "언제 알려 드릴까요?"(settings.firstRecordReminder, 2026-12-11)의 답. v659 에서 묻는 단계를 빼 새로 쌓이지 않는다. 마지막 답에서 30일이 지나면 서버 코드와 함께 지운다.
         const lr = g.laterReminder;
         if (lr) {
             const part = (label, x) => `${label} ${x.people}명 → 첫 기록 ${x.back}명 (${growthRate(x.rate)})`;
             setAdminText('g-later-remind', lr.asked.people ? `${lr.asked.people}명 중 ${lr.granted.people}명` : '-');
             html('g-later-remind-sub', [
-                `가입할 때 「나중에」를 눌러 시각을 물어본 지 2~30일 된 플레이 앱 회원. 첫 기록 = 물어본 날부터 7일 안. 묻기 전에는 28%였어요`,
+                `가입할 때 「나중에」를 눌러 시각을 물어본 지 2~30일 된 플레이 앱 회원. 첫 기록 = 물어본 날부터 7일 안. 묻기 전에는 28%였어요. 지금은 묻지 않아 줄어들어요`,
                 `${part('물어본 분', lr.asked)} · ${part('시각을 고른 분', lr.picked)} · ${part('허락된 분', lr.granted)}`,
                 part('고르지 않은 분', lr.notPicked),
             ].join('<br>'));

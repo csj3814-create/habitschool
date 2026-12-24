@@ -3067,60 +3067,54 @@ html:where(.clinic-theme).guest-demo-active .tab-btn.active {
     color: var(--clinic-brand-dark);
     background: var(--clinic-brand-pale)
 }
-/*  styles-guest-demo.css:994  */
-:where(html.clinic-theme) .onboarding-remind-btn {
-    border: 1px solid var(--clinic-brand-light);
-    background: var(--clinic-brand-wash);
-    color: var(--clinic-brand-dark)
-}
-/*  styles-guest-demo.css:1012  */
+/*  styles-guest-demo.css:988  */
 :where(html.clinic-theme) .first-record-return {
     border: 1px solid var(--clinic-brand-light);
     background: var(--clinic-brand-wash)
 }
-/*  styles-guest-demo.css:1027  */
+/*  styles-guest-demo.css:1003  */
 :where(html.clinic-theme) .first-record-return-title {
     color: var(--clinic-brand-dark)
 }
-/*  styles-guest-demo.css:1102  */
+/*  styles-guest-demo.css:1078  */
 :where(html.clinic-theme) body.dark-mode .asset-advanced-details > summary {
     color: var(--clinic-brand-pale)
 }
-/*  styles-guest-demo.css:1106  */
+/*  styles-guest-demo.css:1082  */
 :where(html.clinic-theme) body.dark-mode .wallet-convert-card h3 {
     color: var(--clinic-brand-light)
 }
-/*  styles-guest-demo.css:1110  */
+/*  styles-guest-demo.css:1086  */
 :where(html.clinic-theme) body.dark-mode .wallet-convert-desc {
     color: var(--clinic-brand-soft)
 }
-/*  styles-guest-demo.css:1138  */
+/*  styles-guest-demo.css:1114  */
 :where(html.clinic-theme) .guest-demo-real-bonus-note strong {
     color: var(--clinic-brand-dark)
 }
-/*  styles-guest-demo.css:1151  */
+/*  styles-guest-demo.css:1127  */
 :where(html.clinic-theme) .guest-demo-steps {
     border: 1px solid var(--clinic-brand-light);
     box-shadow: 0 6px 18px color-mix(in srgb, var(--clinic-brand) 10%, transparent)
 }
-/*  styles-guest-demo.css:1163  */
+/*  styles-guest-demo.css:1139  */
 :where(html.clinic-theme) .guest-demo-steps.is-here::before {
     background: linear-gradient(180deg, var(--clinic-brand), var(--clinic-brand))
 }
-/*  styles-guest-demo.css:1184  */
+/*  styles-guest-demo.css:1160  */
 :where(html.clinic-theme) .guest-demo-steps-badge {
     background: var(--clinic-brand-wash);
     color: var(--clinic-brand-dark)
 }
-/*  styles-guest-demo.css:1225  */
+/*  styles-guest-demo.css:1201  */
 :where(html.clinic-theme) .guest-demo-steps-bar {
     background: var(--clinic-brand-pale)
 }
-/*  styles-guest-demo.css:1233  */
+/*  styles-guest-demo.css:1209  */
 :where(html.clinic-theme) .guest-demo-steps-bar i {
     background: linear-gradient(90deg, var(--clinic-brand-soft), var(--clinic-brand))
 }
-/*  styles-guest-demo.css:1245  */
+/*  styles-guest-demo.css:1221  */
 :where(html.clinic-theme) .guest-demo-steps-jump {
     background: linear-gradient(135deg, var(--clinic-brand), var(--clinic-brand));
     box-shadow: 0 4px 12px color-mix(in srgb, var(--clinic-brand) 28%, transparent)

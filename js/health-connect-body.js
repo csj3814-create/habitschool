@@ -1,5 +1,5 @@
-import { getActiveMemberTimeZone, getDateStringInZone } from './member-time.js?v=658';
-import { t } from './i18n.js?v=658';
+import { getActiveMemberTimeZone, getDateStringInZone } from './member-time.js?v=659';
+import { t } from './i18n.js?v=659';
 
 /**
  * Health Connect 에서 넘어온 체성분을 읽는다.

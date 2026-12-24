@@ -223,7 +223,7 @@ describe.skipIf(!shouldRun)('Firestore privacy and economy boundaries', () => {
         }
     });
 
-    // js/app-core.js askFirstRecordReminderTime · turnOnFirstRecordReminder 가 남기는 세 번의 쓰기(2026-12-11).
+    // v639~v658 앱이 남기는 세 번의 쓰기(2026-12-11). v659 는 묻지 않지만 휴대폰에 남은 옛 화면이 아직 쓸 수 있다.
     it('lets a member save when to be reminded about the first record, keeping the earlier answers', async () => {
         const userRef = doc(testEnv.authenticatedContext('owner').firestore(), 'users/owner');
         const save = (fields) => setDoc(userRef, { settings: { firstRecordReminder: fields } }, { merge: true });

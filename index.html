@@ -332,10 +332,10 @@
     </script>
 
     <!-- 외부 CSS 파일 -->
-    <link rel="stylesheet" href="styles.css?v=658">
-    <link rel="stylesheet" href="styles-guest-demo.css?v=658">
+    <link rel="stylesheet" href="styles.css?v=659">
+    <link rel="stylesheet" href="styles-guest-demo.css?v=659">
     <!-- 병원 QR 회원만: 주황을 병원 색으로 (자동 생성, scripts/generate-clinic-theme.js) -->
-    <link rel="stylesheet" href="styles-clinic-theme.css?v=658">
+    <link rel="stylesheet" href="styles-clinic-theme.css?v=659">
     <style>
         .meditation-practice-card {
             margin-top: 8px;
@@ -1189,8 +1189,8 @@
     </style>
 
     <!-- 인앱 브라우저 판정. webview-detect.js 가 이걸 읽으므로 반드시 먼저 온다. -->
-    <script src="js/browser-detect.js?v=658"></script>
-    <script src="js/webview-detect.js?v=658"></script>
+    <script src="js/browser-detect.js?v=659"></script>
+    <script src="js/webview-detect.js?v=659"></script>
     <script>
         (function () {
             var key = 'habitschool-media-picker-recovery-v1';
@@ -4129,14 +4129,6 @@
                 <button class="submit-btn onboarding-start-btn" id="onboarding-start-btn" type="button" onclick="startOnboardingDietPhoto()" data-i18n-initial="onboarding.start">📸 지금 찍기</button>
                 <button class="onboarding-later-btn" type="button" onclick="skipOnboardingPhoto()" data-i18n="onboarding.later">나중에 할게요</button>
             </div>
-            <!-- 플레이 앱에서 「나중에 할게요」를 누르면 위 칸 대신 보인다(askFirstRecordReminderTime). tasks/2026-12-11_나중에_할게요_알림.md -->
-            <div id="ob-step-remind" class="onboarding-step" style="display:none;">
-                <div class="onboarding-habit-icon" aria-hidden="true">⏰</div>
-                <h3 id="onboarding-remind-title" tabindex="-1" data-i18n="onboarding.remind.title">언제 알려 드릴까요?</h3>
-                <p class="onboarding-habit-desc" data-i18n="onboarding.remind.desc">그때 앞에 있는 음식 한 장이면 첫 기록이에요. 길어도 사흘만 알려 드리고, 첫 기록을 남기면 멈춰요.</p>
-                <div id="onboarding-remind-options" class="onboarding-remind-options"></div>
-                <button class="onboarding-later-btn" type="button" onclick="answerFirstRecordReminder()" data-i18n="onboarding.remind.skip">알림 없이 둘러볼게요</button>
-            </div>
             <!-- 런비커스 전용 앱(html.partner-runbickers)일 때만 위 칸 대신 보인다. tasks/2026-11-20_런비커스_전용앱_커버.md -->
             <div id="ob-step-runbickers" class="onboarding-step partner-cover-only runbickers-onboarding">
                 <img class="partner-cover-onboarding-logo" src="assets/partners/runbickers-logo.png" alt="Runbickers" width="150" height="130" loading="lazy">
@@ -4290,14 +4282,14 @@
     </div>
 
     <!-- 모듈화된 JavaScript 로드 -->
-    <script type="module" src="js/app.js?v=658"></script>
-    <script type="module" src="js/main.js?v=658"></script>
-    <script type="module" src="js/diet-analysis.js?v=658"></script>
-    <script type="module" src="js/metabolic-score.js?v=658"></script>
-    <script type="module" src="js/le8-score.js?v=658"></script>
+    <script type="module" src="js/app.js?v=659"></script>
+    <script type="module" src="js/main.js?v=659"></script>
+    <script type="module" src="js/diet-analysis.js?v=659"></script>
+    <script type="module" src="js/metabolic-score.js?v=659"></script>
+    <script type="module" src="js/le8-score.js?v=659"></script>
 
     <!-- Service Worker 등록 & PWA 설치 프롬프트 -->
-    <script src="js/pwa-install.js?v=658"></script>
+    <script src="js/pwa-install.js?v=659"></script>
 
     <!-- QR 코드 라이브러리 (qrcodejs — 브라우저 전용, 검증된 버전) -->
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
