@@ -51,12 +51,12 @@ describe('연결 코드', () => {
         expect(fake.read('garden_links/minji')).toBeUndefined();
     });
 
-    it('한 번만, 10분 안에만 열쇠로 바뀐다', async () => {
+    it('한 번만, 1시간 안에만 열쇠로 바뀐다', async () => {
         const { code } = await start('minji');
         expect(code).toMatch(/^[A-HJKMNP-Z2-9]{6}$/);
-        expect((await call(null, 'link', { code }, NOW + 10 * 60 * 1000)).body).toEqual({ error: 'bad_code' });
+        expect((await call(null, 'link', { code }, NOW + 60 * 60 * 1000)).body).toEqual({ error: 'bad_code' });
         const typed = `${code.slice(0, 3)}-${code.slice(3)}`.toLowerCase();
-        expect((await call(null, 'link', { code: typed })).status).toBe(200);
+        expect((await call(null, 'link', { code: typed }, NOW + 59 * 60 * 1000)).status).toBe(200);
         expect((await call(null, 'link', { code })).body).toEqual({ error: 'bad_code' });
         for (const bad of [undefined, '', null, 'ABCDEF', 'ABCDEFGH', 'x'.repeat(32), {}, []]) {
             expect((await call(null, 'link', { code: bad })).body).toEqual({ error: 'bad_code' });
@@ -71,7 +71,8 @@ describe('연결 코드', () => {
             expect((await call(null, 'link', { code: made[second] })).body).toEqual({ error: 'bad_code' });
         }
         const late = await start('minji');
-        expect((await call(null, 'link', { code: late.ticket }, NOW + 10 * 60 * 1000)).body).toEqual({ error: 'bad_code' });
+        expect((await call(null, 'link', { code: (await start('haru')).ticket }, NOW + 59 * 60 * 1000)).status).toBe(200);
+        expect((await call(null, 'link', { code: late.ticket }, NOW + 60 * 60 * 1000)).body).toEqual({ error: 'bad_code' });
     });
 
     it('6자리 코드는 모두 합쳐 시도를 세고, 다 써도 버튼은 된다', async () => {
@@ -79,6 +80,9 @@ describe('연결 코드', () => {
         for (let i = 0; i < CODE_TRIES; i += 1) await call(null, 'link', { code: 'ZZZZZ2' });
         expect(await call(null, 'link', { code })).toEqual({ status: 429, body: { error: 'too_many' } });
         expect(fake.read(CODE_TRIES_DOC)).toEqual({ since: NOW, count: CODE_TRIES });
+        // 코드는 1시간 살아 있어도 시도 한도는 10분이면 풀린다.
+        expect((await call(null, 'link', { code }, NOW + 10 * 60 * 1000 - 1)).status).toBe(429);
+        expect((await call(null, 'link', { code: 'ZZZZZ2' }, NOW + 10 * 60 * 1000)).status).toBe(400);
         expect((await call(null, 'link', { code: ticket })).status).toBe(200);
         const later = NOW + 10 * 60 * 1000;
         const again = await start('minji', later);

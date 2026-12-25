@@ -5,7 +5,7 @@
  *
  * 약속 문서: project03/haebit-garden/docs/CONTRACT.md. 설계 메모: tasks/2026-12-22_해빛정원_연결.md.
  *
- *  - 회원이 동의하면 startGardenLink 가 10분 동안 한 번 쓰는 것 두 개를 만든다. 버튼이 주소에 싣는 긴 표(ticket)와,
+ *  - 회원이 동의하면 startGardenLink 가 1시간 동안 한 번 쓰는 것 두 개를 만든다. 버튼이 주소에 싣는 긴 표(ticket)와,
  *    버튼이 안 될 때 손으로 넣는 6자리 코드다. 게임 사이트 **서버**가 둘 중 하나를 gardenApi 의 link 로 열쇠와
  *    바꾸면 둘 다 끝난다. 표·코드·열쇠는 해시만 저장한다.
  *  - 6자리는 짧아서 찍어 맞힐 수 있으므로 모두 합쳐 시도 횟수를 센다. 누가 일부러 다 써 버려도 버튼은 그대로 된다.
@@ -35,10 +35,13 @@ const CODE_TRIES_DOC = "garden_limits/link_code";
 
 /** 동의 화면의 내용이 바뀌면 올린다. 옛 동의로는 새 코드를 만들지 않는다. */
 const GARDEN_CONSENT_VERSION = 1;
-const CODE_TTL_MS = 10 * 60 * 1000;
+/** 게임을 먼저 해 보고 나서 이을 수 있게 1시간(2026-12-26 대표). */
+const CODE_TTL_MS = 60 * 60 * 1000;
 const CODE_LENGTH = 6;
 /** 10분 동안 모든 사람의 코드 시도를 합쳐 이만큼. 코드는 31^6(약 8억 8천만) 가지다. */
 const CODE_TRIES = 300;
+/** 시도를 세는 시간은 코드 수명과 따로 둔다. 늘리면 누가 다 써 버렸을 때 모두가 그만큼 막힌다. */
+const CODE_TRIES_WINDOW_MS = 10 * 60 * 1000;
 const TICKET = /^[\w-]{32}$/;
 const RECORD_DAYS = 14;
 const MAX_MEMBERS = 30;
@@ -165,7 +168,7 @@ async function takeCodeTry(db, now) {
     return db.runTransaction(async (tx) => {
         const snap = await tx.get(ref);
         const tries = snap.exists ? snap.data() : null;
-        const fresh = !tries || now - tries.since >= CODE_TTL_MS;
+        const fresh = !tries || now - tries.since >= CODE_TRIES_WINDOW_MS;
         if (!fresh && tries.count >= CODE_TRIES) return false;
         tx.set(ref, fresh ? { since: now, count: 1 } : { since: tries.since, count: tries.count + 1 });
         return true;
