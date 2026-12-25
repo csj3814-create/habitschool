@@ -838,7 +838,7 @@ html.simple-mode #gallery,
 html.simple-mode .chat-banner-fixed,
 html.simple-mode #admin-feedback-box,
 html.simple-mode .quest-board,
-html.simple-mode .upload-cta,
+html.simple-mode .upload-cta > :not(.samsung-file-picker-guide),
 html.simple-mode #fasting-graph-card,
 html.simple-mode .guide-btn,
 html.simple-mode #diet-day-summary-container,
@@ -850,11 +850,27 @@ body.simple-mode #gallery,
 body.simple-mode .chat-banner-fixed,
 body.simple-mode #admin-feedback-box,
 body.simple-mode .quest-board,
-body.simple-mode .upload-cta,
+body.simple-mode .upload-cta > :not(.samsung-file-picker-guide),
 body.simple-mode #fasting-graph-card,
 body.simple-mode .guide-btn,
 body.simple-mode #diet-day-summary-container {
     display: none !important;
+}
+
+/* 심플 모드는 업로드 상자를 감추되 삼성 인터넷 안내 한 줄은 남긴다. */
+html.simple-mode .upload-cta,
+body.simple-mode .upload-cta {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+}
+html.simple-mode .upload-cta .samsung-file-picker-guide,
+body.simple-mode .upload-cta .samsung-file-picker-guide {
+    margin: 0 0 12px;
+    padding: 0;
+    border: 0;
 }
 
 html.simple-mode button[onclick*="openTab('dashboard'"],

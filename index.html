@@ -332,10 +332,10 @@
     </script>
 
     <!-- 외부 CSS 파일 -->
-    <link rel="stylesheet" href="styles.css?v=661">
-    <link rel="stylesheet" href="styles-guest-demo.css?v=661">
+    <link rel="stylesheet" href="styles.css?v=662">
+    <link rel="stylesheet" href="styles-guest-demo.css?v=662">
     <!-- 병원 QR 회원만: 주황을 병원 색으로 (자동 생성, scripts/generate-clinic-theme.js) -->
-    <link rel="stylesheet" href="styles-clinic-theme.css?v=661">
+    <link rel="stylesheet" href="styles-clinic-theme.css?v=662">
     <style>
         .meditation-practice-card {
             margin-top: 8px;
@@ -1189,8 +1189,8 @@
     </style>
 
     <!-- 인앱 브라우저 판정. webview-detect.js 가 이걸 읽으므로 반드시 먼저 온다. -->
-    <script src="js/browser-detect.js?v=661"></script>
-    <script src="js/webview-detect.js?v=661"></script>
+    <script src="js/browser-detect.js?v=662"></script>
+    <script src="js/webview-detect.js?v=662"></script>
     <script>
         (function () {
             var key = 'habitschool-media-picker-recovery-v1';
@@ -3105,11 +3105,11 @@
                             class="quest-check" id="quest-diet" data-i18n-initial="quest.notYet">미달성</span></div>
                 </div>
                 <!-- 업로드 CTA -->
-                <div class="upload-cta upload-cta-split">
+                <div class="upload-cta">
                     <div class="upload-cta-icon">📸</div>
                     <div class="upload-cta-text">
                         <strong data-i18n="diet.uploadCta.title">식단 사진을 올려보세요!</strong>
-                        <span data-i18n="diet.uploadCta.desc">AI가 초가공식품을 판별하고 영양소를 분석해드려요</span>
+                        <span data-i18n="diet.uploadCta.desc">AI가 초가공식품과 영양소를 알려드려요</span>
                     </div>
                     <div class="upload-cta-actions">
                         <button class="upload-cta-btn primary" type="button" onclick="clickNextEmptyDietSlot('camera')" data-i18n="diet.uploadCta.camera">카메라로 촬영</button>
@@ -3328,23 +3328,18 @@
                 </div>
 
                 <!-- 업로드 CTA -->
-                <div style="display:flex; gap:8px; margin:8px 0 12px 0;">
-                    <div class="upload-cta" style="flex:1; margin:0; padding:10px 12px;" onclick="addCardioBlockWithFile(event)">
-                        <div class="upload-cta-icon" style="font-size:22px; animation:none;">📸</div>
-                        <div class="upload-cta-text">
-                            <strong style="font-size:13px;" data-i18n="exercise.cta.photo">운동 인증샷 등록</strong>
-                        </div>
-                        <div class="upload-cta-arrow">›</div>
+                <div class="upload-cta">
+                    <div class="upload-cta-icon">🏃</div>
+                    <div class="upload-cta-text">
+                        <strong data-i18n="exercise.uploadCta.title">운동 기록을 올려보세요!</strong>
+                        <span data-i18n="exercise.uploadCta.desc">인증샷이나 영상, 하나만 있어도 돼요</span>
                     </div>
-                    <div class="upload-cta" style="flex:1; margin:0; padding:10px 12px;" onclick="addStrengthBlockWithFile(event)">
-                        <div class="upload-cta-icon" style="font-size:22px; animation:none;">📹</div>
-                        <div class="upload-cta-text">
-                            <strong style="font-size:13px;" data-i18n="exercise.cta.video">운동 영상 등록</strong>
-                        </div>
-                        <div class="upload-cta-arrow">›</div>
+                    <div class="upload-cta-actions">
+                        <button class="upload-cta-btn primary" type="button" onclick="addCardioBlockWithFile(event)" data-i18n="exercise.uploadCta.photo">인증샷 선택</button>
+                        <button class="upload-cta-btn" type="button" onclick="addStrengthBlockWithFile(event)" data-i18n="exercise.uploadCta.video">영상 선택</button>
                     </div>
+                    <p class="samsung-file-picker-guide" data-samsung-file-picker-guide hidden></p>
                 </div>
-                <p class="samsung-file-picker-guide" data-samsung-file-picker-guide hidden></p>
 
                 <!-- 이번 주 완수율. 기록하는 자리 바로 위에 남은 양이 보여야 목표에 닿는다.
                      자리는 다른 탭과 맞춘다 — 가이드 → 포인트 배너 → 본문 카드. -->
@@ -3417,15 +3412,17 @@
                             class="quest-check" id="quest-mind" data-i18n-initial="quest.notYet">미달성</span></div>
                 </div>
                 <!-- 업로드 CTA -->
-                <div class="upload-cta" onclick="openSleepImagePicker(event)">
+                <div class="upload-cta">
                     <div class="upload-cta-icon">💤</div>
                     <div class="upload-cta-text">
                         <strong data-i18n="sleep.uploadCta.title">수면 캡처를 올려보세요!</strong>
                         <span data-i18n="sleep.uploadCta.desc">AI가 수면 패턴을 분석하고 개선점을 알려드려요</span>
                     </div>
-                    <div class="upload-cta-arrow">›</div>
+                    <div class="upload-cta-actions">
+                        <button class="upload-cta-btn primary" type="button" onclick="openSleepImagePicker(event)" data-i18n="sleep.uploadCta.pick">캡처 선택</button>
+                    </div>
+                    <p class="samsung-file-picker-guide" data-samsung-file-picker-guide hidden></p>
                 </div>
-                <p class="samsung-file-picker-guide" data-samsung-file-picker-guide hidden></p>
                 <div class="card">
                     <h3 data-i18n="sleep.analysis.title">💤 수면 분석</h3>
                     <p id="sleep-date-note" data-i18n="sleep.dateNote" style="font-size:12px; color:#FF8C00; margin-bottom:10px; font-weight:bold;">📸 사진은 촬영 당일에만 등록
@@ -4282,14 +4279,14 @@
     </div>
 
     <!-- 모듈화된 JavaScript 로드 -->
-    <script type="module" src="js/app.js?v=661"></script>
-    <script type="module" src="js/main.js?v=661"></script>
-    <script type="module" src="js/diet-analysis.js?v=661"></script>
-    <script type="module" src="js/metabolic-score.js?v=661"></script>
-    <script type="module" src="js/le8-score.js?v=661"></script>
+    <script type="module" src="js/app.js?v=662"></script>
+    <script type="module" src="js/main.js?v=662"></script>
+    <script type="module" src="js/diet-analysis.js?v=662"></script>
+    <script type="module" src="js/metabolic-score.js?v=662"></script>
+    <script type="module" src="js/le8-score.js?v=662"></script>
 
     <!-- Service Worker 등록 & PWA 설치 프롬프트 -->
-    <script src="js/pwa-install.js?v=661"></script>
+    <script src="js/pwa-install.js?v=662"></script>
 
     <!-- QR 코드 라이브러리 (qrcodejs — 브라우저 전용, 검증된 버전) -->
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>

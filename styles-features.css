@@ -3623,7 +3623,7 @@ textarea {
 }
 
 .quest-check { 
-    color: var(--gray-300); 
+    color: var(--info-dark); 
 }
 
 .quest-check.done { 

@@ -1272,28 +1272,21 @@ html:not(.locale-en) .ms-area-label {
     color: #8D6E63;
 }
 
+/* 업로드 상자 — 식단·운동·마음 탭이 함께 쓴다. 아래 사진 칸이 점선이라 이 상자는 실선이다(2026-12-26 대표). */
 .upload-cta {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 12px;
-    padding: 14px 16px;
+    padding: 14px;
     margin: 8px 0 12px 0;
-    background: linear-gradient(135deg, #e8f5e9 0%, #f3e5f5 100%);
-    border: 2px dashed #4CAF50;
+    background: #EFF7EE;
+    border: 1px solid #A9D3A7;
     border-radius: 14px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.upload-cta:active {
-    transform: scale(0.98);
-    background: linear-gradient(135deg, #c8e6c9 0%, #e1bee7 100%);
 }
 
 .upload-cta-icon {
-    font-size: 32px;
-    flex-shrink: 0;
+    font-size: 28px;
     animation: uploadBounce 2s ease-in-out infinite;
 }
 
@@ -1303,113 +1296,71 @@ html:not(.locale-en) .ms-area-label {
 }
 
 .upload-cta-text {
-    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    /* "운동 영상 등 / 록" 처럼 단어 가운데서 끊기지 않게 */
+    gap: 3px;
+    /* 단어 가운데서 줄이 끊기지 않게 */
     word-break: keep-all;
 }
 
 .upload-cta-text strong {
-    font-size: 14px;
-    color: #2E7D32;
+    font-size: 15px;
+    line-height: 1.35;
+    color: #1F5E24;
 }
 
 .upload-cta-text span {
-    font-size: 11px;
-    color: #666;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #4B6B4D;
 }
 
-.upload-cta-arrow {
-    font-size: 24px;
-    color: #4CAF50;
-    font-weight: bold;
-}
-
-.upload-cta-split {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas:
-        "icon text"
-        "icon actions"
-        "guide guide";
-    column-gap: 12px;
-    row-gap: 10px;
-    cursor: default;
-}
-
-.upload-cta-split:active {
-    transform: none;
-    background: linear-gradient(135deg, #e8f5e9 0%, #f3e5f5 100%);
-}
-
-.upload-cta-split .upload-cta-icon {
-    grid-area: icon;
-}
-
-.upload-cta-split .upload-cta-text {
-    grid-area: text;
-    min-width: 0;
-}
-
-.upload-cta-split .upload-cta-actions {
-    grid-area: actions;
+.upload-cta-actions {
+    grid-column: 1 / -1;
     display: flex;
     gap: 8px;
-    flex-wrap: wrap;
 }
 
-.samsung-file-picker-guide {
-    margin: -2px 0 12px;
-    padding: 9px 11px;
-    border: 1px solid #FFD180;
-    border-radius: 10px;
-    background: #FFF8E1;
-    color: #8A4B08;
-    font-size: 12px;
+.upload-cta .upload-cta-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 8px;
+    border-radius: 12px;
+    border: 1px solid #A9D3A7;
+    background: #fff;
+    color: #1F5E24;
+    font-size: 14px;
     font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+}
+
+.upload-cta .upload-cta-btn:active {
+    transform: scale(0.98);
+}
+
+.upload-cta .upload-cta-btn.primary {
+    border-color: #2E7D32;
+    background: #2E7D32;
+    color: #fff;
+}
+
+.upload-cta .samsung-file-picker-guide {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 9px 0 0;
+    border-top: 1px solid #A9D3A7;
+    color: #7A4307;
+    font-size: 12px;
+    font-weight: 600;
     line-height: 1.45;
+    word-break: keep-all;
 }
 
 .samsung-file-picker-guide[hidden] {
     display: none !important;
-}
-
-.upload-cta-split .samsung-file-picker-guide {
-    grid-area: guide;
-    margin: 0;
-}
-
-body.dark-mode .samsung-file-picker-guide {
-    border-color: rgba(255, 183, 77, 0.35);
-    background: rgba(91, 52, 16, 0.45);
-    color: #FFD180;
-}
-
-.upload-cta-split .upload-cta-btn {
-    flex: 1 1 140px;
-    min-height: 42px;
-    padding: 0 14px;
-    border-radius: 12px;
-    border: 1px solid rgba(76, 175, 80, 0.22);
-    background: rgba(255, 255, 255, 0.82);
-    color: #2E7D32;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
-}
-
-.upload-cta-split .upload-cta-btn:active {
-    transform: scale(0.98);
-}
-
-.upload-cta-split .upload-cta-btn.primary {
-    border-color: transparent;
-    background: linear-gradient(135deg, #4CAF50 0%, #66BB6A 100%);
-    color: #fff;
-    box-shadow: 0 8px 18px rgba(76, 175, 80, 0.22);
 }
 
 .diet-share-import-banner {
@@ -1449,48 +1400,6 @@ body.dark-mode .samsung-file-picker-guide {
     font-size: 12px;
     line-height: 1.45;
     color: #6F5B45;
-}
-
-@media (max-width: 420px) {
-    .upload-cta-split {
-        grid-template-columns: 52px minmax(0, 1fr);
-        grid-template-areas:
-            "icon text"
-            "icon actions"
-            "guide guide";
-        column-gap: 10px;
-        row-gap: 8px;
-        padding: 12px 14px;
-    }
-
-    .upload-cta-split .upload-cta-icon {
-        align-self: center;
-        justify-self: center;
-        font-size: 26px;
-    }
-
-    .upload-cta-split .upload-cta-text strong {
-        font-size: 13px;
-    }
-
-    .upload-cta-split .upload-cta-text span {
-        font-size: 10px;
-        line-height: 1.35;
-    }
-
-    .upload-cta-split .upload-cta-actions {
-        width: 100%;
-        gap: 6px;
-        flex-wrap: nowrap;
-    }
-
-    .upload-cta-split .upload-cta-btn {
-        flex: 1 1 0;
-        min-width: 0;
-        min-height: 38px;
-        padding: 0 8px;
-        font-size: 12px;
-    }
 }
 
 /* 식단·운동·마음 가이드 카드는 심플 모드(큰 단추 판)에서만 보인다(2026-11-21 대표).

@@ -1,5 +1,5 @@
-import { t } from './i18n.js?v=661';
-import { isPlayModeActive } from './app-mode.js?v=661';
+import { t } from './i18n.js?v=662';
+import { isPlayModeActive } from './app-mode.js?v=662';
 
 /**
  * 오늘 기록을 마친 회원에게 해빛 식당 한 판을 권하는 카드 (2026-12-22 대표).

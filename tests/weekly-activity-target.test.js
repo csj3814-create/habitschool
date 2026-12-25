@@ -181,7 +181,6 @@ describe('the weekly bar sits where the recording happens', () => {
 
             const guide = seg.indexOf(guideAttr);
             const banner = seg.indexOf('quest-board');
-            // 식단 탭은 class="upload-cta upload-cta-split" 이다. 닫는 따옴표까지 맞추면 빗나간다.
             const cta = seg.indexOf('class="upload-cta');
             const notice = seg.indexOf('samsung-file-picker-guide');
             const card = seg.indexOf('class="card');

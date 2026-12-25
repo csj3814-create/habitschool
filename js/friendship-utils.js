@@ -4,7 +4,7 @@
 // 읽는 함수(getActiveFriendIds 등)는 app-core에 남기고, 이 순수 술어들만 분리해
 // 테스트 가능하게 한다. 모놀리스(app-core.js) 축소의 안전한 첫 단계.
 
-import { cleanPublicName } from './security.js?v=661';
+import { cleanPublicName } from './security.js?v=662';
 
 // Firestore Timestamp / Date / 문자열 / 숫자를 Date로 안전 변환. 실패 시 null.
 export function toDateSafe(value) {

@@ -153,7 +153,7 @@ describe('diet photo persistence', () => {
         const indexSource = readRepoFile('index.html');
 
         expect(indexSource.match(/data-samsung-file-picker-guide/g)).toHaveLength(3);
-        expect(appSource).toContain("const SAMSUNG_FILE_PICKER_GUIDE_KO = '삼성 인터넷에서는 사진·영상 선택 창이 뜨면 ‘작업 선택’에서 세 번째 ‘파일’을 눌러 주세요.';");
+        expect(appSource).toContain("const SAMSUNG_FILE_PICKER_GUIDE_KO = '선택 창이 뜨면 세 번째 ‘파일’을 눌러 주세요.';");
         expect(appSource).toContain('function syncSamsungFilePickerGuidance(root = document)');
         expect(appSource).toContain("isSamsungInternetUserAgent(window.navigator?.userAgent || '')");
         expect(appSource).toContain('guide.hidden = !isSamsungInternet;');

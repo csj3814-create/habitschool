@@ -6,7 +6,7 @@
  *
  * 2026-12-23 v657 부터 운영에 열려 있다. 문제가 생기면 아래 GARDEN_LINK_OPEN_IN_PROD 를 false 로 되돌려 배포하면 카드와 문이 숨는다.
  */
-import { isPlayModeActive } from './app-mode.js?v=661';
+import { isPlayModeActive } from './app-mode.js?v=662';
 
 /** 운영에서 카드를 보일지. true 로 바꾸기 전에 개인정보처리방침을 먼저 고친다(tests/garden-link-card.test.js 가 본다). */
 export const GARDEN_LINK_OPEN_IN_PROD = true;

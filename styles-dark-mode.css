@@ -877,23 +877,24 @@ body.dark-mode .diet-second-record-reminder { color: #E0D3C4; }
 body.dark-mode .diet-first-record-nudge .diet-second-record-reminder button { color: #FFB74D; }
 body.dark-mode .diet-first-record-nudge .diet-second-record-reminder .diet-second-record-reminder-later { color: #BCAAA4; }
 body.dark-mode .upload-cta {
-    background: linear-gradient(135deg, #1E2E1E 0%, #281E32 100%);
+    background: #1E2A1E;
     border-color: #3A6A3A;
 }
-body.dark-mode .upload-cta:active {
-    background: linear-gradient(135deg, #223022 0%, #302438 100%);
-}
-body.dark-mode .upload-cta-text strong { color: #81C784; }
-body.dark-mode .upload-cta-text span { color: #A09AAA; }
-body.dark-mode .upload-cta-arrow { color: #81C784; }
-body.dark-mode .upload-cta-split .upload-cta-btn {
-    background: rgba(22, 24, 30, 0.82);
-    border-color: rgba(129, 199, 132, 0.18);
+body.dark-mode .upload-cta-text strong { color: #A5D6A7; }
+body.dark-mode .upload-cta-text span { color: #B4C4B4; }
+body.dark-mode .upload-cta .upload-cta-btn {
+    background: #16181E;
+    border-color: #3A6A3A;
     color: #A5D6A7;
 }
-body.dark-mode .upload-cta-split .upload-cta-btn.primary {
-    background: linear-gradient(135deg, #2E7D32 0%, #43A047 100%);
+body.dark-mode .upload-cta .upload-cta-btn.primary {
+    background: #2E7D32;
+    border-color: #2E7D32;
     color: #fff;
+}
+body.dark-mode .upload-cta .samsung-file-picker-guide {
+    border-top-color: #3A6A3A;
+    color: #FFD180;
 }
 body.dark-mode .record-flow-card {
     background: linear-gradient(135deg, #231F1B 0%, #1D2128 100%);
