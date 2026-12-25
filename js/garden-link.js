@@ -6,7 +6,7 @@
  *
  * 2026-12-23 v657 부터 운영에 열려 있다. 문제가 생기면 아래 GARDEN_LINK_OPEN_IN_PROD 를 false 로 되돌려 배포하면 카드와 문이 숨는다.
  */
-import { isPlayModeActive } from './app-mode.js?v=659';
+import { isPlayModeActive } from './app-mode.js?v=660';
 
 /** 운영에서 카드를 보일지. true 로 바꾸기 전에 개인정보처리방침을 먼저 고친다(tests/garden-link-card.test.js 가 본다). */
 export const GARDEN_LINK_OPEN_IN_PROD = true;
@@ -19,10 +19,13 @@ export function isGardenLinkOpen(env) {
     return env !== 'prod' || GARDEN_LINK_OPEN_IN_PROD;
 }
 
-/** 게임 사이트의 연결 화면. 이미 이어졌으면 표 없이 보내고, 그 화면이 정원을 바로 연다. 앱에서 열면 from=app 을 단다(game-card.js dinerUrl 과 같은 뜻). */
-export function gardenUrl(env, ticket = '', inApp = isPlayModeActive()) {
+/** 게임 사이트의 연결 화면. 이미 이어졌으면 표 없이 보내고, 그 화면이 정원을 바로 연다. 앱에서 열면 from=app 을 단다(game-card.js dinerUrl 과 같은 뜻).
+ * recorded 는 오늘 기록해야 열리는 문으로 갔다는 표시다. 게임 사이트가 오늘의 도장을 찍는다. 무엇을 기록했는지는 싣지 않고, # 뒤라 서버로 가지 않는다.
+ */
+export function gardenUrl(env, ticket = '', inApp = isPlayModeActive(), recorded = false) {
     const page = `${GAME_ORIGINS[env] || GAME_ORIGINS.prod}/connect/habitschool${inApp ? '?from=app' : ''}`;
-    return ticket ? `${page}#code=${encodeURIComponent(ticket)}` : page;
+    const notes = [ticket && `code=${encodeURIComponent(ticket)}`, recorded && 'rec=1'].filter(Boolean).join('&');
+    return notes ? `${page}#${notes}` : page;
 }
 
 /**
@@ -47,6 +50,8 @@ export function initGardenLink({ env, call, go, isSignedIn, askLogin, toast, err
 
     // null 은 아직 모름
     let linked = null;
+    // 내 기록의 문(오늘 기록해야 열린다)으로 왔는지. 동의 창을 거쳐도 남아 있어야 한다.
+    let recorded = false;
 
     const show = () => {
         $('garden-link-end').hidden = linked !== true;
@@ -82,12 +87,13 @@ export function initGardenLink({ env, call, go, isSignedIn, askLogin, toast, err
 
     const closeModal = () => { $('garden-link-modal').style.display = 'none'; };
 
-    const open = (button) => {
+    const open = (button, fromDoor = false) => {
+        recorded = fromDoor;
         if (!isSignedIn()) return askLogin();
         return busy(button, async () => {
             // 끊긴 것을 모르고 보내지 않게 누를 때마다 다시 묻는다.
             await readStatus();
-            if (linked) go(gardenUrl(env));
+            if (linked) go(gardenUrl(env, '', undefined, recorded));
             else $('garden-link-modal').style.display = 'flex';
         });
     };
@@ -100,7 +106,7 @@ export function initGardenLink({ env, call, go, isSignedIn, askLogin, toast, err
         $('garden-link-code-box').hidden = false;
         closeModal();
         doc.addEventListener('visibilitychange', refreshOnReturn);
-        go(gardenUrl(env, ticket));
+        go(gardenUrl(env, ticket, undefined, recorded));
     }));
 
     $('garden-link-cancel').addEventListener('click', closeModal);
@@ -128,5 +134,5 @@ export function initGardenLink({ env, call, go, isSignedIn, askLogin, toast, err
         });
         observer.observe(card);
     }
-    return open;
+    return (button) => open(button, true);
 }

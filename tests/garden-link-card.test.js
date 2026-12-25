@@ -106,6 +106,15 @@ describe('해빛 정원 카드', () => {
         expect(s.el('modal').style.display).toBe('flex');
         expect(s.go).not.toHaveBeenCalled();
         expect(button.disabled).toBe(false);
+        // 오늘 기록해야 열리는 문이라, 동의 창을 거쳐도 그 표시가 남는다. 프로필 카드로 가면 없다.
+        await s.click('agree');
+        expect(s.go.mock.lastCall[0]).toMatch(/#code=.+&rec=1$/);
+        await s.click('open');
+        await s.click('agree');
+        expect(s.go.mock.lastCall[0]).not.toContain('rec=');
+        const again = screen({ linked: true });
+        await again.open({ disabled: false });
+        expect(again.go).toHaveBeenCalledWith('http://localhost:3000/connect/habitschool#rec=1');
         expect(screen({ env: 'prod' }).open === null).toBe(!GARDEN_LINK_OPEN_IN_PROD);
     });
 

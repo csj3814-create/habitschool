@@ -309,6 +309,7 @@ body.dark-mode .game-card-title { color: #F3E9DF; }
 body.dark-mode .game-card-body { color: #CFC6BD; }
 body.dark-mode .game-card-later { border-color: #4A4450; color: #CFC6BD; }
 body.dark-mode .game-door-row { border-color: #4A4450; color: #CFC6BD; }
+body.dark-mode .game-door-note { color: #CFC6BD; }
 body.dark-mode .game-door-row.is-open { background: rgba(255,183,77,0.12); border-color: rgba(255,183,77,0.28); color: #FFD18C; }
 body.dark-mode .guide-platform { background: #242128; border-color: #3A3540; }
 body.dark-mode .guide-tip { background: var(--info-light); border-color: var(--info-border); }

@@ -128,7 +128,7 @@ describe('내 기록의 해빛 식당 문', () => {
         expect(onRecord).not.toHaveBeenCalled();
         expect(track).toHaveBeenCalledWith('game_door_open');
         draw({ recordedToday: true });
-        expect(slot.children).toHaveLength(1);
+        expect(slot.children.map((el) => el.className)).toEqual(['game-door-row is-open', 'game-door-note']);
     });
 
     it('정원이 열려 있으면 식당 옆에 나란히 서고, 정원은 동의부터 받는 길로 간다', () => {
@@ -136,7 +136,8 @@ describe('내 기록의 해빛 식당 문', () => {
         const openGarden = vi.fn();
         const track = vi.fn();
         draw({ openGarden, onRecord, track });
-        expect(slot.children.map((row) => row.tag)).toEqual(['button', 'button']);
+        expect(slot.children.map((row) => row.tag)).toEqual(['button', 'button', 'p']);
+        expect(slot.children[2].textContent).toBe('오늘 기록하면 게임 도장이 하나 찍혀요');
         slot.children[1].listeners.click();
         expect(onRecord).toHaveBeenCalledOnce();
         expect(openGarden).not.toHaveBeenCalled();
@@ -147,13 +148,14 @@ describe('내 기록의 해빛 식당 문', () => {
         garden.listeners.click();
         expect(openGarden).toHaveBeenCalledWith(garden);
         expect(track.mock.calls.flat()).toEqual(['game_door_locked', 'garden_door_open']);
+        expect(slot.children[2].textContent).toBe('들어가면 오늘의 게임 도장이 찍혀요');
     });
 
     it('첫 기록이 없는 회원에게는 보이지 않고, 운영에서는 보인다', () => {
         draw({ hasAnyRecord: false });
         expect([slot.hidden, slot.children.length]).toEqual([true, 0]);
         draw({ env: 'prod', recordedToday: true });
-        expect([slot.hidden, slot.children.length]).toEqual([false, 1]);
+        expect([slot.hidden, slot.children.length]).toEqual([false, 2]);
     });
 
     it('병원·런비커스 앱에서는 숨기고, 기록 칸 바로 아래에 있다', () => {
@@ -178,7 +180,7 @@ describe('해빛 식당 권유 카드 — 이어진 곳', () => {
     it('문구에 포인트·HBT 얘기가 없다', () => {
         for (const file of ['js/i18n-ko.js', 'js/i18n-en.js']) {
             const lines = readRawRepoFile(file).split('\n').filter((line) => line.includes("'gameCard."));
-            expect(lines).toHaveLength(11);
+            expect(lines).toHaveLength(13);
             lines.forEach((line) => expect(line).not.toMatch(/\dP\b|포인트|point|reward|보상|HBT/i));
         }
     });

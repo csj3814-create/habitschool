@@ -725,6 +725,8 @@ export const KO_MESSAGES = {
     'gameCard.dinerGo': '한 판 하기',
     'gameCard.gardenName': '해빛 정원',
     'gameCard.gardenGo': '모험 떠나기',
+    'gameCard.stampWait': '오늘 기록하면 게임 도장이 하나 찍혀요',
+    'gameCard.stampOpen': '들어가면 오늘의 게임 도장이 찍혀요',
     'dash.expandAll': '전체 펼치기',
     'dash.collapseAll': '전체 접기',
     'dash.collapseArrow': '접기 ▲',

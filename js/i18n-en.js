@@ -1387,6 +1387,8 @@ export const EN_MESSAGES = {
     'gameCard.dinerGo': 'Play a round',
     'gameCard.gardenName': 'Haebit Garden',
     'gameCard.gardenGo': 'Go exploring',
+    'gameCard.stampWait': 'Log something today to get a game stamp',
+    'gameCard.stampOpen': 'Step in for today’s game stamp',
     'dash.expandAll': 'Expand all',
     'dash.collapseAll': 'Collapse all',
     'dash.collapseArrow': 'Collapse ▲',

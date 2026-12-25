@@ -1,5 +1,5 @@
-import { t } from './i18n.js?v=659';
-import { isPlayModeActive } from './app-mode.js?v=659';
+import { t } from './i18n.js?v=660';
+import { isPlayModeActive } from './app-mode.js?v=660';
 
 /**
  * 오늘 기록을 마친 회원에게 해빛 식당 한 판을 권하는 카드 (2026-12-22 대표).
@@ -42,6 +42,8 @@ export function shouldShowGameCard({ env, uid, dateStr, today, isPartnerApp = fa
  * 오늘 기록하기 전에는 닫혀 있고 누르면 기록하러 간다. 기록하면 문이 열려 게임으로 간다.
  * openGarden 이 있으면 식당을 반으로 줄이고 옆에 해빛 정원을 붙인다. 정원은 처음에 동의를 받으므로
  * 주소로 바로 가지 않고 프로필 카드와 같은 길(js/garden-link.js)을 부른다.
+ * 문 아래 한 줄은 게임 사이트의 도장판 얘기다(2026-12-25). 기록하고 이 문으로 들어온 날마다 그림 도장이 하나 찍힌다.
+ * 도장은 그 사이트의 브라우저에만 남고 아무것과도 바꾸지 않는다. 포인트·HBT 와 상관없다.
  * 첫 기록도 아직 없는 회원에게는 보이지 않는다 — 그 화면은 할 일 하나만 남긴 자리다.
  * 병원 연결 회원과 런비커스 앱에서는 CSS 가 숨긴다(연결·해제가 화면을 다시 그리지 않아도 맞는다).
  */
@@ -87,14 +89,16 @@ export function renderGameDoor(slot, { env, hasAnyRecord = false, recordedToday 
         return row;
     };
     const diner = { picture: '/assets/games/diner.webp', event: 'game_door_open', href: dinerUrl() };
+    const stamp = make('p', 'game-door-note', t(recordedToday ? 'gameCard.stampOpen' : 'gameCard.stampWait'));
     if (!openGarden) {
-        slot.replaceChildren(door({ ...diner, lines: [t(recordedToday ? 'gameCard.doorOpen' : 'gameCard.doorLocked')] }));
+        slot.replaceChildren(door({ ...diner, lines: [t(recordedToday ? 'gameCard.doorOpen' : 'gameCard.doorLocked')] }), stamp);
         return;
     }
     const sub = (key) => t(recordedToday ? key : 'gameCard.doorWait');
     slot.replaceChildren(
         door({ ...diner, lines: [t('gameCard.dinerName'), sub('gameCard.dinerGo')] }),
-        door({ picture: '/assets/games/garden.webp', event: 'garden_door_open', onOpen: openGarden, lines: [t('gameCard.gardenName'), sub('gameCard.gardenGo')] })
+        door({ picture: '/assets/games/garden.webp', event: 'garden_door_open', onOpen: openGarden, lines: [t('gameCard.gardenName'), sub('gameCard.gardenGo')] }),
+        stamp
     );
 }
 

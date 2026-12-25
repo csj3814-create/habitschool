@@ -22,10 +22,10 @@ import {
     HEALTH_CONNECT_SOURCE,
     buildHealthConnectStepData,
     buildPersistableStepData
-} from './health-connect-utils.js?v=659';
-import { buildSleepSyncRecord, carrySleepHeartRate, exerciseDetail, isSameWorkout, sanitizeWorkoutDetail } from './health-connect-activity.js?v=659';
-import { isOlderThanSavedBody } from './health-connect-body.js?v=659';
-import { withJosa } from './korean.js?v=659';
+} from './health-connect-utils.js?v=660';
+import { buildSleepSyncRecord, carrySleepHeartRate, exerciseDetail, isSameWorkout, sanitizeWorkoutDetail } from './health-connect-activity.js?v=660';
+import { isOlderThanSavedBody } from './health-connect-body.js?v=660';
+import { withJosa } from './korean.js?v=660';
 
 const MAX_HEALTH_SESSIONS = 12;
 
