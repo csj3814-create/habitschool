@@ -27,6 +27,7 @@ const { FieldValue } = require("firebase-admin/firestore");
 const crypto = require("crypto");
 const { resolveDisplayBadgeEmoji } = require("./global-rewards");
 const { getCurrentKstDateString } = require("./challenge-utils");
+const { cleanPublicName, resolvePublicName } = require("./public-name");
 
 const COMMENT_MAX_CHARS = 200;
 const COMMENT_POINT = 1;
@@ -60,7 +61,7 @@ function findReplyTarget(comments, replyToCommentId) {
     return {
         id: String(target.id),
         userId: String(target.userId),
-        userName: String(target.userName || "").slice(0, 80),
+        userName: cleanPublicName(target.userName).slice(0, 80),
     };
 }
 
@@ -99,7 +100,7 @@ async function addGalleryCommentHandler(request, { db = getDb(), now = Date.now(
     const comment = {
         id: crypto.randomUUID(),
         userId: uid,
-        userName: String(userData.customDisplayName || userData.displayName || "회원").slice(0, 80),
+        userName: resolvePublicName(userData, "회원").slice(0, 80),
         text,
         timestamp: now,
     };

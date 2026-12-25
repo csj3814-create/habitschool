@@ -12,6 +12,7 @@
  */
 
 const { getHourInZone, getMemberTimeZone } = require("./member-time");
+const { cleanPublicName } = require("./public-name");
 
 const COMMENT_PUSH_QUIET_START_HOUR = 22;
 const COMMENT_PUSH_QUIET_END_HOUR = 8;
@@ -37,7 +38,7 @@ function decideGalleryCommentPush({ notification = {}, recipient = null, now = D
 function buildGalleryCommentPushPayload(locale, notification = {}, buildPath) {
     const en = String(locale || "").toLowerCase().startsWith("en");
     const isReply = notification.type === "gallery_reply";
-    const name = String(notification.fromUserName || "").trim() || (en ? "A member" : "회원");
+    const name = cleanPublicName(notification.fromUserName) || (en ? "A member" : "회원");
     const title = en
         ? (isReply ? `↩️ ${name} replied to your comment` : `💬 ${name} commented on your post`)
         : (isReply ? `↩️ ${name}님이 답글을 남겼어요` : `💬 ${name}님이 댓글을 남겼어요`);

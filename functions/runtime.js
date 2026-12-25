@@ -221,6 +221,7 @@ const {
     buildAdminGlobalRewardSummary,
 } = require("./global-rewards");
 const { GALLERY_COMMENT_NOTIFICATION_TYPES } = require("./gallery-comments");
+const { cleanPublicName, resolvePublicName } = require("./public-name");
 const { decideGalleryCommentPush, buildGalleryCommentPushPayload } = require("./gallery-comment-push");
 const { isChatbotFriendNotification, getNotificationFriendshipId, decideChatbotFriendPush } = require("./chatbot-friend-push");
 const { packAdminCache, unpackAdminCache } = require("./admin-cache-pack");
@@ -558,7 +559,7 @@ function buildFriendshipUsers(uidA, uidB) {
 }
 
 function getUserLabel(userData, fallback = "회원") {
-    return userData?.customDisplayName || userData?.displayName || fallback;
+    return resolvePublicName(userData, cleanPublicName(fallback) || (fallback ? "회원" : ""));
 }
 
 function getEffectiveWalletAddress(userData) {
@@ -1356,9 +1357,7 @@ exports.getFriendActivityReadiness = onCall(
         profileSnapshots.forEach((snapshot, index) => {
             const friendId = requestedFriendIds[index];
             const profile = snapshot.exists ? (snapshot.data() || {}) : {};
-            const displayName = String(profile.customDisplayName || profile.displayName || "")
-                .trim()
-                .slice(0, 40);
+            const displayName = resolvePublicName(profile).slice(0, 40);
             profilesByFriend.set(friendId, {
                 displayName,
                 // 저장된 값을 그대로 실으면 반년 전에 그만둔 친구가 "2일 연속" 으로
@@ -5170,7 +5169,7 @@ async function notifyFriendsOnStreak(userId, streak, logDate, userName) {
         if (friends.length === 0) return;
 
         // 이름이 없으면 비워 둔다 — 화면이 받는 사람 언어로 채운다(community.friendStreakNoName).
-        const displayName = userName || userSnap.data().customDisplayName || userSnap.data().displayName || '';
+        const displayName = cleanPublicName(userName) || resolvePublicName(userSnap.data());
         const batch = db.batch();
         friends.forEach(friendId => {
             const notifRef = db.collection('notifications').doc();
@@ -5334,7 +5333,7 @@ async function checkReferralRecordRewards(userId, userName) {
             referrerUid,
             creditedPoints,
             recordedDays: Math.min(3, recordedDays),
-            displayName: userName || participant.customDisplayName || participant.displayName || "",
+            displayName: cleanPublicName(userName) || resolvePublicName(participant),
         };
     });
 
@@ -6705,7 +6704,7 @@ exports.getMyInviteStatus = onCall(
             const recordedDays = data.referralDay3BonusGiven === true ? 3 : Math.min(3, Number(data.referralRecordDays) || 0);
             if (recordedDays >= 3) milestoneCount += 1;
             friends.push({
-                name: String(data.customDisplayName || data.displayName || ""),
+                name: resolvePublicName(data),
                 recordedDays,
             });
         });
@@ -9419,8 +9418,9 @@ async function distributeMvpRewardForMonth(targetMonth, distributedBy) {
         const log = doc.data();
         dailyLogs.push({ id: doc.id, data: log });
         if (!log.userId) return;
-        const stat = touch(log.userId, log.userName);
-        if (log.userName) stat.name = log.userName;
+        const logName = cleanPublicName(log.userName);
+        const stat = touch(log.userId, logName);
+        if (logName) stat.name = logName;
         stat.days++;
         stat.points += sumActivityPoints(log.awardedPoints);
     });
@@ -10114,10 +10114,11 @@ async function computeCommunityStatsLogic() {
         dailyLogs.push({ id: d.id, data: log });
         if (!log.userId) return;
         const uid = log.userId;
-        const stat = touch(uid, log.userName);
+        const logName = cleanPublicName(log.userName);
+        const stat = touch(uid, logName);
         stat.days++;
         stat.points += sumActivityPoints(log.awardedPoints);
-        if (log.userName) stat.name = log.userName;
+        if (logName) stat.name = logName;
         if (log.awardedPoints?.diet) stat.diet++;
         if (log.awardedPoints?.exercise) stat.exercise++;
         if (log.awardedPoints?.mind) stat.mind++;
@@ -10267,10 +10268,11 @@ exports.backfillCommunityStatsArchive = onCall(
             dailyLogs.push({ id: d.id, data: log });
             if (!log.userId) return;
             const uid = log.userId;
-            const stat = touch(uid, log.userName);
+            const logName = cleanPublicName(log.userName);
+            const stat = touch(uid, logName);
             stat.days++;
             stat.points += sumActivityPoints(log.awardedPoints);
-            if (log.userName) stat.name = log.userName;
+            if (logName) stat.name = logName;
             if (log.awardedPoints?.diet) stat.diet++;
             if (log.awardedPoints?.exercise) stat.exercise++;
             if (log.awardedPoints?.mind) stat.mind++;
@@ -13607,12 +13609,10 @@ function isKstDateString(value = "") {
 }
 
 function getHabitGroupDisplayName(request) {
-    return String(
-        request.data?.displayName
-        || request.auth?.token?.name
-        || request.auth?.token?.email
-        || "회원"
-    ).trim().slice(0, 40);
+    // 모임장에게 보이는 이름이라 메일 주소로 대신하지 않는다.
+    return (cleanPublicName(request.data?.displayName)
+        || cleanPublicName(request.auth?.token?.name)
+        || "회원").slice(0, 40);
 }
 
 function getHabitGroupPhotoUrl(request) {
@@ -14545,7 +14545,7 @@ async function writeRunningGroupCheckin(group, uid, date, log) {
         groupType: "exercise",
         groupTitle: group.title,
         uid,
-        displayName: member.displayName || "회원",
+        displayName: cleanPublicName(member.displayName) || "회원",
         photoURL: member.photoURL || null,
         date,
         dailyLogId: getHabitGroupMemberDocId(uid, date),
@@ -14700,7 +14700,7 @@ exports.createSocialChallenge = onCall(
         const creatorSnap = await db.doc(`users/${uid}`).get();
         if (!creatorSnap.exists) throw new HttpsError("not-found", "사용자를 찾을 수 없습니다.");
         const creatorData = creatorSnap.data();
-        const creatorName = creatorData.customDisplayName || creatorData.displayName || '회원';
+        const creatorName = getUserLabel(creatorData, '회원');
 
         if (type === 'competition' && (creatorData.coins || 0) < stakePoints)
             throw new HttpsError("failed-precondition",

@@ -5,6 +5,7 @@ const { DAILY_POINT_CAPS, isAllowedUserMediaUrl } = require("./points-utils");
 const { resolveDisplayBadgeEmoji } = require("./global-rewards");
 // 자동 번역(해외 3단계 E5-2): 글을 다시 만들 때 원문이 그대로인 칸의 번역만 남긴다.
 const { pruneGalleryTranslations } = require("./gallery-translation");
+const { cleanPublicName } = require("./public-name");
 const { pickPublicDietV2Fields } = require("./diet-checks");
 
 // 3: 수면 분석·감사 일기를 싣기 시작했다(2026-10-15). js/app-core.js 의
@@ -567,7 +568,7 @@ function normalizeSleepAndMind(raw, ownerId, allowedStorageBuckets = null, logDa
 function normalizeComment(comment) {
     if (!comment || typeof comment !== "object") return null;
     const userId = normalizeString(comment.userId, 128);
-    const userName = normalizeString(comment.userName, 80);
+    const userName = normalizeString(cleanPublicName(comment.userName), 80);
     const text = normalizeString(comment.text, 200);
     if (!userId || !text) return null;
 
@@ -678,7 +679,7 @@ function buildGalleryPostFromDailyLog({
         userId: ownerId,
         userName: shareSettings.hideIdentity
             ? ""
-            : normalizeString(source.userName, 80),
+            : normalizeString(cleanPublicName(source.userName), 80),
         shareSettings,
     };
     // 원본(daily_logs)에 회원이 넣은 값은 쓰지 않는다. 투영하는 쪽이 사용자 문서에서 읽어 넘긴다.
@@ -802,7 +803,7 @@ async function readRunbickersMembership(db, ownerId) {
 
 /** 회원 문서의 이름(앱의 getUserDisplayName 과 같은 순서). */
 function resolveOwnerDisplayName(owner) {
-    return normalizeString(owner?.customDisplayName || owner?.displayName || owner?.name || "", 80);
+    return normalizeString([owner?.customDisplayName, owner?.displayName, owner?.name].map(cleanPublicName).find(Boolean) || "", 80);
 }
 
 async function readOwnerData(db, ownerId) {
@@ -870,7 +871,7 @@ async function syncGalleryPostFromDailyLog({
         // 이름을 숨긴 채 저장한 기록은 daily_logs 의 userName 이 빈 값이다. 뒤에 이름을 다시 보이게
         // 해도 그 글은 이름 없이(「익명」) 남았다(2026-11-24 대표 제보). 이름을 보일 때 기록에 이름이
         // 없으면 회원 문서의 이름으로 채운다.
-        if (!normalizeShareSettings(source.shareSettings).hideIdentity && !normalizeString(source.userName, 80)) {
+        if (!normalizeShareSettings(source.shareSettings).hideIdentity && !cleanPublicName(source.userName)) {
             source.userName = resolveOwnerDisplayName(owner);
         }
         const userBadge = owner && !normalizeShareSettings(source.shareSettings).hideIdentity

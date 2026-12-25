@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const partnerCover = require('../functions/partner-cover.js');
+const publicName = require('../functions/public-name.js');
 const runningGroup = require('../functions/running-group.js');
 const autoCheckin = require('../functions/group-auto-checkin.js');
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -96,7 +97,7 @@ function createServer({ coins = 1000 } = {}) {
         addDaysToKstDateString: addDays,
         normalizeEmail: (value) => String(value || ''),
         isBootstrapAdminEmail: () => false,
-        ...partnerCover, ...runningGroup, ...autoCheckin,
+        ...partnerCover, ...publicName, ...runningGroup, ...autoCheckin,
     };
     new Function(...Object.keys(env), section)(...Object.values(env));
 

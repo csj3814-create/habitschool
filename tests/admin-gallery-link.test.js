@@ -35,7 +35,7 @@ describe('admin can jump straight to one member\'s gallery', () => {
         // 두 경로 모두 주소를 정리한다.
         expect(appSource).toContain('function clearGalleryUserFilterFromUrl()');
         // 이름은 URL이 아니라 이미 받아 온 데이터에서 꺼낸다.
-        expect(applyFn).toContain("String(match.data.userName || '회원').trim()");
+        expect(applyFn).toContain('cleanPublicName(match.data.userName)');
         // 적용되면 스스로 비운다. 안 그러면 setGalleryUserFilter가 부르는 렌더에서
         // 무한히 되풀이된다.
         expect(applyFn).toContain("_pendingGalleryUserFilter = '';");

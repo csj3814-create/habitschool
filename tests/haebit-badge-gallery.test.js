@@ -137,7 +137,7 @@ describe('댓글과 화면', () => {
         expect(app).toContain('formatBadgedName(');
         // 2026-11-22: 댓글 한 줄은 buildCommentItemHtml 이 그린다(카드 처음 그리기·다시 그리기 공통).
         const render = app.slice(app.indexOf('function buildCommentItemHtml('));
-        expect(render.slice(0, 1200)).toContain('formatBadgedName(c.userName');
+        expect(render.slice(0, 1200)).toContain('formatBadgedName(cleanPublicName(c.userName)');
         const list = app.slice(app.indexOf('function renderCommentList(docId, comments)'));
         expect(list.slice(0, 1500)).toContain('buildCommentItemHtml(');
     });

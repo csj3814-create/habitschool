@@ -264,6 +264,7 @@ export const KO_MESSAGES = {
     'friends.removed': '친구 연결을 해제했어요.',
     'friends.removeFailed': '친구 연결 해제에 실패했습니다.',
     'profile.nickname.empty': '닉네임을 입력해주세요.',
+    'profile.nickname.email': '메일 주소는 닉네임으로 쓸 수 없어요. 다른 회원에게 보이는 이름이에요.',
     'profile.nickname.tooLong': '닉네임은 20자까지 가능합니다.',
     'profile.nickname.same': '현재 사용 중인 닉네임입니다.',
     'profile.nickname.changed': '✅ 닉네임이 변경되었습니다.',

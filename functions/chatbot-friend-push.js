@@ -12,6 +12,8 @@
  *    사람은 챗봇 답을 이미 봤으므로 보내지 않는다(앱의 수락 푸시와 같다).
  */
 
+const { cleanPublicName } = require("./public-name");
+
 const CHATBOT_FRIEND_NOTIFICATION_TYPES = Object.freeze(["friend_request", "friend_connected"]);
 
 function isChatbotFriendNotification(notification) {
@@ -39,7 +41,7 @@ function decideChatbotFriendPush({ notification, friendship }) {
     if (!matches) return skip("friendship-mismatch");
 
     const friendUid = (Array.isArray(friendship.users) ? friendship.users : []).find((uid) => uid !== recipientId);
-    return { send: true, reason: "", friendName: String(friendship.userNames?.[friendUid] || "").trim() };
+    return { send: true, reason: "", friendName: cleanPublicName(friendship.userNames?.[friendUid]) };
 }
 
 module.exports = {

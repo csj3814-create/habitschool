@@ -38,7 +38,7 @@ describe('invite status for the person doing the inviting', () => {
         expect(statusFn).not.toContain('if (entry.credited === true)');
         // 2026-11-03: 초대한 친구 목록("○○ · 2일째")에 이름만 더한다. 초대로 가입하면 서로 친구가 되어 이름은
         // 이미 보이는 사이다. uid·이메일은 여전히 돌려주지 않는다.
-        expect(statusFn).toContain('name: String(data.customDisplayName || data.displayName || ""),');
+        expect(statusFn).toContain('name: resolvePublicName(data),');
         expect(statusFn).not.toContain('email');
         expect(statusFn).not.toMatch(/friends\.push\(\{[^}]*uid/);
     });

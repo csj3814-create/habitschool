@@ -164,7 +164,7 @@ describe('피드 깊이와 끝 표시', () => {
     it('이름을 다시 보이게 하면 이름 없이 저장된 옛 글에도 회원 이름을 채운다', () => {
         const projection = readRepoFile('functions/gallery-posts.js');
         expect(projection).toContain('source.userName = resolveOwnerDisplayName(owner);');
-        expect(projection).toContain('owner?.customDisplayName || owner?.displayName');
+        expect(projection).toContain('[owner?.customDisplayName, owner?.displayName, owner?.name]');
     });
 
     it('REST 폴백도 피드 상한을 따라가지 않는다', () => {

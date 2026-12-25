@@ -723,6 +723,7 @@ export const EN_MESSAGES = {
     'friends.removed': 'Friend removed.',
     'friends.removeFailed': 'Could not remove the friend.',
     'profile.nickname.empty': 'Please enter a nickname.',
+    'profile.nickname.email': 'An email address can’t be your nickname. Other members can see it.',
     'profile.nickname.tooLong': 'Nicknames can be up to 20 characters.',
     'profile.nickname.same': 'That is already your nickname.',
     'profile.nickname.changed': '✅ Nickname changed.',

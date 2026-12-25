@@ -3,7 +3,7 @@
  * 보안 관련 유틸리티 함수 모듈
  */
 
-import { isMediaEmulatorUrl, isMediaHostUrl } from './media-hosts.js?v=660';
+import { isMediaEmulatorUrl, isMediaHostUrl } from './media-hosts.js?v=661';
 
 /**
  * XSS 방지: HTML 특수 문자 이스케이프
@@ -102,6 +102,17 @@ export function sanitizeText(text) {
     text = text.replace(/javascript:/gi, '');
     
     return text;
+}
+
+/**
+ * 다른 회원에게 보일 이름으로 쓸 수 있으면 앞뒤 공백을 뗀 이름, 메일 주소 모양이 들어 있으면 빈 글자.
+ * 서버 쪽 판정은 functions/public-name.js 다. 둘은 같아야 한다(tests/public-name.test.js).
+ * @param {string} value - 이름 후보
+ * @returns {string} 이름 또는 빈 글자
+ */
+export function cleanPublicName(value) {
+    const name = typeof value === 'string' ? value.trim() : '';
+    return /[^\s@＠]+[@＠][^\s@＠]+\.[^\s@＠]+/.test(name) ? '' : name;
 }
 
 /**
