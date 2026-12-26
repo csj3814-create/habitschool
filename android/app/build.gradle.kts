@@ -66,8 +66,9 @@ android {
         // 1.0.20: 명상 심박 변화(habitschool://health-connect/meditation-hr). 새 권한 없음 — 운동 심박 권한을 같이 쓴다(2026-12-15).
         //         운동 첫 1분 심박이 비던 것(먼저 시작한 기록이 빠짐), 권한 허용 직후 첫 동기화 실패 창도 고쳤다(2026-12-16).
         //         자는 동안 심박(평균·최저)도 같은 권한으로 읽는다(2026-12-17).
-        versionCode = 24
-        versionName = "1.0.21"
+        // 1.0.22: 게임 사이트(game.habitschool.kr)를 주소창 없이 연다. 새 권한 없음(2026-12-23).
+        versionCode = 25
+        versionName = "1.0.22"
     }
 
     signingConfigs {

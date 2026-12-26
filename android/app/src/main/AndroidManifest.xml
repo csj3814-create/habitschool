@@ -60,6 +60,11 @@
                 android:name="android.support.customtabs.trusted.METADATA_SHARE_TARGET"
                 android:resource="@string/twa_share_target" />
 
+            <!-- 1.0.22(25): 게임 사이트로 넘어가도 주소창(X · game.habitschool.kr)이 나오지 않게 한다(2026-12-23 대표). -->
+            <meta-data
+                android:name="android.support.customtabs.trusted.ADDITIONAL_TRUSTED_ORIGINS"
+                android:resource="@array/additional_trusted_origins" />
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
