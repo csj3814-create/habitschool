@@ -873,6 +873,7 @@ body.dark-mode .card-fasting {
 body.dark-mode .diet-first-record-nudge { background: #3A2C1A; border-color: #B45309; }
 body.dark-mode .diet-first-record-nudge strong { color: #FFE0B2; }
 body.dark-mode .diet-first-record-nudge p { color: #E0D3C4; }
+body.dark-mode .diet-first-record-nudge .diet-first-record-album { background: transparent; border-color: #FFB74D; color: #FFB74D; }
 body.dark-mode .diet-second-record-reminder { color: #E0D3C4; }
 body.dark-mode .diet-first-record-nudge .diet-second-record-reminder button { color: #FFB74D; }
 body.dark-mode .diet-first-record-nudge .diet-second-record-reminder .diet-second-record-reminder-later { color: #BCAAA4; }

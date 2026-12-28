@@ -5,7 +5,7 @@
  */
 
 // Firebase 모듈 임포트
-import { clinicReportWindow, getClinicReportName, summarizeClinicVitals } from './clinic-link.js?v=662';
+import { clinicReportWindow, getClinicReportName, summarizeClinicVitals } from './clinic-link.js?v=663';
 import {
     increment, collection, doc, documentId, getDoc, getDocFromServer, getDocs, getDocsFromServer, setDoc, updateDoc, deleteDoc,
     query, where, orderBy, limit, startAfter, serverTimestamp, deleteField,
@@ -15,13 +15,13 @@ import { httpsCallable } from 'https://www.gstatic.com/firebasejs/12.19.0/fireba
 import { ref, uploadBytes, uploadBytesResumable, getDownloadURL, getMetadata, listAll } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-storage.js';
 
 // 프로젝트 모듈 임포트
-import { app, auth, db, storage, functions, APP_ENV, APP_ORIGIN, APP_OG_IMAGE_URL, MILESTONES, MISSIONS, MISSION_BADGES, MAX_IMG_SIZE, MAX_VID_SIZE, MAX_VID_SIZE_WITH_COMPRESSION, getWeekId, noteFirestoreConnectivityFailure, isFirestoreConnectivityIssue, isFirestoreSdkBroken, forceFirestoreReconnect } from './firebase-config.js?v=662';
-import { applyAppModeChrome, buildAppModeUrl, buildLocalizedUrl, getAllowedTabsForMode, getAppModeFromPath, getDefaultTabForMode, getRouteContext, isPlayModeActive, isSimpleMode, normalizeTabForRoute, rememberLocaleChoice } from './app-mode.js?v=662';
+import { app, auth, db, storage, functions, APP_ENV, APP_ORIGIN, APP_OG_IMAGE_URL, MILESTONES, MISSIONS, MISSION_BADGES, MAX_IMG_SIZE, MAX_VID_SIZE, MAX_VID_SIZE_WITH_COMPRESSION, getWeekId, noteFirestoreConnectivityFailure, isFirestoreConnectivityIssue, isFirestoreSdkBroken, forceFirestoreReconnect } from './firebase-config.js?v=663';
+import { applyAppModeChrome, buildAppModeUrl, buildLocalizedUrl, getAllowedTabsForMode, getAppModeFromPath, getDefaultTabForMode, getRouteContext, isPlayModeActive, isSimpleMode, normalizeTabForRoute, rememberLocaleChoice } from './app-mode.js?v=663';
 import {
     readHbtConvertNudgeDismissedAt,
     shouldShowHbtConvertNudge,
     writeHbtConvertNudgeDismissedAt
-} from './hbt-convert-nudge.js?v=662';
+} from './hbt-convert-nudge.js?v=663';
 import {
     hasChosenPrimaryHabit,
     hasStartedRecording,
@@ -29,8 +29,8 @@ import {
     parsePendingSignupOnboardingState,
     shouldAutoGrantWelcomeBonus,
     shouldShowSignupOnboarding
-} from './auth-login-helpers.js?v=662';
-import { formatChallengeQualificationLabel, getActiveChainKey, getActiveOnchainLabel, getChallengeCompletedDays, getChallengeDateRange, normalizeChallengeQualificationPolicy, reconcileActiveChallengesWithDailyLogs } from './blockchain-config.js?v=662';
+} from './auth-login-helpers.js?v=663';
+import { formatChallengeQualificationLabel, getActiveChainKey, getActiveOnchainLabel, getChallengeCompletedDays, getChallengeDateRange, normalizeChallengeQualificationPolicy, reconcileActiveChallengesWithDailyLogs } from './blockchain-config.js?v=663';
 import {
     buildStrengthExerciseSeed,
     dataUrlToBlob,
@@ -41,7 +41,7 @@ import {
     resolveStrengthLocalThumbSeed,
     resolveStrengthVideoThumbUrl,
     shouldDeferStrengthThumbUntilUpload
-} from './exercise-media.js?v=662';
+} from './exercise-media.js?v=663';
 import {
     buildHealthConnectStepData,
     buildPersistableStepData,
@@ -50,7 +50,7 @@ import {
     HEALTH_CONNECT_SOURCE,
     normalizeHealthConnectSyncEpoch,
     restoreHealthConnectImportState
-} from './health-connect-utils.js?v=662';
+} from './health-connect-utils.js?v=663';
 import {
     DEFAULT_HABIT_GROUPS,
     EXERCISE_GROUP_ENTRY_FEE_POINTS,
@@ -77,9 +77,9 @@ import {
     summarizeHabitGroups,
     summarizeWeeklyRunning,
     isAwaitingAutoGroupReview
-} from './habit-groups.js?v=662';
-import { reconcileMilestoneState } from './milestone-helpers.js?v=662';
-import { getDatesInfo, showToast, hideToast, getKstDateString, onRefreshFailure, withAsyncTimeout } from './ui-helpers.js?v=662';
+} from './habit-groups.js?v=663';
+import { reconcileMilestoneState } from './milestone-helpers.js?v=663';
+import { getDatesInfo, showToast, hideToast, getKstDateString, onRefreshFailure, withAsyncTimeout } from './ui-helpers.js?v=663';
 import {
     DEFAULT_TIME_ZONE,
     formatTimeZoneShortName,
@@ -91,7 +91,7 @@ import {
     rememberMemberTimeZone,
     setActiveMemberTimeZone,
     shouldShowTimeZoneBadge,
-} from './member-time.js?v=662';
+} from './member-time.js?v=663';
 import {
     FASTING_ALL_RANGE_LIMIT,
     FASTING_GRAPH_DEFAULT_RANGE,
@@ -109,21 +109,21 @@ import {
     placeZoneLabel,
     prepareFastingRows,
     visibleZones
-} from './fasting-graph-range.js?v=662';
-import { runFirestoreQueryViaRest, getFirestoreDocViaRest } from './firestore-rest.js?v=662';
-import { applyDomTranslations, formatDate, getLocale, installLocaleDomObserver, isEnglishLocale, serverErrorText, t } from './i18n.js?v=662';
-import { sanitize, compressImage } from './data-manager.js?v=662';
-import { createSequentialTaskQueue, getResumableUploadTimeouts, resolveUploadNoticeAction } from './upload-performance.js?v=662';
-import { MAX_VIDEO_DURATION_MS, canCompressVideoInBrowser, compressExerciseVideo, probeVideoFile } from './video-compress.js?v=662';
-import { installBugReportCollectors, readAssetVersion, submitBugReport } from './bug-report.js?v=662';
-import { isRenderableVideoFramePixels } from './video-thumbnail-quality.js?v=662';
-import { cleanPublicName, escapeHtml, isValidStorageUrl, isPersistedStorageUrl, sanitizeText, isValidFileType, checkRateLimit } from './security.js?v=662';
-import { withJosa } from './korean.js?v=662';
-import { buildStreakHighlightHtml, buildAttendanceChipsHtml, buildCommunityEmptyStateHtml } from './community-stats-view.js?v=662';
-import { applyGalleryTranslations, collectGalleryTranslatableFields, getValidTranslations, hashText, pendingTranslationFields } from './gallery-translation.js?v=662';
-import { toDateSafe, getFriendshipOtherUid, isFriendshipExpired, getEffectiveFriendshipStatus, getFriendshipName } from './friendship-utils.js?v=662';
-import { requestDietAnalysis, renderDietAnalysisResult, renderDietDaySummary, renderExerciseAnalysisResult, requestExerciseAnalysis, requestExerciseVideoAnalysis, requestSleepMindAnalysis, renderSleepMindAnalysisResult, requestBloodTestAnalysis, renderBloodTestResult, requestBodyCompositionAnalysis, requestStepScreenshotAnalysis, requestSharedTargetClassification, requestSharedUploadClassification, requestHealthRecordAnalysis, ANALYSIS_CORRECTION_MAX_CHARS } from './diet-analysis.js?v=662';
-import { analysisBasis, buildExerciseAnalysisText, buildSleepAnalysisText, needsExerciseAnalysis, needsSleepAnalysis, sleepBasis } from './health-ai-text.js?v=662';
+} from './fasting-graph-range.js?v=663';
+import { runFirestoreQueryViaRest, getFirestoreDocViaRest } from './firestore-rest.js?v=663';
+import { applyDomTranslations, formatDate, getLocale, installLocaleDomObserver, isEnglishLocale, serverErrorText, t } from './i18n.js?v=663';
+import { sanitize, compressImage } from './data-manager.js?v=663';
+import { createSequentialTaskQueue, getResumableUploadTimeouts, resolveUploadNoticeAction } from './upload-performance.js?v=663';
+import { MAX_VIDEO_DURATION_MS, canCompressVideoInBrowser, compressExerciseVideo, probeVideoFile } from './video-compress.js?v=663';
+import { installBugReportCollectors, readAssetVersion, submitBugReport } from './bug-report.js?v=663';
+import { isRenderableVideoFramePixels } from './video-thumbnail-quality.js?v=663';
+import { cleanPublicName, escapeHtml, isValidStorageUrl, isPersistedStorageUrl, sanitizeText, isValidFileType, checkRateLimit } from './security.js?v=663';
+import { withJosa } from './korean.js?v=663';
+import { buildStreakHighlightHtml, buildAttendanceChipsHtml, buildCommunityEmptyStateHtml } from './community-stats-view.js?v=663';
+import { applyGalleryTranslations, collectGalleryTranslatableFields, getValidTranslations, hashText, pendingTranslationFields } from './gallery-translation.js?v=663';
+import { toDateSafe, getFriendshipOtherUid, isFriendshipExpired, getEffectiveFriendshipStatus, getFriendshipName } from './friendship-utils.js?v=663';
+import { requestDietAnalysis, renderDietAnalysisResult, renderDietDaySummary, renderExerciseAnalysisResult, requestExerciseAnalysis, requestExerciseVideoAnalysis, requestSleepMindAnalysis, renderSleepMindAnalysisResult, requestBloodTestAnalysis, renderBloodTestResult, requestBodyCompositionAnalysis, requestStepScreenshotAnalysis, requestSharedTargetClassification, requestSharedUploadClassification, requestHealthRecordAnalysis, ANALYSIS_CORRECTION_MAX_CHARS } from './diet-analysis.js?v=663';
+import { analysisBasis, buildExerciseAnalysisText, buildSleepAnalysisText, needsExerciseAnalysis, needsSleepAnalysis, sleepBasis } from './health-ai-text.js?v=663';
 import {
     APP_EXPERIENCE_STATES,
     DEMO_TABS,
@@ -133,7 +133,7 @@ import {
     isDemoTab,
     loadGuestDemoSession,
     normalizeDemoTab
-} from './guest-demo.js?v=662';
+} from './guest-demo.js?v=663';
 import {
     getKstAccountDay,
     getKstDateKey,
@@ -141,8 +141,8 @@ import {
     resolveActivationMilestone,
     trackProductEvent,
     isInFirstRecordPeriod
-} from './product-events.js?v=662';
-import { addCalendarDays, calculateActivityStreak, countActiveDays, getActiveDateSet, longestActivityStreak } from './activity-days.js?v=662';
+} from './product-events.js?v=663';
+import { addCalendarDays, calculateActivityStreak, countActiveDays, getActiveDateSet, longestActivityStreak } from './activity-days.js?v=663';
 import {
     DIET_PROGRAM_FASTING_PRESET,
     DIET_PROGRAM_METHOD_IDS,
@@ -164,7 +164,7 @@ import {
     normalizeDietProgramEnvelope,
     resolveEatingWindow,
     normalizeDietProgramPreferences
-} from './diet-program.js?v=662';
+} from './diet-program.js?v=663';
 import {
     DEFAULT_MEDITATION_METHOD_ID,
     MEDITATION_COMMON_NOTE,
@@ -176,39 +176,39 @@ import {
     getMeditationPhaseUiState,
     listMeditationMethods,
     normalizeMeditationLog
-} from './meditation-guide.js?v=662';
-import { calculateMetabolicScore, renderMetabolicScoreCard } from './metabolic-score.js?v=662';
-import { parseBodyCompositionCsv } from './body-composition-csv.js?v=662';
-import { buildBloodTestTrend, renderBloodTestTrendHtml, bloodTestDateOf } from './blood-test-trend.js?v=662';
-import { isMeaningfulChange } from './metric-change.js?v=662';
-import { openRecordViewer, storageFileKind, pickFilesForDate, bloodTestSourceUrls } from './record-viewer.js?v=662';
-import { decideWeeklyMissionGate, describeWeeklyMissionGate } from './mission-gate.js?v=662';
-import { decideFeatureAccess, hasHealthProfileData, hasMeasuredScoreData, lockedFeatureList, resolveFeatureUnlockConfig } from './feature-unlock.js?v=662';
-import { parseHealthConnectBodyPayload, parseHealthConnectLaunchBody, HEALTH_CONNECT_BODY_AUTOSAVE_MIN_NATIVE_VERSION, describeHealthConnectBody, supportsHealthConnectBody, isOlderThanSavedBody, compareHealthConnectHeight, describeHealthConnectHeight, healthConnectHeightButtonLabel } from './health-connect-body.js?v=662';
-import { MEDITATION_HR_PARAM_KEYS, parseMeditationHrPayload, supportsMeditationHr, supportsAutoMeditationHr, isMeditationHrButtonReturn, buildMeditationWatch, buildMeditationWatchUrl, MEDITATION_WATCH_CANCEL_URL, normalizeMeditationWatch, practiceWindowFromLog, computeMeditationHrChange, buildMeditationHrRecord, normalizeMeditationHrRecord, describeMeditationHr, canRetryMeditationHr } from './meditation-hr.js?v=662';
-import { askPlayReviewAfterSave, buildPlayStoreIntentUrl, isQuietForPlayReview } from './play-review.js?v=662';
-import { maybeShowGameCard, renderGameDoor } from './game-card.js?v=662';
-import { initGardenLink, openGameWindow } from './garden-link.js?v=662';
-import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=662';
-import { createSharedImportTimeline } from './shared-import-timing.js?v=662';
-import { buildHealthConnectAutoSavePatch, buildYesterdayWorkoutPatch, carryAiAnalysis, describeHealthConnectAutoSave, planBodyAutoSave } from './health-connect-autosave.js?v=662';
-import { resolveHealthHelperCard } from './health-helper-card.js?v=662';
-import { buildHealthSleepCardHtml, buildHealthExerciseCardHtml } from './health-cards.js?v=662';
-import { AGE_MAX, AGE_MIN, buildAgePatch, currentAge, maxHeartRate, parseAge } from './heart-zones.js?v=662';
-import { bindHeartRateReadout, buildWorkoutCardHtml, toggleWorkoutCard } from './workout-detail.js?v=662';
-import { buildSleepTileModel, buildWorkoutTileModel, drawSleepTile, drawWorkoutTile } from './health-share-tiles.js?v=662';
-import { parseHealthConnectActivity, buildSleepSyncRecord, carrySleepHeartRate, formatKstClock, supportsHealthConnectActivity, hasHealthConnectSleepCredit, hasHealthConnectExerciseCredit, sanitizeWorkoutDetail } from './health-connect-activity.js?v=662';
-import { DIET_CHECK_KEYS, summarizeDietChecks, bestDietCheckImprovement } from './diet-checks.js?v=662';
-import { DIET_SLOTS, DIET_URL_KEYS } from './diet-slots.js?v=662';
-import { calculateLE8Score, pickBodyWeightForDailyLog, renderLE8ScoreCard, resolveAnalysisSleepHours, resolveDailyActivityMinutes, summarizeWeeklyActivity, WEEKLY_ACTIVITY_TARGET_MINUTES, WEEKLY_ACTIVITY_STRETCH_MINUTES } from './le8-score.js?v=662';
+} from './meditation-guide.js?v=663';
+import { calculateMetabolicScore, renderMetabolicScoreCard } from './metabolic-score.js?v=663';
+import { parseBodyCompositionCsv } from './body-composition-csv.js?v=663';
+import { buildBloodTestTrend, renderBloodTestTrendHtml, bloodTestDateOf } from './blood-test-trend.js?v=663';
+import { isMeaningfulChange } from './metric-change.js?v=663';
+import { openRecordViewer, storageFileKind, pickFilesForDate, bloodTestSourceUrls } from './record-viewer.js?v=663';
+import { decideWeeklyMissionGate, describeWeeklyMissionGate } from './mission-gate.js?v=663';
+import { decideFeatureAccess, hasHealthProfileData, hasMeasuredScoreData, lockedFeatureList, resolveFeatureUnlockConfig } from './feature-unlock.js?v=663';
+import { parseHealthConnectBodyPayload, parseHealthConnectLaunchBody, HEALTH_CONNECT_BODY_AUTOSAVE_MIN_NATIVE_VERSION, describeHealthConnectBody, supportsHealthConnectBody, isOlderThanSavedBody, compareHealthConnectHeight, describeHealthConnectHeight, healthConnectHeightButtonLabel } from './health-connect-body.js?v=663';
+import { MEDITATION_HR_PARAM_KEYS, parseMeditationHrPayload, supportsMeditationHr, supportsAutoMeditationHr, isMeditationHrButtonReturn, buildMeditationWatch, buildMeditationWatchUrl, MEDITATION_WATCH_CANCEL_URL, normalizeMeditationWatch, practiceWindowFromLog, computeMeditationHrChange, buildMeditationHrRecord, normalizeMeditationHrRecord, describeMeditationHr, canRetryMeditationHr } from './meditation-hr.js?v=663';
+import { askPlayReviewAfterSave, buildPlayStoreIntentUrl, isQuietForPlayReview } from './play-review.js?v=663';
+import { maybeShowGameCard, renderGameDoor } from './game-card.js?v=663';
+import { initGardenLink, openGameWindow } from './garden-link.js?v=663';
+import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=663';
+import { createSharedImportTimeline } from './shared-import-timing.js?v=663';
+import { buildHealthConnectAutoSavePatch, buildYesterdayWorkoutPatch, carryAiAnalysis, describeHealthConnectAutoSave, planBodyAutoSave } from './health-connect-autosave.js?v=663';
+import { resolveHealthHelperCard } from './health-helper-card.js?v=663';
+import { buildHealthSleepCardHtml, buildHealthExerciseCardHtml } from './health-cards.js?v=663';
+import { AGE_MAX, AGE_MIN, buildAgePatch, currentAge, maxHeartRate, parseAge } from './heart-zones.js?v=663';
+import { bindHeartRateReadout, buildWorkoutCardHtml, toggleWorkoutCard } from './workout-detail.js?v=663';
+import { buildSleepTileModel, buildWorkoutTileModel, drawSleepTile, drawWorkoutTile } from './health-share-tiles.js?v=663';
+import { parseHealthConnectActivity, buildSleepSyncRecord, carrySleepHeartRate, formatKstClock, supportsHealthConnectActivity, hasHealthConnectSleepCredit, hasHealthConnectExerciseCredit, sanitizeWorkoutDetail } from './health-connect-activity.js?v=663';
+import { DIET_CHECK_KEYS, summarizeDietChecks, bestDietCheckImprovement } from './diet-checks.js?v=663';
+import { DIET_SLOTS, DIET_URL_KEYS } from './diet-slots.js?v=663';
+import { calculateLE8Score, pickBodyWeightForDailyLog, renderLE8ScoreCard, resolveAnalysisSleepHours, resolveDailyActivityMinutes, summarizeWeeklyActivity, WEEKLY_ACTIVITY_TARGET_MINUTES, WEEKLY_ACTIVITY_STRETCH_MINUTES } from './le8-score.js?v=663';
 // 기능 옆 ⓘ → 사용법 연재 요약 → 브런치 (2026-10-07). 점수 카드보다 먼저 window.guideHelpButtonHtml 을 준비한다.
-import { initGuideHelp } from './guide-help.js?v=662';
-import { loadRewardMarketSnapshot, getRewardGoalInputs } from './reward-market.js?v=662';
-import { loadGlobalRewards } from './global-rewards.js?v=662';
-import { loadMonthlyCoaching } from './monthly-coaching.js?v=662';
-import { formatBadgedName } from './global-rewards-core.js?v=662';
-import { buildRewardGoalView, describeFirstRecordGoal } from './reward-pace.js?v=662';
-import { isSecondRecordDay, nextMealReminderHour, normalizeReminderPermissionResult, resolveReturnPath, secondRecordReminderHour, shouldOfferSecondRecordReminder } from './first-record-return.js?v=662';
+import { initGuideHelp } from './guide-help.js?v=663';
+import { loadRewardMarketSnapshot, getRewardGoalInputs } from './reward-market.js?v=663';
+import { loadGlobalRewards } from './global-rewards.js?v=663';
+import { loadMonthlyCoaching } from './monthly-coaching.js?v=663';
+import { formatBadgedName } from './global-rewards-core.js?v=663';
+import { buildRewardGoalView, describeFirstRecordGoal } from './reward-pace.js?v=663';
+import { isNightForFoodPhoto, isSecondRecordDay, nextMealReminderHour, normalizeReminderPermissionResult, pickFirstRecordDate, resolveReturnPath, secondRecordReminderHour, shouldOfferSecondRecordReminder } from './first-record-return.js?v=663';
 import {
     hasSeenRunbickersInvite,
     isRunbickersSpecialInvite,
@@ -220,16 +220,16 @@ import {
     RUNBICKERS_CHAT_URL,
     RUNBICKERS_INVITE_CODE,
     buildMemberInviteUrl
-} from './partner-cover.js?v=662';
+} from './partner-cover.js?v=663';
 import {
     SOCIAL_CHALLENGE_ACTIVITY_LOOKBACK_DAYS,
     buildSocialChallengeLookbackDateStrings,
     summarizeSocialChallengeReadinessLogs
-} from './social-challenge-readiness.js?v=662';
+} from './social-challenge-readiness.js?v=663';
 import {
     getPreviousMonthIdFromKstDateString,
     shouldAttemptMonthlyMvpRewardFromKstDateString
-} from './monthly-mvp-reward.js?v=662';
+} from './monthly-mvp-reward.js?v=663';
 initGuideHelp();
 // 전역 노출 함수 선언 (Hoisting 활용)
 window.loadDataForSelectedDate = loadDataForSelectedDate;
@@ -988,8 +988,7 @@ function selectOnboardingHabit(habit) {
     document.querySelectorAll('[data-onboarding-habit]').forEach((button) => {
         button.setAttribute('aria-pressed', button.dataset.onboardingHabit === normalized ? 'true' : 'false');
     });
-    const startButton = document.getElementById('onboarding-start-btn');
-    if (startButton) startButton.disabled = false;
+    setOnboardingPhotoButtonsDisabled(false);
     return true;
 }
 
@@ -3791,6 +3790,8 @@ function getPageNavigationType() {
 let _lastKnownRecordTodayStr = getKstDateString();
 let _recordDateManualSelection = { dateStr: '', at: 0 };
 let _recordDateAutoAdvance = { fromDateStr: '', toDateStr: '', at: 0 };
+// 첫 기록 사진이 어제 것이라 앱이 어제로 옮긴 날짜(fitFirstRecordDateToPhotos). saved: 그 날 기록을 저장했다.
+let _firstRecordMovedDate = { dateStr: '', saved: false };
 
 function rememberRecordDateManualSelection(dateStr = '') {
     const picked = String(dateStr || '').trim();
@@ -3801,6 +3802,8 @@ function rememberRecordDateManualSelection(dateStr = '') {
         ? { dateStr: picked, at: Date.now() }
         : { dateStr: '', at: 0 };
     _recordDateAutoAdvance = { fromDateStr: '', toDateStr: '', at: 0 };
+    // 회원이 직접 고른 날짜는 앱이 옮긴 날짜가 아니다. 저절로 오늘로 되돌리지 않는다.
+    _firstRecordMovedDate = { dateStr: '', saved: false };
 }
 
 function shouldAutoAdvanceSelectedRecordDate({
@@ -3817,6 +3820,18 @@ function shouldAutoAdvanceSelectedRecordDate({
         return false;
     }
     return true;
+}
+
+// 앱이 어제로 옮긴 날짜를 오늘로 되돌릴 때가 됐는가. 저장했거나, 저장하지 않은 채 하루가 더 지났으면 그렇다.
+// 되돌리지 않으면 다음에 찍은 오늘 사진이 "선택한 날짜와 다르다" 고 막힌다. 분석이 도는 동안은 기다린다.
+function isFirstRecordMovedDateDone(currentDate = '', todayStr = '') {
+    if (!currentDate || _firstRecordMovedDate.dateStr !== currentDate) return false;
+    if (_runningAiAnalyses.size > 0) return false;
+    return _firstRecordMovedDate.saved || currentDate < addDaysFromKstDateString(todayStr, -1);
+}
+
+function markFirstRecordMovedDateSaved(dateStr = '') {
+    if (dateStr && _firstRecordMovedDate.dateStr === dateStr) _firstRecordMovedDate.saved = true;
 }
 
 /**
@@ -3848,7 +3863,9 @@ function syncSelectedRecordDateToToday({
     dateInput.min = minDate.toISOString().split('T')[0];
 
     const currentDate = String(dateInput.value || '').trim();
-    const shouldChange = shouldAutoAdvanceSelectedRecordDate({
+    // 저장 직전(advance:false)에는 보지 않는다 — 그 저장은 화면에 적힌 날의 것이고, 자정이 지난 것도 아니다.
+    const movedDateDone = advance && isFirstRecordMovedDateDone(currentDate, todayStr);
+    const shouldChange = movedDateDone || shouldAutoAdvanceSelectedRecordDate({
         currentDate,
         previousTodayStr,
         todayStr,
@@ -3864,6 +3881,7 @@ function syncSelectedRecordDateToToday({
     if (changed) {
         dateInput.value = todayStr;
         _recordDateManualSelection = { dateStr: '', at: 0 };
+        _firstRecordMovedDate = { dateStr: '', saved: false };
         _recordDateAutoAdvance = {
             fromDateStr: currentDate,
             toDateStr: todayStr,
@@ -3871,6 +3889,7 @@ function syncSelectedRecordDateToToday({
         };
     }
     _lastKnownRecordTodayStr = todayStr;
+    if (movedDateDone && changed) showToast(t('firstRecord.backToToday'));
 
     if (changed && reloadData && auth.currentUser && window.loadDataForSelectedDate) {
         Promise.resolve(window.loadDataForSelectedDate(todayStr)).catch((error) => {
@@ -8909,7 +8928,7 @@ async function changeDisplayName() {
 
 // -------------------------------------------------------------------------
 // blockchain-manager는 동적으로 로드 (실패해도 앱 작동)
-const BLOCKCHAIN_MANAGER_MODULE_PATH = './blockchain-manager.js?v=662';
+const BLOCKCHAIN_MANAGER_MODULE_PATH = './blockchain-manager.js?v=663';
 const ENABLE_HEALTH_CONNECT_STEP_IMPORT = true;
 let updateChallengeProgress = async () => { };
 let getConversionRate = () => 100;
@@ -10402,12 +10421,73 @@ function spreadMultipleDietFiles(input) {
     if (files.length < 2) return false;
     input.value = '';
     clearSelectedMediaFile(input);
-    importDietFilesIntoEmptySlots(files, { source: 'picker' })
+    fitFirstRecordDateToPhotos(input, files)
+        .then(() => waitForRecordScreenOfSelectedDate(input))
+        .then(() => importDietFilesIntoEmptySlots(files, { source: 'picker' }))
         .then(() => focusDietImportResult())
         .catch((error) => {
             console.error('[diet] 여러 장 넣기 실패:', error?.message || error);
             showToast(isEnglishLocale() ? '⚠️ Could not add the selected photos. Please try again.' : '⚠️ 고른 사진을 넣지 못했어요. 다시 골라 주세요.');
         });
+    return true;
+}
+
+// 기록한 적 없는 회원이 식단 칸에 사진을 넣는 중인가.
+function isFirstDietRecordInput(input) {
+    const uid = auth.currentUser?.uid || '';
+    return !!uid && _firstRecordNudgeUid === uid && !!input?.id?.startsWith('diet-img-');
+}
+
+// 날짜를 옮기면 화면을 다시 그린다. 지금 고른 칸 말고 저장하지 않은 것이 있으면 옮기지 않는다.
+function hasOtherUnsavedRecordInput(input) {
+    if (DIET_SLOTS.some((slot) => `diet-img-${slot}` !== input?.id
+        && hasLocalMediaDraftForInput(`diet-img-${slot}`, document.getElementById(`preview-${slot}`)))) return true;
+    if (hasLocalMediaDraftForInput('sleep-img', document.getElementById('preview-sleep'))) return true;
+    if (hasLocalExerciseMediaDraft()) return true;
+    return !!String(document.getElementById('gratitude-journal')?.value || '').trim();
+}
+
+/**
+ * 첫 기록에 한해, 어제 찍은 사진이면 기록 날짜를 어제로 맞춘다(2026-12-28 설계).
+ *
+ * 자정 넘어 가입한 분이 어제저녁 사진을 고르면 "업로드할 수 없습니다" 로 끝났다. 서버는 원래 어제 기록에도
+ * 포인트를 준다(isRewardEligibleLogDate). 회원이 직접 고른 날짜는 건드리지 않는다.
+ * 저장하고 나면 다음에 사진을 고르거나 앱으로 돌아올 때 오늘로 되돌아온다(isFirstRecordMovedDateDone).
+ */
+async function fitFirstRecordDateToPhotos(input, files) {
+    if (!isFirstDietRecordInput(input)) return false;
+    const dateInput = document.getElementById('selected-date');
+    const selectedDateStr = String(dateInput?.value || '').trim();
+    const todayStr = getKstDateString();
+    if (!selectedDateStr || (selectedDateStr !== todayStr && selectedDateStr !== _firstRecordMovedDate.dateStr)) return false;
+    try {
+        const captures = await Promise.all(files.map((file) => resolvePhotoDateValidation(file, todayStr)));
+        const targetDateStr = pickFirstRecordDate({
+            captures,
+            todayStr,
+            yesterdayStr: addDaysFromKstDateString(todayStr, -1)
+        });
+        if (!targetDateStr || targetDateStr === selectedDateStr || hasOtherUnsavedRecordInput(input)) return false;
+        dateInput.value = targetDateStr;
+        rememberRecordDateManualSelection(targetDateStr);
+        _firstRecordMovedDate = { dateStr: targetDateStr === todayStr ? '' : targetDateStr, saved: false };
+        showToast(t(targetDateStr === todayStr ? 'firstRecord.movedToToday' : 'firstRecord.movedToYesterday'));
+        await ensureDailyLogLoaded(targetDateStr);
+        return true;
+    } catch (error) {
+        console.warn('[first-record] 사진 날짜에 맞추지 못했다:', error?.message || error);
+        return false;
+    }
+}
+
+// 날짜가 막 바뀌어 그 날 기록을 아직 불러오는 중이면 끝날 때까지 기다린다. 기다리지 않고 사진을 넣으면
+// 뒤늦게 끝난 불러오기가 화면을 비우면서 방금 고른 사진까지 지운다(2026-12-28 확인).
+// 돌려주는 값: 기다렸는가. 기다렸다면 화면이 다른 날 것으로 바뀌었다.
+async function waitForRecordScreenOfSelectedDate(input) {
+    if (!/^(diet|sleep)-img/.test(input?.id || '')) return false;
+    const selectedDateStr = getSelectedRecordDateStr();
+    if (!isDailyLogScreenForOtherDate(selectedDateStr)) return false;
+    await ensureDailyLogLoaded(selectedDateStr);
     return true;
 }
 
@@ -10574,8 +10654,26 @@ window.previewStaticImage = function (input, previewId, btnId, skipExif = false)
         };
 
         if (!skipExif) {
-            resolvePhotoDateValidation(file, dateInput.value)
+            fitFirstRecordDateToPhotos(input, [file])
+                .then(() => waitForRecordScreenOfSelectedDate(input))
+                .then((screenChanged) => {
+                    // 고른 칸은 앞 날 화면에서 비어 있던 칸이다. 새 날에는 접혀 있어 사진이 안 보일 수 있으니
+                    // 그 날의 첫 빈 칸에 넣는다(날짜 확인도 그 안에서 한다).
+                    if (screenChanged && input.id.startsWith('diet-img-')) {
+                        input.value = '';
+                        clearSelectedMediaFile(input);
+                        return importDietFilesIntoEmptySlots([file], { source: 'picker' }).then(() => null);
+                    }
+                    return resolvePhotoDateValidation(file, dateInput.value);
+                })
                 .then((validation) => {
+                    if (!validation) return;
+                    if (validation.source === 'exif' && !validation.matches && isFirstDietRecordInput(input)
+                        && validation.date < addDaysFromKstDateString(getKstDateString(), -1)) {
+                        alert(t('firstRecord.photoTooOld', { date: validation.date }));
+                        resetRejectedUpload();
+                        return;
+                    }
                     if (validation.source === 'exif' && !validation.matches) {
                         // 해외에서는 현지 촬영일과 한국시간 기준 날짜가 다를 수 있어 둘 다 알려준다.
                         const kstNote = validation.kstDate && validation.kstDate !== validation.date
@@ -18332,6 +18430,9 @@ function renderFirstRecordNudge() {
     const prefix = mode === 'second' ? 'diet.secondRecordNudge' : 'diet.firstRecordNudge';
     setNudgeText(nudge.querySelector('strong'), `${prefix}.title`);
     setNudgeText(nudge.querySelector('p'), `${prefix}.desc`);
+    // 찍어 둔 사진은 첫 기록에만 권한다 — 어제 사진을 받는 것도 첫 기록뿐이다(fitFirstRecordDateToPhotos).
+    const album = document.getElementById('diet-first-record-album');
+    if (album) album.hidden = mode !== 'first';
     const reminder = document.getElementById('diet-second-record-reminder');
     if (reminder) {
         const offer = mode === 'second' && _secondRecordReminderHour > 0;
@@ -20452,7 +20553,7 @@ async function analyzeBloodTestFiles(files, fileKind) {
             uploadBody = file;
             // 검진기관 PDF 에는 대개 비밀번호가 걸려 있다. 그대로 올리면 AI 가 열지 못한다.
             // 비밀번호는 이 기기에서만 쓰고, 풀어 낸 PDF 만 올린다.
-            const pdfTools = await import('./blood-test-pdf.js?v=662');
+            const pdfTools = await import('./blood-test-pdf.js?v=663');
             if (pdfTools.pdfLooksEncrypted(new Uint8Array(await file.arrayBuffer()))) {
                 const showPdfMessage = (ko, en) => {
                     if (resultContainer) {
@@ -27766,6 +27867,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                 variant: notificationAttributed ? 'personalized_v1' : 'full'
             });
             trackFirstRecordStep('first_record_save_ok', { tab: savedTab });
+            markFirstRecordMovedDateSaved(selectedDateStr);
             _firstRecordNudgeUid = '';
             _secondRecordNudgeUid = '';
             renderFirstRecordNudge();
@@ -27989,6 +28091,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                 }).catch(() => null);
                 if (queuedEntry) {
                     trackFirstRecordStep('first_record_save_queued', { tab: getVisibleTabName() });
+                    markFirstRecordMovedDateSaved(selectedDateStr);
                     const pendingData = mergeOfflineOutboxData(latestOldData, queuedEntry);
                     updateDailyLogCache(docId, pendingData);
                     upsertGalleryCacheItem(docId, pendingData);
@@ -32192,7 +32295,7 @@ function goOnboardingStep(step) {
 
 // 온보딩 완료
 // openRecord: false — 사진 고르기 창을 이미 연 경우(startOnboardingDietPhoto). 식단 탭도 이미 열려 있다.
-// choice: 가입 안내에서 누른 단추('photo' | 'later'). 어디서 끊기는지 서버에서 세려고 남긴다 —
+// choice: 가입 안내에서 누른 단추('photo' | 'album' | 'later'). 어디서 끊기는지 서버에서 세려고 남긴다 —
 // 단추 기록은 구글 애널리틱스에만 가서 회원 기록과 맞춰 볼 수 없었다(2026-11-07).
 async function completeOnboarding({ openRecord = true, choice = '' } = {}) {
     const user = auth.currentUser;
@@ -32204,8 +32307,8 @@ async function completeOnboarding({ openRecord = true, choice = '' } = {}) {
         : prepareGuestOnboarding();
     if (!selectedHabit) return;
     const startButton = document.getElementById('onboarding-start-btn');
+    setOnboardingPhotoButtonsDisabled(true);
     if (startButton) {
-        startButton.disabled = true;
         startButton.textContent = isEnglishLocale() ? 'Getting things ready...' : '기록 화면을 여는 중...';
     }
 
@@ -32229,10 +32332,7 @@ async function completeOnboarding({ openRecord = true, choice = '' } = {}) {
         console.warn('온보딩 저장 실패:', e.message);
         trackFirstRecordStep('first_record_onboarding_fail', { error_kind: e.message === 'onboarding_save_timeout' ? 'timeout' : 'unknown' });
         showToast(isEnglishLocale() ? 'Could not save your starting choice. Please try again shortly.' : '시작 설정을 저장하지 못했습니다. 잠시 후 다시 시도해주세요.');
-        if (startButton) {
-            startButton.disabled = false;
-            startButton.textContent = isEnglishLocale() ? t('onboarding.start') : '📸 지금 찍기';
-        }
+        renderOnboardingPhotoChoices();
         return;
     }
 
@@ -32273,18 +32373,40 @@ async function completeOnboarding({ openRecord = true, choice = '' } = {}) {
     try { updateMetabolicScoreUI(); } catch (e) { /* skip */ }
 };
 
-// 가입 안내의 "오늘 먹은 사진 올리기". 사진 고르기 창은 누른 그 손길 안에서 열어야 한다 —
+function setOnboardingPhotoButtonsDisabled(disabled) {
+    ['onboarding-start-btn', 'onboarding-second-btn'].forEach((id) => {
+        const button = document.getElementById(id);
+        if (button) button.disabled = !!disabled;
+    });
+}
+
+// 가입 안내의 글과 두 단추를 지금 시각(회원 시각)에 맞춘다. 밤에는 「찍어 둔 사진 고르기」, 낮에는 「지금 찍기」 가 큰 단추다.
+function renderOnboardingPhotoChoices() {
+    const night = isNightForFoodPhoto(getKstHour());
+    setNudgeText(document.getElementById('onboarding-title'), night ? 'onboarding.nightTitle' : 'onboarding.title');
+    setNudgeText(document.getElementById('onboarding-desc'), night ? 'onboarding.nightDesc' : 'onboarding.desc');
+    const sources = night ? ['library', 'camera'] : ['camera', 'library'];
+    ['onboarding-start-btn', 'onboarding-second-btn'].forEach((id, index) => {
+        const button = document.getElementById(id);
+        if (!button) return;
+        button.dataset.source = sources[index];
+        button.textContent = t(sources[index] === 'library' ? 'onboarding.album' : 'onboarding.start');
+    });
+    setOnboardingPhotoButtonsDisabled(false);
+}
+
+// 가입 안내의 「지금 찍기」(camera)와 「찍어 둔 사진 고르기」(library). 사진 고르기 창은 누른 그 손길 안에서 열어야 한다 —
 // 저장을 기다린 뒤 input.click() 을 부르면 브라우저가 사용자 동작이 아니라며 막는다.
 // 그래서 탭을 열고 창부터 띄운 다음, 안내 마무리(저장·가입 선물)는 뒤에서 한다.
-function startOnboardingDietPhoto() {
+function startOnboardingDietPhoto(source = 'camera') {
     selectOnboardingHabit('diet');
     document.getElementById('onboarding-modal').style.display = 'none';
     openTab('diet');
     const meals = DIET_SLOTS;
     const emptyMeal = meals.find((meal) => !document.getElementById(`diet-img-${meal}`)?.files?.length
         && !document.getElementById(`preview-${meal}`)?.getAttribute('src')) || 'breakfast';
-    document.getElementById(`diet-img-${emptyMeal}`)?.click();
-    completeOnboarding({ openRecord: false, choice: 'photo' });
+    openDietSlotPicker(emptyMeal, source);
+    completeOnboarding({ openRecord: false, choice: source === 'library' ? 'album' : 'photo' });
 }
 
 // 런비커스 전용 앱의 가입 안내 — 첫 기록은 식단 사진 대신 오늘 달리기(러닝 앱 캡처). 운동 탭으로 보낸다.
@@ -32670,8 +32792,7 @@ async function checkOnboarding() {
         if (isPendingSignup) {
             prepareGuestOnboarding();
             // 시작 버튼은 저장하는 동안 글자가 바뀌므로 data-i18n 대신 여기서 맞춘다.
-            const startButton = document.getElementById('onboarding-start-btn');
-            if (startButton && isEnglishLocale()) startButton.textContent = t('onboarding.start');
+            renderOnboardingPhotoChoices();
             if (modal) {
                 modal.style.display = 'flex';
                 setTimeout(() => modal.querySelector('[aria-pressed="true"]')?.focus(), 0);

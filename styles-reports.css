@@ -1244,6 +1244,18 @@ html:not(.locale-en) .ms-area-label {
     cursor: pointer;
 }
 
+/* 찍어 둔 사진 고르기 — 위의 큰 단추와 같은 폭, 테두리만. */
+.diet-first-record-nudge .diet-first-record-album {
+    margin-top: 8px;
+    border: 1.5px solid #C2410C;
+    color: #C2410C;
+    background: #fff;
+}
+
+.diet-first-record-nudge .diet-first-record-album[hidden] {
+    display: none;
+}
+
 /* 2026-11-23 설계 4-1: 둘째 기록 상자 아래 작은 알림 줄. 위의 큰 빨간 단추와 다르게 글자 단추로. */
 .diet-second-record-reminder {
     margin-top: 12px;

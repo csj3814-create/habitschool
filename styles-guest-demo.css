@@ -963,6 +963,40 @@ html.guest-demo-active .content-section > :not(.guest-demo-host) {
     margin-top: 14px;
 }
 
+/* 두 번째 사진 단추 — 큰 단추와 같은 폭, 테두리만. */
+.onboarding-second-btn {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 8px;
+    border: 1.5px solid #C2410C;
+    border-radius: 12px;
+    background: #fff;
+    color: #C2410C;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.onboarding-second-btn:disabled {
+    opacity: 0.5;
+}
+
+body.dark-mode .onboarding-habit-sheet h3,
+body.dark-mode .first-record-result-sheet h3 {
+    color: #FFE0B2;
+}
+
+body.dark-mode .onboarding-habit-desc,
+body.dark-mode .onboarding-later-btn {
+    color: #D7CCC8;
+}
+
+body.dark-mode .onboarding-second-btn {
+    border-color: #FFB74D;
+    background: transparent;
+    color: #FFB74D;
+}
+
 /* 한국어 낱말 중간에서 줄을 바꾸지 않는다("주세/요" 처럼 끊겼다). */
 .onboarding-habit-sheet,
 .first-record-return {

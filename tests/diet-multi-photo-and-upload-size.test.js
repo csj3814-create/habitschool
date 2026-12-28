@@ -26,18 +26,19 @@ describe('식단 사진을 한 번에 여러 장', () => {
         expect(body).not.toBe('');
         // eslint-disable-next-line no-new-func
         const spread = new Function(
-            'importDietFilesIntoEmptySlots', 'clearSelectedMediaFile', 'isAcceptedDietImageFile', 'focusDietImportResult', 'showToast', 'isEnglishLocale',
+            'importDietFilesIntoEmptySlots', 'clearSelectedMediaFile', 'isAcceptedDietImageFile', 'focusDietImportResult', 'showToast', 'isEnglishLocale', 'fitFirstRecordDateToPhotos', 'waitForRecordScreenOfSelectedDate',
             `${body}\nreturn spreadMultipleDietFiles;`
-        )(imported, cleared, (f) => String(f.type).startsWith('image/'), () => {}, () => {}, () => false);
+        )(imported, cleared, (f) => String(f.type).startsWith('image/'), () => {}, () => {}, () => false, async () => false, async () => {});
         return { handled: spread(input), input, imported, cleared };
     }
     const photo = (name) => ({ name, type: 'image/jpeg' });
 
-    it('두 장 이상이면 빈 칸들에 나눠 넣고, 고른 칸은 비운다', () => {
+    it('두 장 이상이면 빈 칸들에 나눠 넣고, 고른 칸은 비운다', async () => {
         const files = [photo('a.jpg'), photo('b.jpg'), photo('c.jpg')];
         const r = runSpread(files);
         expect(r.handled).toBe(true);
-        expect(r.imported).toHaveBeenCalledWith(files, { source: 'picker' });
+        // 첫 기록이면 날짜부터 맞춘 뒤에 넣는다(2026-12-28).
+        await vi.waitFor(() => expect(r.imported).toHaveBeenCalledWith(files, { source: 'picker' }));
         expect(r.input.value).toBe('');
         expect(r.cleared).toHaveBeenCalled();
     });

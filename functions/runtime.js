@@ -39,7 +39,7 @@ const contractAbi = require("./contract-abi.json");
 const { buildInviteLeaderboard } = require("./admin-invite-leaderboard");
 const { validateRange: validateSignupCohortRange, buildSignupCohortSummary } = require("./admin-signup-cohort");
 const { buildAdminGrowth } = require("./admin-growth");
-const { buildFirstRecordCommentQueue, summarizeFirstPost, buildFirstRecordWelcomeText, SIGNUP_WINDOW_DAYS: FIRST_COMMENT_SIGNUP_DAYS } = require("./admin-first-comment");
+const { buildFirstRecordCommentQueue, firstRecordFromDate, summarizeFirstPost, buildFirstRecordWelcomeText, SIGNUP_WINDOW_DAYS: FIRST_COMMENT_SIGNUP_DAYS } = require("./admin-first-comment");
 const dailySeries = require("./admin-daily-series");
 // 기록한 날 = 포인트를 받은 날(대표 결정 2026-11-30). 관제탑 숫자는 이 기준 하나로 센다.
 const { isActiveAward, isActiveLog } = require("./activity-days");
@@ -12839,7 +12839,7 @@ async function collectFirstRecordCommentInput() {
     // 첫 기록 날의 글만 읽는다. 글 id = 기록 문서 id = `${uid}_${날짜}`.
     const postIds = [];
     users.forEach((u) => {
-        const dates = (logDatesByUid[u.uid] || []).filter((d) => u.createdDate && d >= u.createdDate).sort();
+        const dates = (logDatesByUid[u.uid] || []).filter((d) => u.createdDate && d >= firstRecordFromDate(u.createdDate)).sort();
         if (dates.length) postIds.push(`${u.uid}_${dates[0]}`);
     });
     const posts = {};

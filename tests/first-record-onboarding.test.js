@@ -50,7 +50,7 @@ describe('가입 안내 창 — 지금 눈앞의 먹을 것 한 장', () => {
 
     it('습관 고르기 대신 사진 올리기가 첫 단추다', () => {
         expect(modal).not.toContain('data-onboarding-habit=');
-        expect(modal).toContain('onclick="startOnboardingDietPhoto()"');
+        expect(modal).toContain('id="onboarding-start-btn" type="button" data-source="camera" onclick="startOnboardingDietPhoto(this.dataset.source)"');
         expect(modal).toContain('📸 지금 찍기');
         expect(modal).toContain('지금 마시는 커피, 책상 위 간식도');
         expect(modal).toContain('첫 기록 선물 200P');
@@ -68,18 +68,18 @@ describe('가입 안내 창 — 지금 눈앞의 먹을 것 한 장', () => {
     });
 
     it('누른 단추를 회원 기록에 남긴다', () => {
-        expect(fnBody(CORE, 'function startOnboardingDietPhoto()')).toContain("completeOnboarding({ openRecord: false, choice: 'photo' })");
+        expect(fnBody(CORE, 'function startOnboardingDietPhoto(')).toContain("choice: source === 'library' ? 'album' : 'photo'");
         const complete = fnBody(CORE, 'async function completeOnboarding(');
         expect(complete).toContain('onboardingChoice: choice');
         expect(complete).toContain('onboardingChoiceAt: serverTimestamp()');
     });
 
     it('사진 고르기 창은 누른 손길 안에서 연다 — 기다린 뒤 열면 브라우저가 막는다', () => {
-        const fn = fnBody(CORE, 'function startOnboardingDietPhoto()');
+        const fn = fnBody(CORE, 'function startOnboardingDietPhoto(');
         expect(fn).not.toContain('await ');
         expect(fn).not.toMatch(/^async /);
-        const clickAt = fn.indexOf('.click()');
-        const saveAt = fn.indexOf("completeOnboarding({ openRecord: false, choice: 'photo' })");
+        const clickAt = fn.indexOf('openDietSlotPicker(emptyMeal, source)');
+        const saveAt = fn.indexOf('completeOnboarding({ openRecord: false');
         expect(clickAt).toBeGreaterThan(-1);
         expect(saveAt).toBeGreaterThan(clickAt);
         expect(fn).toContain("openTab('diet')");

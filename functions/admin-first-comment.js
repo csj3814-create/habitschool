@@ -19,13 +19,25 @@ const DAY_MS = 86400000;
 const KST_OFFSET_MS = 9 * 3600000;
 /** 가입한 지 이 날수 안의 회원만 본다. 오늘이 0일째. */
 const SIGNUP_WINDOW_DAYS = 14;
-/** 첫 기록이 오늘·어제인 분만 목록에 올린다. 그보다 오래되면 댓글이 늦다. */
-const QUEUE_DAYS = 2;
+/**
+ * 첫 기록이 오늘·어제·그제인 분만 목록에 올린다. 그보다 오래되면 댓글이 늦다.
+ * 그제까지 보는 까닭: 첫 기록은 어제 사진도 받는다(2026-12-28). 저녁 8시 뒤에 어제 사진을 올리면
+ * 다음 환영 댓글(아침 8시) 때 그 기록은 이미 그제 것이다. 회원마다 한 번만 다니 두 번 달리지 않는다.
+ */
+const QUEUE_DAYS = 3;
 /** 첫 기록 뒤 이 날수 안에 다른 날 기록이 있으면 "다시 왔다". 설계 5절의 3일. */
 const RETURN_DAYS = 3;
 
 function shift(dateStr, days) {
     return new Date(Date.parse(`${dateStr}T12:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+/**
+ * 새 회원의 첫 기록으로 볼 수 있는 가장 이른 날 — 가입 전날(2026-12-28).
+ * 자정 넘어 가입한 분이 어제저녁 사진으로 첫 기록을 남기면 기록 날짜가 가입일보다 하루 앞선다.
+ */
+function firstRecordFromDate(createdDate) {
+    return createdDate ? shift(createdDate, -1) : "";
 }
 
 function ratio(part, whole) {
@@ -104,7 +116,7 @@ function buildFirstRecordCommentQueue({ todayStr, users = [], logDatesByUid = {}
     for (const user of users) {
         if (!within(user.createdDate, signupFrom, todayStr)) continue;
         const dates = [...new Set((logDatesByUid[user.uid] || [])
-            .filter((d) => within(d, user.createdDate, todayStr)))].sort();
+            .filter((d) => within(d, firstRecordFromDate(user.createdDate), todayStr)))].sort();
         if (dates.length === 0) continue;
         const firstDate = dates[0];
         const postId = `${user.uid}_${firstDate}`;
@@ -168,6 +180,7 @@ module.exports = {
     SIGNUP_WINDOW_DAYS,
     QUEUE_DAYS,
     RETURN_DAYS,
+    firstRecordFromDate,
     summarizeFirstPost,
     buildFirstRecordCommentQueue,
 };

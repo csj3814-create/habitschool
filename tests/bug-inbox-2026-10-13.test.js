@@ -59,6 +59,7 @@ describe('picking today does not pin the record date', () => {
             'getKstDateString', 'Date',
             `let _recordDateManualSelection = { dateStr: '', at: 0 };
             let _recordDateAutoAdvance = { fromDateStr: '', toDateStr: '', at: 0 };
+            let _firstRecordMovedDate = { dateStr: '', saved: false };
             ${sliceFunction(CORE, "function rememberRecordDateManualSelection(dateStr = '') {")}
             ${sliceFunction(CORE, 'function shouldAutoAdvanceSelectedRecordDate({')}
             return { pick: rememberRecordDateManualSelection, should: shouldAutoAdvanceSelectedRecordDate };`

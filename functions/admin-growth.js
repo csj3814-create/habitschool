@@ -13,6 +13,8 @@
  * 으로 세면 비율이 늘 나쁘게 나오고, 엊그제 보낸 메일을 "안 돌아옴" 으로 세도 마찬가지다.
  */
 
+const { firstRecordFromDate } = require("./admin-first-comment");
+
 const DAY_MS = 86400000;
 
 function shift(dateStr, days) {
@@ -50,7 +52,7 @@ function buildAdminGrowth({ todayStr, users = [], logDatesByUid = {}, emailSends
     // 가입 당일·다음 날은 뺀다. 아직 시작할 시간이다(첫 기록 안내도 다음 날 간다).
     const firstRecordOf = (from, to) => {
         const cohort = users.filter((u) => within(u.createdDate, from, to));
-        const recorded = cohort.filter((u) => hasLogBetween(u.uid, u.createdDate, todayStr)).length;
+        const recorded = cohort.filter((u) => hasLogBetween(u.uid, firstRecordFromDate(u.createdDate), todayStr)).length;
         return { signups: cohort.length, recorded, rate: ratio(recorded, cohort.length) };
     };
     const firstRecord = firstRecordOf(shift(todayStr, -15), shift(todayStr, -2));
@@ -60,7 +62,7 @@ function buildAdminGrowth({ todayStr, users = [], logDatesByUid = {}, emailSends
     const week1Cohort = users.filter((u) => within(u.createdDate, shift(todayStr, -21), shift(todayStr, -8)));
     const week1Kept = week1Cohort.filter((u) => {
         const end = shift(u.createdDate, 6);
-        return (logDatesByUid[u.uid] || []).filter((d) => within(d, u.createdDate, end)).length >= 2;
+        return (logDatesByUid[u.uid] || []).filter((d) => within(d, firstRecordFromDate(u.createdDate), end)).length >= 2;
     }).length;
 
     // ── 4. 쓰고 있는가: 최근 7일 기록한 회원 vs 그 앞 7일 ──

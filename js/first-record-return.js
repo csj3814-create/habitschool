@@ -38,6 +38,22 @@ export function normalizeReminderPermissionResult(status) {
     return 'error';
 }
 
+// 가입 안내에서 어느 단추를 크게 보일지(2026-12-28). 가입의 47% 가 밤 8시~아침 7시인데, 그때 「지금 찍기」 를
+// 고른 사람은 21%(낮 10~14시 41%)였다. 밤에는 눈앞에 먹을 것이 없으니 찍어 둔 사진을 먼저 권한다.
+// 설계: tasks/2026-12-28_가입_첫화면_찍어둔_사진_설계.md
+export function isNightForFoodPhoto(hour) {
+    const h = Number(hour);
+    return h >= 20 || h < 7;
+}
+
+// 첫 기록 사진을 어느 날의 기록으로 둘지. 오늘 찍은 것이 하나라도 있으면 오늘, 없고 어제 것이 있으면 어제,
+// 둘 다 아니면 ''(받지 않는다). captures: [{ date, kstDate }] — 해외에서 찍으면 두 날짜가 다를 수 있다.
+export function pickFirstRecordDate({ captures = [], todayStr = '', yesterdayStr = '' } = {}) {
+    const has = (day) => !!day && captures.some((c) => c && (c.date === day || c.kstDate === day));
+    if (has(todayStr)) return todayStr;
+    return has(yesterdayStr) ? yesterdayStr : '';
+}
+
 // 2026-11-23 설계 4-1: 기록한 날이 딱 하루인 회원에게 식단 탭 맨 위에서 둘째 기록을 권한다.
 // 첫 기록 당일에는 보이지 않는다(그 하루가 오늘이면 아니다). complete 가 false 면 기록을 다 읽지 못한
 // 것이라 하루뿐인지 알 수 없다 — 그때는 보이지 않는다.

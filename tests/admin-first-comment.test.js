@@ -48,10 +48,11 @@ describe('summarizeFirstPost', () => {
 });
 
 describe('buildFirstRecordCommentQueue', () => {
-    it('lists new members whose first record was today or yesterday and has no comment', () => {
+    it('lists new members whose first record was within the last three days and has no comment', () => {
         const users = [
             { uid: 'today', createdDate: '2026-12-18', name: '오늘' },
             { uid: 'yday', createdDate: '2026-12-15', name: '어제' },
+            { uid: 'twoago', createdDate: '2026-12-10', name: '그제' },
             { uid: 'old', createdDate: '2026-12-10', name: '사흘전' },
             { uid: 'done', createdDate: '2026-12-17', name: '댓글받음' },
             { uid: 'nopost', createdDate: '2026-12-17', name: '글없음' },
@@ -60,20 +61,36 @@ describe('buildFirstRecordCommentQueue', () => {
         const logDatesByUid = {
             today: ['2026-12-18'],
             yday: ['2026-12-17', '2026-12-18'],
-            old: ['2026-12-16'],
+            twoago: ['2026-12-16'],
+            old: ['2026-12-15'],
             done: ['2026-12-17'],
             nopost: ['2026-12-18'],
         };
         const posts = {
             'today_2026-12-18': post(),
             'yday_2026-12-17': post({ kinds: ['운동'] }),
-            'old_2026-12-16': post(),
+            'twoago_2026-12-16': post(),
+            'old_2026-12-15': post(),
             'done_2026-12-17': post({ commentedByOthers: true, firstOtherCommentDate: '2026-12-17' }),
         };
         const { queue } = buildFirstRecordCommentQueue({ todayStr: TODAY, users, logDatesByUid, posts });
-        // 어제 첫 기록이 먼저 — 더 급하다.
-        expect(queue.map((row) => row.uid)).toEqual(['yday', 'today']);
-        expect(queue[0]).toMatchObject({ name: '어제', firstDate: '2026-12-17', postId: 'yday_2026-12-17', kinds: ['운동'], recordedDays: 2 });
+        // 오래된 첫 기록이 먼저 — 더 급하다.
+        expect(queue.map((row) => row.uid)).toEqual(['twoago', 'yday', 'today']);
+        expect(queue[1]).toMatchObject({ name: '어제', firstDate: '2026-12-17', postId: 'yday_2026-12-17', kinds: ['운동'], recordedDays: 2 });
+    });
+
+    // 2026-12-28: 자정 넘어 가입한 분이 어제저녁 사진으로 첫 기록을 남기면 기록 날짜가 가입일보다 하루 앞선다.
+    it('counts a record dated the day before signup as the first record', () => {
+        const users = [{ uid: 'mid', createdDate: '2026-12-18', name: '자정' }];
+        const { queue, summary } = buildFirstRecordCommentQueue({
+            todayStr: TODAY, users, logDatesByUid: { mid: ['2026-12-17'] }, posts: { 'mid_2026-12-17': post() }
+        });
+        expect(queue.map((row) => row.postId)).toEqual(['mid_2026-12-17']);
+        expect(summary.firstRecorders).toBe(1);
+        const runtime = readRepoFile('functions/runtime.js');
+        expect(runtime).toContain('d >= firstRecordFromDate(u.createdDate)');
+        const growth = readRepoFile('functions/admin-growth.js');
+        expect(growth).toContain('hasLogBetween(u.uid, firstRecordFromDate(u.createdDate), todayStr)');
     });
 
     it('ignores records from before signup and members who joined more than 14 days ago', () => {
