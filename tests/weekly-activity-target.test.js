@@ -198,7 +198,8 @@ describe('the weekly bar sits where the recording happens', () => {
     it('refreshes when the tab opens and after a save lands', () => {
         expect(app).toContain("if (resolvedTabName === 'exercise' && user) {");
         expect(app).toContain('refreshWeeklyActivityCard();');
-        expect(app.split('refreshWeeklyActivityCard({ force: true });').length - 1).toBe(2);
+        // 저장 버튼 둘(첫 시도·재시도) + 자동 저장 + 지우기 + 미뤄 둔 지우기·분석
+        expect(app.split('refreshWeeklyActivityCard({ force: true });').length - 1).toBe(5);
     });
 
     it('does not block recording when it cannot load', () => {

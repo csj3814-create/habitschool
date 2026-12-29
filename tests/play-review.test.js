@@ -92,7 +92,7 @@ describe('플레이 앱 평점 부탁', () => {
         expect(core.match(/askPlayReviewAfterSave\(\{/g)).toHaveLength(1);
         const at = core.indexOf('askPlayReviewAfterSave({');
         const around = core.slice(at - 200, at + 1500);
-        expect(around).toContain('if (uploadFailures.length === 0) {');
+        expect(around).toContain('if (!hadUploadFailures) {');
         expect(around).toContain("getVisibleTabName() !== 'gallery' && isQuietForPlayReview()");
         expect(around).toMatch(/const shareShown = !reviewAsked && maybeShowShareAfterSave\(/);
         expect(around).toContain('nativeVersion: getRememberedNativeAppVersion()');

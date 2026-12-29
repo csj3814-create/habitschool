@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mergeExerciseMediaItem } from '../js/media-autosave.js';
 
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const APP = readFileSync(resolve(ROOT_DIR, 'js/app-core.js'), 'utf8');
@@ -37,39 +38,39 @@ describe('an exercise analysis goes to the server the moment it exists', () => {
     it('uses a transaction, because two analyses can land at once', () => {
         // merge 로는 배열의 한 항목만 고칠 수 없다. 읽고-고치고-쓰기를 묶지 않으면
         // 나중 쓰기가 앞의 분석을 지운다.
-        const fn = sliceFn('async function writeExerciseListSnapshot(', 'async function persistExerciseAnalysisNow(');
-        expect(fn).toContain('await runTransaction(db, async (tx) => {');
+        const fn = sliceFn('async function writeExerciseListSnapshot(', 'function readExerciseBlockAnalysis(');
+        expect(fn).toContain('return runTransaction(db, async (tx) => {');
         expect(fn).toContain('const snap = await tx.get(ref);');
         expect(APP).toContain('arrayRemove, arrayUnion, runTransaction');
     });
 
     it('merges with the same rule the save button uses', () => {
         // 규칙을 두 벌로 만들면 갈라진다. mediaId 로 짝을 맞추고 지운 것을 거른다.
-        const fn = sliceFn('async function writeExerciseListSnapshot(', 'async function persistExerciseAnalysisNow(');
-        expect(fn).toContain('mergeExerciseItems(type, serverList,');
+        const fn = sliceFn('async function writeExerciseListSnapshot(', 'function readExerciseBlockAnalysis(');
+        expect(fn).toContain('mergeExerciseItems(type, serverList, incoming ? [incoming] : [], removedIds)');
     });
 
     it('carries userId and date, or the day’s first write is refused', () => {
-        const fn = sliceFn('async function writeExerciseListSnapshot(', 'async function persistExerciseAnalysisNow(');
+        const fn = sliceFn('async function writeExerciseListSnapshot(', 'function readExerciseBlockAnalysis(');
         expect(fn).toContain('userId: user.uid,');
         expect(fn).toContain('date: dateStr,');
     });
 
     it('touches only that one list', () => {
         // exercise 를 통째로 쓰면 반대쪽 목록(유산소/근력)이 날아간다.
-        const fn = sliceFn('async function writeExerciseListSnapshot(', 'async function persistExerciseAnalysisNow(');
+        const fn = sliceFn('async function writeExerciseListSnapshot(', 'function readExerciseBlockAnalysis(');
         expect(fn).toContain('exercise: { [listKey]: merged },');
         expect(fn).toContain('{ merge: true }');
     });
 
     it('waits for a real upload before writing anything', () => {
         // 아직 올라가는 중이면 주소가 없다. 빈 항목을 만들지 않는다.
-        const fn = sliceFn('async function persistExerciseAnalysisNow(', 'function discardPersistedExerciseAnalysis(');
+        const fn = sliceFn('async function persistExerciseBlockNow(', 'async function persistExerciseAnalysisNow(');
         expect(fn).toContain('if (!mediaId || !isPersistedStorageUrl(mediaUrl)) return;');
     });
 
     it('keeps the analysis on screen when the write fails', () => {
-        const fn = sliceFn('async function persistExerciseAnalysisNow(', 'function discardPersistedExerciseAnalysis(');
+        const fn = sliceFn('async function persistExerciseBlockNow(', 'async function persistExerciseAnalysisNow(');
         expect(fn).toContain('catch');
         expect(fn).toContain("console.warn('[운동 분석] 즉시 저장 실패:'");
         // 실패했다고 화면의 결과를 지우지는 않는다.
@@ -81,43 +82,25 @@ describe('an exercise analysis goes to the server the moment it exists', () => {
 // 버그("사진을 지워도 분석이 기록에 남아 점수에 반영") 를 운동에 새로 만들지
 // 않으려면, 지우는 쪽도 그 자리에서 서버를 고쳐야 한다.
 describe('deleting the media takes the analysis with it', () => {
-    it('cleans the server when the block is removed', () => {
-        const fn = sliceFn('window.removeExerciseBlock = function(block) {', NL + '};');
-        expect(fn).toContain('discardPersistedExerciseAnalysis(type, mediaId);');
-        // 지운 목록에 넣는 것과 같은 자리에서 한다.
-        expect(fn.indexOf('_removedExerciseMediaIds[type].add(mediaId)'))
-            .toBeLessThan(fn.indexOf('discardPersistedExerciseAnalysis(type, mediaId)'));
-    });
-
-    it('cleans it from the preview delete path too', () => {
-        expect(APP).toContain('discardPersistedExerciseAnalysis(exerciseType, mediaId);');
-    });
-
-    it('only cleans what it actually wrote', () => {
-        // 저장 버튼으로 들어간 예전 기록까지 즉시 지우면 '저장이 확정한다' 는
-        // 규칙이 깨진다.
-        const fn = sliceFn('function discardPersistedExerciseAnalysis(', 'async function persistAnalyzedDietPhotoAndResult(');
-        expect(fn).toContain('const docId = _persistedExerciseAnalyses.get(key);');
-        expect(fn).toContain('if (!docId) return;');
+    it('cleans the server from both delete paths', () => {
+        for (const start of ['window.removeExerciseBlock = function(block) {', 'window.removeStaticImage = function (']) {
+            const fn = sliceFn(start, NL + '};');
+            expect(fn, start).toContain('removeRecordMedia(removal);');
+            // 화면을 비우기 전에 무엇을 지울지 정한다. 비운 뒤에는 mediaId 가 없다.
+            expect(fn.indexOf('planRecordMediaRemoval('), start).toBeLessThan(fn.indexOf('removeRecordMedia(removal)'));
+        }
     });
 
     it('lets the merge rule do the removing', () => {
-        // 지운 mediaId 는 _removedExerciseMediaIds 에 있으므로, 새 항목 없이
-        // 다시 쓰면 그것만 빠진다.
-        const fn = sliceFn('function discardPersistedExerciseAnalysis(', 'async function persistAnalyzedDietPhotoAndResult(');
-        expect(fn).toContain('writeExerciseListSnapshot({ user, docId, dateStr, type })');
-    });
-
-    it('forgets its notes once a real save lands', () => {
-        const fn = sliceFn('function forgetAnalysisPersistedWithoutSave() {', NL + '}');
-        expect(fn).toContain('_persistedExerciseAnalyses.clear();');
+        const fn = sliceFn('async function deleteRecordMedia(', NL + '}' + NL);
+        expect(fn).toContain('{ type: job.kind, removedMediaId: job.mediaId }');
     });
 });
 
 // 실제로 합쳐지는지 — 규칙만 보지 않고 돌려 본다.
 describe('the merge keeps other videos intact', () => {
     const harness = () => {
-        const body = sliceFn('async function writeExerciseListSnapshot(', 'async function persistExerciseAnalysisNow(');
+        const body = sliceFn('async function writeExerciseListSnapshot(', 'function readExerciseBlockAnalysis(');
         const written = [];
         const tx = {
             get: async () => ({
@@ -135,7 +118,7 @@ describe('the merge keeps other videos intact', () => {
             set: (ref, value) => written.push(value),
         };
         const run = Function(
-            'db', 'doc', 'runTransaction', 'serverTimestamp', 'mergeExerciseItems', 'getExerciseListKey',
+            'db', 'doc', 'runTransaction', 'serverTimestamp', 'mergeExerciseItems', 'getExerciseListKey', '_removedExerciseMediaIds', 'mergeExerciseMediaItem',
             `${body}
             return writeExerciseListSnapshot;`
         )(
@@ -162,7 +145,9 @@ describe('the merge keeps other videos intact', () => {
                 ),
                 { cardio: new Set(), strength: new Set() }
             ),
-            (type) => (type === 'cardio' ? 'cardioList' : 'strengthList')
+            (type) => (type === 'cardio' ? 'cardioList' : 'strengthList'),
+            { cardio: new Set(), strength: new Set() },
+            mergeExerciseMediaItem
         );
         return { run, written };
     };
@@ -189,5 +174,13 @@ describe('the merge keeps other videos intact', () => {
         expect(written[0].exercise.cardioList).toBeUndefined();
         expect(written[0].userId).toBe('u1');
         expect(written[0].date).toBe('2026-09-21');
+    });
+
+    it('removes only the deleted item and hands back the whole day', async () => {
+        const { run, written } = harness();
+        const log = await run({ user: { uid: 'u1' }, docId: 'u1_2026-09-21', dateStr: '2026-09-21', type: 'strength', removedMediaId: 'a' });
+        expect(written[0].exercise.strengthList.map((i) => i.mediaId)).toEqual(['b']);
+        // 소모임 인증은 남은 유산소까지 보고 정한다.
+        expect(log.exercise.cardioList).toHaveLength(1);
     });
 });

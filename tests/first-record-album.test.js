@@ -68,10 +68,11 @@ describe('첫 기록 사진의 날짜', () => {
         const dateInput = { value: selected };
         const load = vi.fn(async () => {});
         const toast = vi.fn();
+        const uploading = { now: false };
         // eslint-disable-next-line no-new-func
         const api = new Function(
             'auth', 'document', 'DIET_SLOTS', 'hasLocalMediaDraftForInput', 'hasLocalExerciseMediaDraft', 'getKstDateString',
-            'addDaysFromKstDateString', 'resolvePhotoDateValidation', 'pickFirstRecordDate', 'showToast', 't', 'ensureDailyLogLoaded', '_runningAiAnalyses',
+            'addDaysFromKstDateString', 'resolvePhotoDateValidation', 'pickFirstRecordDate', 'showToast', 't', 'ensureDailyLogLoaded', '_runningAiAnalyses', 'hasUploadsInFlight',
             `let _firstRecordNudgeUid = ${first ? "'me'" : "''"};
             let _firstRecordMovedDate = { dateStr: '${moved}', saved: false };
             let _recordDateManualSelection = {}; let _recordDateAutoAdvance = {};
@@ -87,9 +88,9 @@ describe('첫 기록 사진의 날짜', () => {
             { getElementById: (id) => (id === 'selected-date' ? dateInput : (id === 'gratitude-journal' ? { value: gratitude } : null)) },
             ['breakfast', 'lunch'], (id) => otherDraft && id === 'diet-img-lunch', () => false, () => TODAY,
             (date, days) => new Date(Date.parse(`${date}T12:00:00Z`) + days * 86400000).toISOString().slice(0, 10),
-            async () => ({ date: photo, kstDate: photo }), pickFirstRecordDate, toast, (key) => key, load, new Set()
+            async () => ({ date: photo, kstDate: photo }), pickFirstRecordDate, toast, (key) => key, load, new Set(), () => uploading.now
         );
-        return { api, dateInput, load, toast, run: (id = 'diet-img-breakfast') => api.fit({ id }, [{}]) };
+        return { api, dateInput, load, toast, uploading, run: (id = 'diet-img-breakfast') => api.fit({ id }, [{}]) };
     }
 
     it('어제 찍은 사진이면 기록 날짜를 어제로 옮기고 그 날 기록을 불러온다', async () => {
@@ -132,6 +133,10 @@ describe('첫 기록 사진의 날짜', () => {
         expect(s.api.done(YESTERDAY, TODAY)).toBe(false);
         expect(s.api.done(YESTERDAY, '2026-12-29')).toBe(true);
         s.api.saved(YESTERDAY);
+        // 둘째 사진이 올라가는 중이면 기다린다.
+        s.uploading.now = true;
+        expect(s.api.done(YESTERDAY, TODAY)).toBe(false);
+        s.uploading.now = false;
         expect(s.api.done(YESTERDAY, TODAY)).toBe(true);
         // 그 뒤 회원이 직접 어제로 갔다면 그대로 둔다.
         s.api.pick(YESTERDAY);

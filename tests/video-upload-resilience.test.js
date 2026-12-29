@@ -57,9 +57,9 @@ describe('video upload resilience', () => {
         expect(source).toContain('const INLINE_UPLOAD_STALLED_MS = 8000;');
         expect(source).toContain('function schedulePendingUploadStalledNotice');
         // 8초에 "지연"이라고 단정하지 않는다. 느린 회선에서는 그때가 정상 진행 중이다.
-        expect(source).toContain('업로드 중이에요 · ${seconds}초째 · 저장하면 자동으로 이어갑니다');
+        expect(source).toContain('올리는 중이에요 · ${seconds}초째 · 다 올라가면 저절로 저장돼요');
         expect(source).not.toContain('업로드가 지연돼요');
-        expect(source).toContain("els.percentEl.textContent = state === 'error' || message ? '' : `${normalizedPct}%`;");
+        expect(source).toContain("els.percentEl.textContent = state === 'error' || state === 'saved' || message ? '' : `${normalizedPct}%`;");
         expect(source).toContain('schedulePendingUploadStalledNotice(inputId, entry);');
         expect(source).toContain('clearPendingUploadDelayTimer(current);');
     });
@@ -235,9 +235,9 @@ describe('video upload resilience', () => {
     it('runs background media uploads and document patches one item at a time', () => {
         const source = readAppSource();
 
-        expect(source).toContain('const applyBackgroundMediaPatchSequentially = ({ job, result, updateGallery = true }) => {');
-        expect(source).toContain('baseData: latestCommittedData');
-        expect(source).toContain('patchChain = runPatch.catch(() => {});');
+        // 자동 저장·지우기·저장 버튼과 같은 줄에 선다. 저장할 때의 하루 기록을 통째로 되쓰지 않는다.
+        expect(source).toContain('return enqueueRecordMediaWrite(() => writeBackgroundMediaPatch(params));');
+        expect(source).not.toContain('baseData: latestCommittedData');
         expect(source).toContain('const processBackgroundMediaJob = async (job) => {');
         expect(source).toContain('const jobResults = [];');
         expect(source).toContain('for (const job of jobs) {');
@@ -298,7 +298,7 @@ describe('video upload resilience', () => {
         const source = readAppSource();
 
         expect(source).toContain('let backgroundOutboxBackupQueued = false;');
-        expect(source).toContain('if (backgroundJobs.length > 0 && offlineOutboxMediaItems.length > 0) {');
+        expect(source).toContain('if (uploadsLeft > 0 && offlineOutboxMediaItems.length > 0) {');
         expect(source).toContain('const backupEntry = await queueOfflineOutboxEntry({');
         expect(source).toContain('mediaItems: offlineOutboxMediaItems');
         expect(source).toContain('backgroundOutboxBackupQueued = !!backupEntry;');
@@ -338,7 +338,7 @@ describe('video upload resilience', () => {
         const source = readAppSource();
 
         expect(source).toContain('pendingSnapshot?.localThumbDataUrl');
-        expect(source).toContain('const thumbUrl = await pendingUpload.thumbPromise.catch(() => null);');
+        expect(source).toContain('const thumbUrl = await upload.thumbPromise.catch(() => null);');
         expect(source).toContain('target.videoThumbUrl = uploadResult.thumbUrl || null;');
         expect(source).toContain('function hydrateStrengthPreviewFromPersistedVideo(block, url)');
         expect(source).toContain('extractVideoThumbFromUrl(url)');

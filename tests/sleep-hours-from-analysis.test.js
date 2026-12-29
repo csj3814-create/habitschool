@@ -106,6 +106,6 @@ describe('the analysis persists the hours it just filled in', () => {
     });
 
     it('keeps the cache in step with what was written', () => {
-        expect(source).toContain('...sleepPayload');
+        expect(source).toContain('patchCachedDailyLog(docId, { sleepAndMind: sleepPayload }, { updateGallery: false });');
     });
 });

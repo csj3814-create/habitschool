@@ -1,6 +1,6 @@
-import { isEnglishLocale, t } from './i18n.js?v=664';
-import { DIET_SLOTS } from './diet-slots.js?v=664';
-import { getActiveMemberTimeZone, getDateStringInZone, getMinutesOfDayInZone } from './member-time.js?v=664';
+import { isEnglishLocale, t } from './i18n.js?v=665';
+import { DIET_SLOTS } from './diet-slots.js?v=665';
+import { getActiveMemberTimeZone, getDateStringInZone, getMinutesOfDayInZone } from './member-time.js?v=665';
 
 // 영문(/en)에서만 영어 문구를 쓴다. 한국어 문구는 카탈로그·원문 그대로다.
 function localized(ko, enKey, params = {}) {
@@ -227,20 +227,20 @@ function cloneMethod(method) {
 
 function getDefaultGuideState({ dietPhotoCount = 0, fastingMetricsCount = 0 } = {}) {
     const count = dietPhotoCount;
-    let helper = localized('식단 사진 1장부터 저장할 수 있어요.', 'dietGuide.helper.empty');
-    let status = localized('첫 식사 사진을 올리면 오늘 식단 저장 준비가 됩니다.', 'dietGuide.status.empty');
+    let helper = localized('사진은 올리면 저절로 저장돼요.', 'dietGuide.helper.empty');
+    let status = localized('첫 식사 사진을 올리면 바로 저장돼요.', 'dietGuide.status.empty');
 
     if (dietPhotoCount > 0 && dietPhotoCount < 4) {
-        status = localized(`식단 사진 ${dietPhotoCount}장이 준비됐어요. 더 올리면 최대 30P까지 반영됩니다.`, 'dietGuide.status.partial', { count });
+        status = localized(`식단 사진 ${dietPhotoCount}장을 올렸어요. 더 올리면 최대 30P까지 받을 수 있어요.`, 'dietGuide.status.partial', { count });
         helper = fastingMetricsCount > 0
-            ? localized(`식단 ${dietPhotoCount}장 · 공복 지표를 함께 저장할 수 있어요.`, 'dietGuide.helper.partialWithMetrics', { count })
-            : localized(`식단 사진 ${dietPhotoCount}장을 지금 저장할 수 있어요.`, 'dietGuide.helper.partial', { count });
+            ? localized('사진은 저절로 저장돼요. 체중·혈당·혈압은 저장을 눌러 주세요.', 'dietGuide.helper.partialWithMetrics', { count })
+            : localized('사진은 저절로 저장돼요.', 'dietGuide.helper.partial', { count });
     } else if (dietPhotoCount === 0 && fastingMetricsCount > 0) {
-        status = localized('공복 지표가 입력됐어요. 식단 사진을 더하면 한 번에 같이 저장됩니다.', 'dietGuide.status.metricsOnly');
+        status = localized('공복 지표가 입력됐어요. 저장을 누르면 기록돼요.', 'dietGuide.status.metricsOnly');
         helper = localized('공복 지표를 지금 저장할 수 있어요.', 'dietGuide.helper.metricsOnly');
     } else if (dietPhotoCount === 4) {
-        status = localized('식단 칸이 모두 채워졌어요. 저장하면 오늘 식단 포인트가 반영됩니다.', 'dietGuide.status.full');
-        helper = localized('식단 준비 완료 · 저장하면 반영돼요.', 'dietGuide.helper.full');
+        status = localized('오늘 식단 사진을 모두 올렸어요.', 'dietGuide.status.full');
+        helper = localized('사진은 저절로 저장돼요.', 'dietGuide.helper.full');
     }
 
     return {

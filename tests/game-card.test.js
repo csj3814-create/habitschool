@@ -173,7 +173,7 @@ describe('해빛 식당 권유 카드 — 이어진 곳', () => {
         expect(core.match(/maybeShowGameCard\(\{/g)).toHaveLength(1);
         const around = core.slice(core.indexOf('maybeShowGameCard({') - 900, core.indexOf('maybeShowGameCard({') + 600);
         expect(around).toContain('!reviewAsked && !shareShown && !firstRecordResultShown');
-        expect(around).toContain('uploadFailures.length === 0 && isQuietForPlayReview()');
+        expect(around).toContain('!hadUploadFailures && isQuietForPlayReview()');
         expect(around).toContain('window.isClinicMember?.() === true || window.isPartnerCoverMember?.() === true');
     });
 

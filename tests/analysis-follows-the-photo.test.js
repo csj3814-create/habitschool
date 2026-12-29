@@ -40,38 +40,24 @@ describe('an analysis lives and dies with the photo it read', () => {
         expect(fn).toContain('if (!target || !isPersistedStorageUrl(target)) return true;');
     });
 
-    it('remembers only what went to the server without a save', () => {
-        // 예전에 저장해 둔 사진까지 즉시 지우면 '저장 버튼이 확정한다'가 깨진다.
-        expect(app).toContain('const _analysisPersistedWithoutSave = new Map();');
-        expect(app).toContain('noteAnalysisPersistedWithoutSave(meal, docId);');
-        expect(app).toContain("noteAnalysisPersistedWithoutSave('sleep', docId);");
-    });
-
-    it('clears the note once the server is the truth again', () => {
-        // 저장 ACK 두 경로 + 기록 재조회. 날짜가 바뀐 뒤에도 남아 있으면
-        // 어제 문서를 오늘 삭제로 건드린다.
-        expect(app.split('forgetAnalysisPersistedWithoutSave();').length - 1).toBe(3);
-        const load = app.split('async function loadDataForSelectedDate(')[1].split('\n    try {')[0];
-        expect(load).toContain('forgetAnalysisPersistedWithoutSave();');
-    });
-
-    it('erases the record the analysis wrote when the photo is deleted', () => {
+    // 2026-12-30: 사진이 저장 버튼 없이 바로 기록에 들어가게 되면서, 지우는 것도 그 자리에서 서버까지 간다.
+    it('erases the record when the photo is deleted, analysis included', () => {
         const remove = app.split('window.removeStaticImage = function (')[1].split('\n};\n')[0];
-        expect(remove).toContain('discardAnalysisPersistedWithoutSave(meal);');
+        expect(remove).toContain('removeRecordMedia(removal);');
         // 수면 버튼의 분석 완료 표식도 같이 내린다.
         expect(remove).toContain("aiBtn.removeAttribute('data-analyzed');");
+        const fn = app.split('async function deleteRecordMedia(')[1].split('\n}\n')[0];
+        expect(fn).toContain('buildPhotoRemovalPatch({ uid, dateStr, job })');
+        // 조용히 실패하면 지운 줄 알았던 사진과 분석이 남는다.
+        const start = app.split('function removeRecordMedia(')[1].split('\n}\n')[0];
+        expect(start).toContain('console.error(');
+        expect(start).toContain("showToast(t('mediaAutoSave.deleteFailed'));");
+    });
 
-        const fn = app.split('async function discardAnalysisPersistedWithoutSave(')[1].split('\n}\n')[0];
-        // 분석만 지우고 사진 URL 을 두면 포인트 증빙으로 계속 잡힌다.
-        expect(fn).toContain('patch.diet = { [urlKey]: null, [thumbKey]: null };');
-        expect(fn).toContain('patch.dietAnalysis = { [normalizedSlot]: null };');
-        expect(fn).toContain('sleepImageUrl: null');
-        expect(fn).toContain('sleepAnalysis: null');
-        // isValidDailyLog 는 지우는 쓰기에도 userId·date 를 요구한다.
-        expect(fn).toContain('userId: user.uid');
-        expect(fn).toContain("date: String(docId).split('_').slice(1).join('_')");
-        // 조용히 실패하면 지운 줄 알았던 분석이 남는다.
-        expect(fn).toContain('console.error(');
+    it('writes the analysis to the day the photo was saved on', () => {
+        for (const marker of ['async function analyzeMealPhoto(', 'window.analyzeSleepData = async function(']) {
+            expect(app.split(marker)[1].split('\n};\n')[0]).toContain('const selectedDateStr = resolveAnalysisRecordDate(');
+        }
     });
 
     it('scores never count an analysis whose photo is gone', () => {

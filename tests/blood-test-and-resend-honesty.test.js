@@ -33,8 +33,8 @@ describe('an upload we could not verify is not called a failure', () => {
     });
 
     it('rebuilds the patch from one shared builder, not a second copy', () => {
-        expect(APP).toContain('function buildBackgroundMediaPatch(job, result, baseData = null, docId = \'\')');
-        expect(APP).toContain('const rebuilt = buildBackgroundMediaPatch(job, result, null, docId);');
+        expect(APP).toContain("function buildBackgroundMediaPatch(job, result, docId = '')");
+        expect(APP).toContain('const rebuilt = buildBackgroundMediaPatch(job, result, docId);');
     });
 
     it('does not say "일부" when there was only one upload', () => {

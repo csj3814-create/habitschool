@@ -5,7 +5,7 @@
  */
 
 // Firebase 모듈 임포트
-import { clinicReportWindow, getClinicReportName, summarizeClinicVitals } from './clinic-link.js?v=664';
+import { clinicReportWindow, getClinicReportName, summarizeClinicVitals } from './clinic-link.js?v=665';
 import {
     increment, collection, doc, documentId, getDoc, getDocFromServer, getDocs, getDocsFromServer, setDoc, updateDoc, deleteDoc,
     query, where, orderBy, limit, startAfter, serverTimestamp, deleteField,
@@ -15,13 +15,13 @@ import { httpsCallable } from 'https://www.gstatic.com/firebasejs/12.19.0/fireba
 import { ref, uploadBytes, uploadBytesResumable, getDownloadURL, getMetadata, listAll } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-storage.js';
 
 // 프로젝트 모듈 임포트
-import { app, auth, db, storage, functions, APP_ENV, APP_ORIGIN, APP_OG_IMAGE_URL, MILESTONES, MISSIONS, MISSION_BADGES, MAX_IMG_SIZE, MAX_VID_SIZE, MAX_VID_SIZE_WITH_COMPRESSION, getWeekId, noteFirestoreConnectivityFailure, isFirestoreConnectivityIssue, isFirestoreSdkBroken, forceFirestoreReconnect } from './firebase-config.js?v=664';
-import { applyAppModeChrome, buildAppModeUrl, buildLocalizedUrl, getAllowedTabsForMode, getAppModeFromPath, getDefaultTabForMode, getRouteContext, isPlayModeActive, isSimpleMode, normalizeTabForRoute, rememberLocaleChoice } from './app-mode.js?v=664';
+import { app, auth, db, storage, functions, APP_ENV, APP_ORIGIN, APP_OG_IMAGE_URL, MILESTONES, MISSIONS, MISSION_BADGES, MAX_IMG_SIZE, MAX_VID_SIZE, MAX_VID_SIZE_WITH_COMPRESSION, getWeekId, noteFirestoreConnectivityFailure, isFirestoreConnectivityIssue, isFirestoreSdkBroken, forceFirestoreReconnect } from './firebase-config.js?v=665';
+import { applyAppModeChrome, buildAppModeUrl, buildLocalizedUrl, getAllowedTabsForMode, getAppModeFromPath, getDefaultTabForMode, getRouteContext, isPlayModeActive, isSimpleMode, normalizeTabForRoute, rememberLocaleChoice } from './app-mode.js?v=665';
 import {
     readHbtConvertNudgeDismissedAt,
     shouldShowHbtConvertNudge,
     writeHbtConvertNudgeDismissedAt
-} from './hbt-convert-nudge.js?v=664';
+} from './hbt-convert-nudge.js?v=665';
 import {
     hasChosenPrimaryHabit,
     hasStartedRecording,
@@ -29,8 +29,8 @@ import {
     parsePendingSignupOnboardingState,
     shouldAutoGrantWelcomeBonus,
     shouldShowSignupOnboarding
-} from './auth-login-helpers.js?v=664';
-import { formatChallengeQualificationLabel, getActiveChainKey, getActiveOnchainLabel, getChallengeCompletedDays, getChallengeDateRange, normalizeChallengeQualificationPolicy, reconcileActiveChallengesWithDailyLogs } from './blockchain-config.js?v=664';
+} from './auth-login-helpers.js?v=665';
+import { formatChallengeQualificationLabel, getActiveChainKey, getActiveOnchainLabel, getChallengeCompletedDays, getChallengeDateRange, normalizeChallengeQualificationPolicy, reconcileActiveChallengesWithDailyLogs } from './blockchain-config.js?v=665';
 import {
     buildStrengthExerciseSeed,
     dataUrlToBlob,
@@ -41,7 +41,7 @@ import {
     resolveStrengthLocalThumbSeed,
     resolveStrengthVideoThumbUrl,
     shouldDeferStrengthThumbUntilUpload
-} from './exercise-media.js?v=664';
+} from './exercise-media.js?v=665';
 import {
     buildHealthConnectStepData,
     buildPersistableStepData,
@@ -50,7 +50,7 @@ import {
     HEALTH_CONNECT_SOURCE,
     normalizeHealthConnectSyncEpoch,
     restoreHealthConnectImportState
-} from './health-connect-utils.js?v=664';
+} from './health-connect-utils.js?v=665';
 import {
     DEFAULT_HABIT_GROUPS,
     EXERCISE_GROUP_ENTRY_FEE_POINTS,
@@ -77,9 +77,9 @@ import {
     summarizeHabitGroups,
     summarizeWeeklyRunning,
     isAwaitingAutoGroupReview
-} from './habit-groups.js?v=664';
-import { reconcileMilestoneState } from './milestone-helpers.js?v=664';
-import { getDatesInfo, showToast, hideToast, getKstDateString, onRefreshFailure, withAsyncTimeout } from './ui-helpers.js?v=664';
+} from './habit-groups.js?v=665';
+import { reconcileMilestoneState } from './milestone-helpers.js?v=665';
+import { getDatesInfo, showToast, hideToast, getKstDateString, onRefreshFailure, withAsyncTimeout } from './ui-helpers.js?v=665';
 import {
     DEFAULT_TIME_ZONE,
     formatTimeZoneShortName,
@@ -91,7 +91,7 @@ import {
     rememberMemberTimeZone,
     setActiveMemberTimeZone,
     shouldShowTimeZoneBadge,
-} from './member-time.js?v=664';
+} from './member-time.js?v=665';
 import {
     FASTING_ALL_RANGE_LIMIT,
     FASTING_GRAPH_DEFAULT_RANGE,
@@ -109,21 +109,21 @@ import {
     placeZoneLabel,
     prepareFastingRows,
     visibleZones
-} from './fasting-graph-range.js?v=664';
-import { runFirestoreQueryViaRest, getFirestoreDocViaRest } from './firestore-rest.js?v=664';
-import { applyDomTranslations, formatDate, getLocale, installLocaleDomObserver, isEnglishLocale, serverErrorText, t } from './i18n.js?v=664';
-import { sanitize, compressImage } from './data-manager.js?v=664';
-import { createSequentialTaskQueue, getResumableUploadTimeouts, resolveUploadNoticeAction } from './upload-performance.js?v=664';
-import { MAX_VIDEO_DURATION_MS, canCompressVideoInBrowser, compressExerciseVideo, probeVideoFile } from './video-compress.js?v=664';
-import { installBugReportCollectors, readAssetVersion, submitBugReport } from './bug-report.js?v=664';
-import { isRenderableVideoFramePixels } from './video-thumbnail-quality.js?v=664';
-import { cleanPublicName, escapeHtml, isValidStorageUrl, isPersistedStorageUrl, sanitizeText, isValidFileType, checkRateLimit } from './security.js?v=664';
-import { withJosa } from './korean.js?v=664';
-import { buildStreakHighlightHtml, buildAttendanceChipsHtml, buildCommunityEmptyStateHtml } from './community-stats-view.js?v=664';
-import { applyGalleryTranslations, collectGalleryTranslatableFields, getValidTranslations, hashText, pendingTranslationFields } from './gallery-translation.js?v=664';
-import { toDateSafe, getFriendshipOtherUid, isFriendshipExpired, getEffectiveFriendshipStatus, getFriendshipName } from './friendship-utils.js?v=664';
-import { requestDietAnalysis, renderDietAnalysisResult, renderDietDaySummary, renderExerciseAnalysisResult, requestExerciseAnalysis, requestExerciseVideoAnalysis, requestSleepMindAnalysis, renderSleepMindAnalysisResult, requestBloodTestAnalysis, renderBloodTestResult, requestBodyCompositionAnalysis, requestStepScreenshotAnalysis, requestSharedTargetClassification, requestSharedUploadClassification, requestHealthRecordAnalysis, ANALYSIS_CORRECTION_MAX_CHARS } from './diet-analysis.js?v=664';
-import { analysisBasis, buildExerciseAnalysisText, buildSleepAnalysisText, needsExerciseAnalysis, needsSleepAnalysis, sleepBasis } from './health-ai-text.js?v=664';
+} from './fasting-graph-range.js?v=665';
+import { runFirestoreQueryViaRest, getFirestoreDocViaRest } from './firestore-rest.js?v=665';
+import { applyDomTranslations, formatDate, getLocale, installLocaleDomObserver, isEnglishLocale, serverErrorText, t } from './i18n.js?v=665';
+import { sanitize, compressImage } from './data-manager.js?v=665';
+import { createSequentialTaskQueue, getResumableUploadTimeouts, resolveUploadNoticeAction } from './upload-performance.js?v=665';
+import { MAX_VIDEO_DURATION_MS, canCompressVideoInBrowser, compressExerciseVideo, probeVideoFile } from './video-compress.js?v=665';
+import { installBugReportCollectors, readAssetVersion, submitBugReport } from './bug-report.js?v=665';
+import { isRenderableVideoFramePixels } from './video-thumbnail-quality.js?v=665';
+import { cleanPublicName, escapeHtml, isValidStorageUrl, isPersistedStorageUrl, sanitizeText, isValidFileType, checkRateLimit } from './security.js?v=665';
+import { withJosa } from './korean.js?v=665';
+import { buildStreakHighlightHtml, buildAttendanceChipsHtml, buildCommunityEmptyStateHtml } from './community-stats-view.js?v=665';
+import { applyGalleryTranslations, collectGalleryTranslatableFields, getValidTranslations, hashText, pendingTranslationFields } from './gallery-translation.js?v=665';
+import { toDateSafe, getFriendshipOtherUid, isFriendshipExpired, getEffectiveFriendshipStatus, getFriendshipName } from './friendship-utils.js?v=665';
+import { requestDietAnalysis, renderDietAnalysisResult, renderDietDaySummary, renderExerciseAnalysisResult, requestExerciseAnalysis, requestExerciseVideoAnalysis, requestSleepMindAnalysis, renderSleepMindAnalysisResult, requestBloodTestAnalysis, renderBloodTestResult, requestBodyCompositionAnalysis, requestStepScreenshotAnalysis, requestSharedTargetClassification, requestSharedUploadClassification, requestHealthRecordAnalysis, ANALYSIS_CORRECTION_MAX_CHARS } from './diet-analysis.js?v=665';
+import { analysisBasis, buildExerciseAnalysisText, buildSleepAnalysisText, needsExerciseAnalysis, needsSleepAnalysis, sleepBasis } from './health-ai-text.js?v=665';
 import {
     APP_EXPERIENCE_STATES,
     DEMO_TABS,
@@ -133,7 +133,7 @@ import {
     isDemoTab,
     loadGuestDemoSession,
     normalizeDemoTab
-} from './guest-demo.js?v=664';
+} from './guest-demo.js?v=665';
 import {
     getKstAccountDay,
     getKstDateKey,
@@ -141,8 +141,8 @@ import {
     resolveActivationMilestone,
     trackProductEvent,
     isInFirstRecordPeriod
-} from './product-events.js?v=664';
-import { addCalendarDays, calculateActivityStreak, countActiveDays, getActiveDateSet, longestActivityStreak } from './activity-days.js?v=664';
+} from './product-events.js?v=665';
+import { addCalendarDays, calculateActivityStreak, countActiveDays, getActiveDateSet, longestActivityStreak } from './activity-days.js?v=665';
 import {
     DIET_PROGRAM_FASTING_PRESET,
     DIET_PROGRAM_METHOD_IDS,
@@ -164,7 +164,7 @@ import {
     normalizeDietProgramEnvelope,
     resolveEatingWindow,
     normalizeDietProgramPreferences
-} from './diet-program.js?v=664';
+} from './diet-program.js?v=665';
 import {
     DEFAULT_MEDITATION_METHOD_ID,
     MEDITATION_COMMON_NOTE,
@@ -176,39 +176,40 @@ import {
     getMeditationPhaseUiState,
     listMeditationMethods,
     normalizeMeditationLog
-} from './meditation-guide.js?v=664';
-import { calculateMetabolicScore, renderMetabolicScoreCard } from './metabolic-score.js?v=664';
-import { parseBodyCompositionCsv } from './body-composition-csv.js?v=664';
-import { buildBloodTestTrend, renderBloodTestTrendHtml, bloodTestDateOf } from './blood-test-trend.js?v=664';
-import { isMeaningfulChange } from './metric-change.js?v=664';
-import { openRecordViewer, storageFileKind, pickFilesForDate, bloodTestSourceUrls } from './record-viewer.js?v=664';
-import { decideWeeklyMissionGate, describeWeeklyMissionGate } from './mission-gate.js?v=664';
-import { decideFeatureAccess, hasHealthProfileData, hasMeasuredScoreData, lockedFeatureList, resolveFeatureUnlockConfig } from './feature-unlock.js?v=664';
-import { parseHealthConnectBodyPayload, parseHealthConnectLaunchBody, HEALTH_CONNECT_BODY_AUTOSAVE_MIN_NATIVE_VERSION, describeHealthConnectBody, supportsHealthConnectBody, isOlderThanSavedBody, compareHealthConnectHeight, describeHealthConnectHeight, healthConnectHeightButtonLabel } from './health-connect-body.js?v=664';
-import { MEDITATION_HR_PARAM_KEYS, parseMeditationHrPayload, supportsMeditationHr, supportsAutoMeditationHr, isMeditationHrButtonReturn, buildMeditationWatch, buildMeditationWatchUrl, MEDITATION_WATCH_CANCEL_URL, normalizeMeditationWatch, practiceWindowFromLog, computeMeditationHrChange, buildMeditationHrRecord, normalizeMeditationHrRecord, describeMeditationHr, canRetryMeditationHr } from './meditation-hr.js?v=664';
-import { askPlayReviewAfterSave, buildPlayStoreIntentUrl, isQuietForPlayReview } from './play-review.js?v=664';
-import { maybeShowGameCard, renderGameDoor } from './game-card.js?v=664';
-import { initGardenLink, openGameWindow } from './garden-link.js?v=664';
-import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=664';
-import { createSharedImportTimeline } from './shared-import-timing.js?v=664';
-import { buildHealthConnectAutoSavePatch, buildYesterdayWorkoutPatch, carryAiAnalysis, describeHealthConnectAutoSave, planBodyAutoSave } from './health-connect-autosave.js?v=664';
-import { resolveHealthHelperCard } from './health-helper-card.js?v=664';
-import { buildHealthSleepCardHtml, buildHealthExerciseCardHtml } from './health-cards.js?v=664';
-import { AGE_MAX, AGE_MIN, buildAgePatch, currentAge, maxHeartRate, parseAge } from './heart-zones.js?v=664';
-import { bindHeartRateReadout, buildWorkoutCardHtml, toggleWorkoutCard } from './workout-detail.js?v=664';
-import { buildSleepTileModel, buildWorkoutTileModel, drawSleepTile, drawWorkoutTile } from './health-share-tiles.js?v=664';
-import { parseHealthConnectActivity, buildSleepSyncRecord, carrySleepHeartRate, formatKstClock, supportsHealthConnectActivity, hasHealthConnectSleepCredit, hasHealthConnectExerciseCredit, sanitizeWorkoutDetail } from './health-connect-activity.js?v=664';
-import { DIET_CHECK_KEYS, summarizeDietChecks, bestDietCheckImprovement } from './diet-checks.js?v=664';
-import { DIET_SLOTS, DIET_URL_KEYS } from './diet-slots.js?v=664';
-import { calculateLE8Score, pickBodyWeightForDailyLog, renderLE8ScoreCard, resolveAnalysisSleepHours, resolveDailyActivityMinutes, summarizeWeeklyActivity, WEEKLY_ACTIVITY_TARGET_MINUTES, WEEKLY_ACTIVITY_STRETCH_MINUTES } from './le8-score.js?v=664';
+} from './meditation-guide.js?v=665';
+import { calculateMetabolicScore, renderMetabolicScoreCard } from './metabolic-score.js?v=665';
+import { parseBodyCompositionCsv } from './body-composition-csv.js?v=665';
+import { buildBloodTestTrend, renderBloodTestTrendHtml, bloodTestDateOf } from './blood-test-trend.js?v=665';
+import { isMeaningfulChange } from './metric-change.js?v=665';
+import { openRecordViewer, storageFileKind, pickFilesForDate, bloodTestSourceUrls } from './record-viewer.js?v=665';
+import { decideWeeklyMissionGate, describeWeeklyMissionGate } from './mission-gate.js?v=665';
+import { decideFeatureAccess, hasHealthProfileData, hasMeasuredScoreData, lockedFeatureList, resolveFeatureUnlockConfig } from './feature-unlock.js?v=665';
+import { parseHealthConnectBodyPayload, parseHealthConnectLaunchBody, HEALTH_CONNECT_BODY_AUTOSAVE_MIN_NATIVE_VERSION, describeHealthConnectBody, supportsHealthConnectBody, isOlderThanSavedBody, compareHealthConnectHeight, describeHealthConnectHeight, healthConnectHeightButtonLabel } from './health-connect-body.js?v=665';
+import { MEDITATION_HR_PARAM_KEYS, parseMeditationHrPayload, supportsMeditationHr, supportsAutoMeditationHr, isMeditationHrButtonReturn, buildMeditationWatch, buildMeditationWatchUrl, MEDITATION_WATCH_CANCEL_URL, normalizeMeditationWatch, practiceWindowFromLog, computeMeditationHrChange, buildMeditationHrRecord, normalizeMeditationHrRecord, describeMeditationHr, canRetryMeditationHr } from './meditation-hr.js?v=665';
+import { askPlayReviewAfterSave, buildPlayStoreIntentUrl, isQuietForPlayReview } from './play-review.js?v=665';
+import { maybeShowGameCard, renderGameDoor } from './game-card.js?v=665';
+import { initGardenLink, openGameWindow } from './garden-link.js?v=665';
+import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=665';
+import { createSharedImportTimeline } from './shared-import-timing.js?v=665';
+import { applyMediaPatchToLog, applyMediaWriteToLog, buildExerciseMediaItem, buildPhotoRemovalPatch, buildPhotoSavePatch, describeMediaAutoSave, isExerciseMediaKind, mediaAutoSaveKey, mergeExerciseMediaItem, nextUploadRetryDelay, normalizeQueuedMediaEntry, patchSetsMediaUrl, savedMediaUrl } from './media-autosave.js?v=665';
+import { buildHealthConnectAutoSavePatch, buildYesterdayWorkoutPatch, carryAiAnalysis, describeHealthConnectAutoSave, planBodyAutoSave } from './health-connect-autosave.js?v=665';
+import { resolveHealthHelperCard } from './health-helper-card.js?v=665';
+import { buildHealthSleepCardHtml, buildHealthExerciseCardHtml } from './health-cards.js?v=665';
+import { AGE_MAX, AGE_MIN, buildAgePatch, currentAge, maxHeartRate, parseAge } from './heart-zones.js?v=665';
+import { bindHeartRateReadout, buildWorkoutCardHtml, toggleWorkoutCard } from './workout-detail.js?v=665';
+import { buildSleepTileModel, buildWorkoutTileModel, drawSleepTile, drawWorkoutTile } from './health-share-tiles.js?v=665';
+import { parseHealthConnectActivity, buildSleepSyncRecord, carrySleepHeartRate, formatKstClock, supportsHealthConnectActivity, hasHealthConnectSleepCredit, hasHealthConnectExerciseCredit, sanitizeWorkoutDetail } from './health-connect-activity.js?v=665';
+import { DIET_CHECK_KEYS, summarizeDietChecks, bestDietCheckImprovement } from './diet-checks.js?v=665';
+import { DIET_SLOTS, DIET_URL_KEYS } from './diet-slots.js?v=665';
+import { calculateLE8Score, pickBodyWeightForDailyLog, renderLE8ScoreCard, resolveAnalysisSleepHours, resolveDailyActivityMinutes, summarizeWeeklyActivity, WEEKLY_ACTIVITY_TARGET_MINUTES, WEEKLY_ACTIVITY_STRETCH_MINUTES } from './le8-score.js?v=665';
 // 기능 옆 ⓘ → 사용법 연재 요약 → 브런치 (2026-10-07). 점수 카드보다 먼저 window.guideHelpButtonHtml 을 준비한다.
-import { initGuideHelp } from './guide-help.js?v=664';
-import { loadRewardMarketSnapshot, getRewardGoalInputs } from './reward-market.js?v=664';
-import { loadGlobalRewards } from './global-rewards.js?v=664';
-import { loadMonthlyCoaching } from './monthly-coaching.js?v=664';
-import { formatBadgedName } from './global-rewards-core.js?v=664';
-import { buildRewardGoalView, describeFirstRecordGoal } from './reward-pace.js?v=664';
-import { isNightForFoodPhoto, isSecondRecordDay, nextMealReminderHour, normalizeReminderPermissionResult, pickFirstRecordDate, resolveReturnPath, secondRecordReminderHour, shouldOfferSecondRecordReminder } from './first-record-return.js?v=664';
+import { initGuideHelp } from './guide-help.js?v=665';
+import { loadRewardMarketSnapshot, getRewardGoalInputs } from './reward-market.js?v=665';
+import { loadGlobalRewards } from './global-rewards.js?v=665';
+import { loadMonthlyCoaching } from './monthly-coaching.js?v=665';
+import { formatBadgedName } from './global-rewards-core.js?v=665';
+import { buildRewardGoalView, describeFirstRecordGoal } from './reward-pace.js?v=665';
+import { isNightForFoodPhoto, isSecondRecordDay, nextMealReminderHour, normalizeReminderPermissionResult, pickFirstRecordDate, resolveReturnPath, secondRecordReminderHour, shouldOfferSecondRecordReminder } from './first-record-return.js?v=665';
 import {
     hasSeenRunbickersInvite,
     isRunbickersSpecialInvite,
@@ -220,16 +221,16 @@ import {
     RUNBICKERS_CHAT_URL,
     RUNBICKERS_INVITE_CODE,
     buildMemberInviteUrl
-} from './partner-cover.js?v=664';
+} from './partner-cover.js?v=665';
 import {
     SOCIAL_CHALLENGE_ACTIVITY_LOOKBACK_DAYS,
     buildSocialChallengeLookbackDateStrings,
     summarizeSocialChallengeReadinessLogs
-} from './social-challenge-readiness.js?v=664';
+} from './social-challenge-readiness.js?v=665';
 import {
     getPreviousMonthIdFromKstDateString,
     shouldAttemptMonthlyMvpRewardFromKstDateString
-} from './monthly-mvp-reward.js?v=664';
+} from './monthly-mvp-reward.js?v=665';
 initGuideHelp();
 // 전역 노출 함수 선언 (Hoisting 활용)
 window.loadDataForSelectedDate = loadDataForSelectedDate;
@@ -315,7 +316,7 @@ const SAMSUNG_IMAGE_UPLOAD_SIMPLE_TIMEOUT_MS = 45 * 1000;
 const SAMSUNG_SIMPLE_UPLOAD_RETRY_ATTEMPTS = 1;
 const SAMSUNG_SIMPLE_UPLOAD_RECOVERY_ATTEMPTS = 3;
 const SAMSUNG_SIMPLE_UPLOAD_RECOVERY_DELAY_MS = 900;
-const SAMSUNG_VIDEO_UPLOAD_SIMPLE_PROGRESS_LABEL = isEnglishLocale() ? 'Uploading video. Saving will continue it automatically.' : '영상 업로드 중이에요. 저장하면 자동으로 이어갈게요.';
+const SAMSUNG_VIDEO_UPLOAD_SIMPLE_PROGRESS_LABEL = isEnglishLocale() ? 'Uploading video. It saves by itself when done.' : '영상 올리는 중이에요. 다 올라가면 저절로 저장돼요.';
 const SAMSUNG_VIDEO_UPLOAD_HEARTBEAT_MS = 1000;
 const EXERCISE_VIDEO_FALLBACK_MESSAGE = t('exercise.videoPickFallback');
 const SAMSUNG_FILE_PICKER_GUIDE_KO = '선택 창이 뜨면 세 번째 ‘파일’을 눌러 주세요.';
@@ -3828,7 +3829,7 @@ function shouldAutoAdvanceSelectedRecordDate({
 // 되돌리지 않으면 다음에 찍은 오늘 사진이 "선택한 날짜와 다르다" 고 막힌다. 분석이 도는 동안은 기다린다.
 function isFirstRecordMovedDateDone(currentDate = '', todayStr = '') {
     if (!currentDate || _firstRecordMovedDate.dateStr !== currentDate) return false;
-    if (_runningAiAnalyses.size > 0) return false;
+    if (_runningAiAnalyses.size > 0 || hasUploadsInFlight()) return false;
     return _firstRecordMovedDate.saved || currentDate < addDaysFromKstDateString(todayStr, -1);
 }
 
@@ -8943,7 +8944,7 @@ async function changeDisplayName() {
 
 // -------------------------------------------------------------------------
 // blockchain-manager는 동적으로 로드 (실패해도 앱 작동)
-const BLOCKCHAIN_MANAGER_MODULE_PATH = './blockchain-manager.js?v=664';
+const BLOCKCHAIN_MANAGER_MODULE_PATH = './blockchain-manager.js?v=665';
 const ENABLE_HEALTH_CONNECT_STEP_IMPORT = true;
 let updateChallengeProgress = async () => { };
 let getConversionRate = () => 100;
@@ -9264,6 +9265,7 @@ window.markExerciseDurationEdited = function (input) {
     if (!input) return;
     input.setAttribute('data-user-set', 'true');
     syncExerciseDurationChips(input);
+    saveExerciseDurationSoon(input.closest?.('.exercise-block'));
 };
 
 window.setExerciseDuration = function (chip, minutes) {
@@ -9274,6 +9276,7 @@ window.setExerciseDuration = function (chip, minutes) {
     input.setAttribute('data-user-set', 'true');
     box.querySelectorAll('.exercise-duration-chip')
         .forEach((el) => el.classList.toggle('is-on', el === chip));
+    saveExerciseDurationSoon(box.closest?.('.exercise-block'));
 };
 
 // 숫자를 직접 고치면 눌러 둔 표시를 푼다. 15 를 눌러 놓고 22 로 고쳤는데
@@ -9433,12 +9436,13 @@ window.removeExerciseBlock = function(block) {
     const mediaId = String(block.dataset.mediaId || '').trim();
     const hasPersistedMedia = !!String(block.getAttribute('data-url') || '').trim();
     const hasPendingMedia = !!getSelectedMediaFile(input);
+    // 저장된 것이면 한 번 묻고, 그 자리에서 기록과 갤러리에서도 지운다.
+    const removal = planRecordMediaRemoval(input?.id);
+    if (!confirmRecordMediaRemoval(removal)) return;
     if (mediaId && (hasPersistedMedia || hasPendingMedia)) {
         _removedExerciseMediaIds[type].add(mediaId);
-        // 서버에 이미 들어간 분석이면 거기서도 지운다. 안 지우면 점수와
-        // 갤러리에 계속 남는다(2026-09-14 식단에서 같은 것을 고쳤다).
-        discardPersistedExerciseAnalysis(type, mediaId);
     }
+    removeRecordMedia(removal);
     if (input?.id) {
         _pendingUploads.delete(input.id);
         hideInlineUploadProgress(input.id);
@@ -10253,7 +10257,7 @@ window.previewDynamicVid = function (input) {
             uploadOptions.thumbDataUrlPromise = localThumbPromise;
         }
         const pendingUpload = uploadVideoWithThumb(file, 'exercise_videos', auth.currentUser.uid, localThumbSeed, uploadOptions);
-        beginTrackedPendingUpload(input.id, pendingUpload);
+        beginTrackedPendingUpload(input.id, pendingUpload, { autoSaveDateStr: selectedDateStr, file });
     }
 
     if (localThumbPromise) {
@@ -10553,6 +10557,8 @@ window.previewStaticImage = function (input, previewId, btnId, skipExif = false)
 
         const render = () => {
             rememberSelectedMediaFile(input, file);
+            // 이 사진은 지금 적힌 날짜로 확인했다. 아래에서 날짜 칸이 오늘로 넘어가도 저장은 이 날에 한다.
+            const recordDateStr = getSelectedRecordDateStr();
             syncSelectedRecordDateToToday({
                 reloadData: false,
                 reason: 'media-picker-return',
@@ -10574,7 +10580,7 @@ window.previewStaticImage = function (input, previewId, btnId, skipExif = false)
                         suppressFailureToast: true,
                         onProgress: (pct) => updatePendingUploadProgress(input.id, pct)
                     });
-                    beginTrackedPendingUpload(input.id, pendingUpload);
+                    beginTrackedPendingUpload(input.id, pendingUpload, { autoSaveDateStr: recordDateStr, file });
                 }
             }
 
@@ -10730,6 +10736,9 @@ window.previewStaticImage = function (input, previewId, btnId, skipExif = false)
 
 window.removeStaticImage = function (e, inputId, previewId, btnId, txtId) {
     e.preventDefault(); e.stopPropagation();
+    // 저장된 사진이면 한 번 묻고, 그 자리에서 기록과 갤러리에서도 지운다. 「저장」을 기다리지 않는다.
+    const removal = planRecordMediaRemoval(inputId);
+    if (!confirmRecordMediaRemoval(removal)) return;
     _pendingUploads.delete(inputId); // 진행 중인 pre-upload 폐기
     hideInlineUploadProgress(inputId);
     setThumbPendingState(inputId, { visible: false });
@@ -10772,9 +10781,6 @@ window.removeStaticImage = function (e, inputId, previewId, btnId, txtId) {
             aiBtn.textContent = isEnglishLocale() ? '🤖 AI analysis' : '🤖 AI 분석';
             aiBtn.removeAttribute('data-analyzed');
         }
-        // 화면에서 지우는 것만으로는 부족하다. 분석은 저장 버튼 없이 이미 서버에
-        // 들어가 있을 수 있고, 그대로 두면 점수와 포인트 증빙에 계속 잡힌다.
-        discardAnalysisPersistedWithoutSave(meal);
         // 수면 분석 초기화
         if (meal === 'sleep') {
             const sleepResult = document.getElementById('sleep-analysis-result');
@@ -10792,7 +10798,8 @@ window.removeStaticImage = function (e, inputId, previewId, btnId, txtId) {
             if (mediaId) {
                 const exerciseType = getExerciseBlockType(exerciseBlock);
                 _removedExerciseMediaIds[exerciseType].add(mediaId);
-                discardPersistedExerciseAnalysis(exerciseType, mediaId);
+                // 이 칸에 새 사진을 다시 고르면 다른 사진이다. 번호를 남겨 두면 "지운 것" 으로 걸러져 저장되지 않는다.
+                delete exerciseBlock.dataset.mediaId;
             }
             exerciseBlock.removeAttribute('data-ai-analysis');
             exerciseBlock.removeAttribute('data-url');
@@ -10802,6 +10809,7 @@ window.removeStaticImage = function (e, inputId, previewId, btnId, txtId) {
         }
     }
 
+    removeRecordMedia(removal);
     updateRecordFlowGuides(getVisibleTabName());
 };
 
@@ -10836,6 +10844,8 @@ window.rotateImage = function (e, previewId, inputId) {
             const dt = new DataTransfer();
             dt.items.add(file);
             input.files = dt.files;
+            rememberSelectedMediaFile(input, file);
+            uploadRotatedImageSoon(img, input, file);
         }, 'image/jpeg', 0.92);
     };
     tempImg.src = img.src;
@@ -11911,66 +11921,10 @@ function isAnalyzedPhotoStillInPlace(previewEl, inputId, imageUrl) {
     return [
         previewEl.src,
         previewEl.getAttribute('data-saved-url'),
+        // 운동 사진의 저장된 주소는 블록에 있다. 저장이 끝나면 올리기 표(_pendingUploads)에서는 빠진다.
+        previewEl.closest?.('.exercise-block')?.getAttribute('data-url'),
         _pendingUploads.get(inputId)?.result?.url
     ].some((candidate) => String(candidate || '').trim() === target);
-}
-
-// 분석은 저장 버튼 없이 그 자리에서 서버에 들어간다 — 자동 분석이면 사용자가
-// 누른 적도 없다. 그래서 사진을 지웠을 때 되돌릴 것이 서버에 남아 있을 수 있다.
-// 여기에 적힌 칸만 지운다. 예전에 저장해 둔 사진까지 즉시 지우면 '저장 버튼이
-// 확정한다'는 규칙이 깨진다.
-const _analysisPersistedWithoutSave = new Map(); // slot -> docId
-
-function noteAnalysisPersistedWithoutSave(slot, docId) {
-    const normalizedSlot = String(slot || '').trim();
-    const normalizedDocId = String(docId || '').trim();
-    if (!normalizedSlot || !normalizedDocId) return;
-    _analysisPersistedWithoutSave.set(normalizedSlot, normalizedDocId);
-}
-
-// 저장이 서버 ACK 를 받았거나 기록을 다시 읽어 왔으면 서버가 진실이다.
-function forgetAnalysisPersistedWithoutSave() {
-    _analysisPersistedWithoutSave.clear();
-    // 운동 쪽도 같은 순간에 서버가 진실이 된다.
-    _persistedExerciseAnalyses.clear();
-}
-
-// 사진을 지우면 그 사진 때문에 서버에 들어갔던 것도 같이 지운다. 안 지우면 분석이
-// 기록에 남아 점수에 계속 반영되고, 사진 URL 이 남아 포인트 증빙으로도 잡힌다.
-async function discardAnalysisPersistedWithoutSave(slot) {
-    const normalizedSlot = String(slot || '').trim();
-    const docId = _analysisPersistedWithoutSave.get(normalizedSlot);
-    if (!docId) return;
-    _analysisPersistedWithoutSave.delete(normalizedSlot);
-
-    const user = auth.currentUser;
-    if (!user) return;
-
-    // isValidDailyLog 가 userId·date 를 요구한다. 지우는 쓰기도 예외가 아니다.
-    const patch = { userId: user.uid, date: String(docId).split('_').slice(1).join('_') };
-    if (normalizedSlot === 'sleep') {
-        patch.sleepAndMind = { sleepImageUrl: null, sleepImageThumbUrl: null, sleepAnalysis: null };
-    } else {
-        const { urlKey, thumbKey } = getDietSlotMediaKeys(normalizedSlot);
-        patch.diet = { [urlKey]: null, [thumbKey]: null };
-        patch.dietAnalysis = { [normalizedSlot]: null };
-    }
-
-    try {
-        await setDoc(doc(db, "daily_logs", docId), patch, { merge: true });
-    } catch (error) {
-        // 조용히 실패하면 지운 줄 알았던 분석이 남는다. 최소한 남긴다.
-        console.error('[analysis] 지운 사진의 분석 정리 실패:', error?.message || error);
-    }
-
-    const cached = getCachedDailyLog(docId);
-    if (!cached) return;
-    updateDailyLogCache(docId, {
-        ...cached,
-        ...(patch.diet ? { diet: { ...(cached.diet || {}), ...patch.diet } } : {}),
-        ...(patch.dietAnalysis ? { dietAnalysis: { ...(cached.dietAnalysis || {}), ...patch.dietAnalysis } } : {}),
-        ...(patch.sleepAndMind ? { sleepAndMind: { ...(cached.sleepAndMind || {}), ...patch.sleepAndMind } } : {})
-    });
 }
 
 function getDietSlotMediaKeys(slot = '') {
@@ -12051,85 +12005,103 @@ function resolveDietPreviewThumbUrl(meal = '', imageUrl = '') {
  * 합치는 규칙은 저장 경로와 같은 것을 쓴다(mergeExerciseItems). mediaId 로
  * 짝을 맞추고, 지운 미디어는 걸러 낸다 — 규칙을 두 벌로 만들면 갈라진다.
  */
-const _persistedExerciseAnalyses = new Map(); // `${type}:${mediaId}` -> docId
-
 function getExerciseListKey(type) {
     return type === 'cardio' ? 'cardioList' : 'strengthList';
 }
 
-async function writeExerciseListSnapshot({ user, docId, dateStr, type, incomingItem = null }) {
+// 돌려주는 값: 쓴 뒤의 그날 기록. defaults 는 그날 문서에 아직 없는 값만 채운다(이름·공개 설정).
+async function writeExerciseListSnapshot({ user, docId, dateStr, type, incomingItem = null, removedMediaId = '', defaults = {} }) {
     const listKey = getExerciseListKey(type);
-    await runTransaction(db, async (tx) => {
+    return runTransaction(db, async (tx) => {
         const ref = doc(db, 'daily_logs', docId);
         const snap = await tx.get(ref);
         const data = snap.exists() ? (snap.data() || {}) : {};
-        const serverList = (data.exercise || {})[listKey] || [];
-        const merged = mergeExerciseItems(type, serverList, incomingItem ? [incomingItem] : []);
+        const removedIds = new Set([..._removedExerciseMediaIds[type], removedMediaId].filter(Boolean));
+        const serverList = mergeExerciseItems(type, (data.exercise || {})[listKey] || [], [], removedIds);
+        const incoming = incomingItem
+            ? mergeExerciseMediaItem(type, serverList.find((item) => item.mediaId === incomingItem.mediaId), incomingItem)
+            : null;
+        const merged = mergeExerciseItems(type, serverList, incoming ? [incoming] : [], removedIds);
+        const missing = Object.fromEntries(Object.entries(defaults)
+            .filter(([key, value]) => value !== undefined && value !== null && data[key] === undefined));
         // 규칙이 userId·date 를 요구한다. 그날 첫 동작이 분석이면 문서가 아직
         // 없고, 둘을 빼면 생성이 거부돼 분석이 통째로 날아간다.
         tx.set(ref, {
+            ...missing,
             userId: user.uid,
             date: dateStr,
             exercise: { [listKey]: merged },
             timestamp: serverTimestamp()
         }, { merge: true });
+        return { ...missing, ...data, userId: user.uid, date: dateStr, exercise: { ...(data.exercise || {}), [listKey]: merged } };
     });
 }
 
-async function persistExerciseAnalysisNow(block, analysis) {
+function readExerciseBlockAnalysis(block) {
+    try { return JSON.parse(block?.getAttribute('data-ai-analysis') || 'null'); } catch (_) { return null; }
+}
+
+/** 저장된 운동 사진·영상의 분석과 시간을 그 자리에서 서버에 맞춘다. 아직 올라가는 중이면 자동 저장이 맡는다. */
+async function persistExerciseBlockNow(block, { announceRunning = false, dateStr: editedDateStr = '', durationEdited = false } = {}) {
+    const analysis = readExerciseBlockAnalysis(block);
     const user = auth.currentUser;
-    if (!user?.uid || !block || !analysis) return;
+    if (!user?.uid || !block) return;
 
     const type = getExerciseBlockType(block);
     const mediaId = String(block.dataset.mediaId || '').trim();
     const mediaUrl = String(block.getAttribute('data-url') || '').trim();
-    // 올라간 미디어가 있어야 서버에 남길 것이 있다. 아직 업로드 중이면 저장
-    // 버튼이 맡는다 — 없는 주소를 적어 두면 빈 항목이 생긴다.
+    // 올라간 미디어가 있어야 서버에 남길 것이 있다. 없는 주소를 적어 두면 빈 항목이 생긴다.
     if (!mediaId || !isPersistedStorageUrl(mediaUrl)) return;
 
-    const dateStr = String(getSelectedRecordDateStr() || '').trim();
+    // 날짜 칸이 아니라 화면에 그려진 날이다. 날짜를 막 옮겼거나 자정이 지났으면 둘이 다르다.
+    const dateStr = findAutoSavedMediaDate(mediaUrl) || editedDateStr || String(getRecordScreenDateStr() || '').trim();
     if (!dateStr) return;
     const docId = `${user.uid}_${dateStr}`;
-    const thumbUrl = String(block.getAttribute('data-thumb-url') || '').trim();
-
-    const incomingItem = type === 'cardio'
-        ? { mediaId, imageUrl: mediaUrl, imageThumbUrl: thumbUrl || null, aiAnalysis: analysis, durationMinutes: readExerciseDurationMinutes(block) }
-        : { mediaId, videoUrl: mediaUrl, videoThumbUrl: thumbUrl || null, aiAnalysis: analysis, durationMinutes: readExerciseDurationMinutes(block) };
+    const job = { kind: type, mediaId };
+    const minutes = readExerciseDurationMinutes(block);
+    const incomingItem = buildExerciseMediaItem({
+        job,
+        url: mediaUrl,
+        thumbUrl: String(block.getAttribute('data-thumb-url') || '').trim(),
+        analysis,
+        // 회원이 방금 비운 것만 비운다. 그 밖의 빈 칸은 아직 모르는 것이다.
+        durationMinutes: durationEdited ? minutes : (minutes ?? undefined)
+    });
 
     try {
-        await withRejectingTimeout(
+        // 사진 저장·지우기와 같은 줄에 세운다.
+        const serverLog = await enqueueRecordMediaWrite(() => withRejectingTimeout(
             writeExerciseListSnapshot({ user, docId, dateStr, type, incomingItem }),
             BACKGROUND_MEDIA_PATCH_TIMEOUT_MS,
             'exercise_analysis_patch_timeout'
-        );
-        _persistedExerciseAnalyses.set(`${type}:${mediaId}`, docId);
+        ));
+        dropQueuedMediaPatch(user.uid, docId, job, { exercise: serverLog.exercise })
+            .filter((entry) => entry.autoSave)
+            .forEach((entry) => finishQueuedMediaAutoSave(entry, serverLog));
+        rememberRecordMediaWrite(user.uid, docId, job, { serverLog });
+        patchCachedDailyLog(docId, { exercise: serverLog.exercise });
+        // 달리기 모임은 분석이 있어야 인증된다. 사진을 저장할 때는 몰랐던 답을 분석이 끝난 여기서 말한다.
+        syncRecordMediaCheckins({ user, dateStr, docId, saveData: serverLog, announceRunning });
     } catch (error) {
-        // 못 넣었다고 분석을 버리지는 않는다. 화면에 남아 있고, 저장 버튼이
-        // 여전히 확정한다. 다만 조용히 넘기지는 않는다.
+        // 못 넣었다고 분석을 버리지는 않는다. 화면에 남아 있고, 연결 때문이면 돌아왔을 때 다시 쓴다.
+        if (noteFirestoreConnectivityFailure(error, 'exercise analysis patch') || isOfflineSaveCandidateError(error)) {
+            queueBackgroundMediaPatchRetry({
+                userId: user.uid,
+                docId,
+                job,
+                patchBody: { userId: user.uid, date: dateStr },
+                committedData: null,
+                exerciseOp: { type, incomingItem }
+            });
+            scheduleBackgroundMediaPatchFlush('exercise_analysis');
+        }
         console.warn('[운동 분석] 즉시 저장 실패:', error?.message || error);
     }
 }
 
-/**
- * 지운 운동 미디어의 분석을 서버에서도 지운다.
- *
- * 즉시 저장을 넣으면서 같이 와야 하는 짝이다. 2026-09-14 에 식단에서 고쳤던
- * 버그("사진을 지워도 분석이 기록에 남아 점수에 반영") 를 운동에 새로 만들지
- * 않으려면, 지우는 쪽도 그 자리에서 서버를 고쳐야 한다.
- */
-function discardPersistedExerciseAnalysis(type, mediaId) {
-    const key = `${type}:${String(mediaId || '').trim()}`;
-    const docId = _persistedExerciseAnalyses.get(key);
-    if (!docId) return;
-    _persistedExerciseAnalyses.delete(key);
-
-    const user = auth.currentUser;
-    if (!user?.uid) return;
-    const dateStr = String(docId).split('_').slice(1).join('_');
-    // _removedExerciseMediaIds 에 이미 들어 있으므로 mergeExerciseItems 가
-    // 걸러 낸다. 새 항목 없이 다시 쓰면 그 항목만 빠진다.
-    writeExerciseListSnapshot({ user, docId, dateStr, type })
-        .catch((error) => console.warn('[운동 분석] 지운 항목 정리 실패:', error?.message || error));
+async function persistExerciseAnalysisNow(block, analysis) {
+    if (!analysis) return;
+    await persistExerciseBlockNow(block, { announceRunning: true });
 }
 
 async function persistAnalyzedDietPhotoAndResult({ user, docId, dateStr, meal, imageUrl, thumbUrl, analysis }) {
@@ -12141,33 +12113,29 @@ async function persistAnalyzedDietPhotoAndResult({ user, docId, dateStr, meal, i
     const resolvedDateStr = String(dateStr || '').trim() || String(docId).split('_').slice(1).join('_');
 
     const { urlKey, thumbKey } = getDietSlotMediaKeys(meal);
-    const dietPatch = {
-        [urlKey]: imageUrl,
-        [thumbKey]: hasMediaUrl(thumbUrl) ? thumbUrl : null
-    };
+    // 분석이 도는 사이 작은 사진이 자동 저장됐을 수 있다. 같은 사진인데 여기서 모르면 그 칸은 쓰지 않는다 —
+    // null 을 적으면 방금 채운 작은 사진이 지워진다.
+    const savedDiet = getCachedDailyLog(docId)?.diet || {};
+    const dietPatch = { [urlKey]: imageUrl };
+    if (hasMediaUrl(thumbUrl)) dietPatch[thumbKey] = thumbUrl;
+    else if (savedDiet[urlKey] !== imageUrl) dietPatch[thumbKey] = null;
     const patchBody = {
         userId: user.uid,
         date: resolvedDateStr,
         diet: dietPatch,
         dietAnalysis: { [meal]: analysis }
     };
-    const cachedData = getCachedDailyLog(docId) || {};
-    const committedData = {
-        ...cachedData,
-        diet: mergeDietMediaWithExisting(cachedData.diet || {}, dietPatch),
-        dietAnalysis: {
-            ...(cachedData.dietAnalysis || {}),
-            [meal]: analysis
-        },
-        timestamp: new Date().toISOString()
-    };
-
     try {
         await withRejectingTimeout(
             setDoc(doc(db, "daily_logs", docId), { ...patchBody, timestamp: serverTimestamp() }, { merge: true }),
             BACKGROUND_MEDIA_PATCH_TIMEOUT_MS,
             'diet_analysis_media_patch_timeout'
         );
+        rememberRecordMediaWrite(user.uid, docId, { kind: 'diet', slot: meal }, { patchBody });
+        // 미뤄 둔 같은 사진의 자동 저장은 이 쓰기로 끝났다.
+        dropQueuedMediaPatch(user.uid, docId, { kind: 'diet', slot: meal }, patchBody)
+            .filter((entry) => entry.autoSave)
+            .forEach((entry) => finishQueuedMediaAutoSave(entry));
     } catch (error) {
         const isConnectivityDelay = noteFirestoreConnectivityFailure(error, 'diet analysis media patch')
             || isFirestoreConnectivityIssue(error)
@@ -12178,14 +12146,31 @@ async function persistAnalyzedDietPhotoAndResult({ user, docId, dateStr, meal, i
             docId,
             job: { kind: 'diet', slot: meal, inputId: `diet-img-${meal}` },
             patchBody,
-            committedData
+            committedData: null
         });
         scheduleBackgroundMediaPatchFlush('diet_analysis_media_patch_timeout');
         console.warn('[diet-analysis] media patch deferred:', docId, error?.message || error);
     }
 
-    updateLocalDailyLogCaches(docId, committedData, { updateGallery: true });
-    persistSavedPreview(`diet-img-${meal}`, document.getElementById(`preview-${meal}`), imageUrl, thumbUrl || null);
+    // 쓰는 동안 다른 사진이 자동 저장됐을 수 있어 지금 기록 위에 겹친다. 쓰기 전 것을 쓰면 그 사진이 빠진다.
+    const knownLog = getCachedDailyLog(docId);
+    const cachedData = knownLog || {};
+    const committedData = {
+        ...cachedData,
+        diet: mergeDietMediaWithExisting(cachedData.diet || {}, dietPatch),
+        dietAnalysis: {
+            ...(cachedData.dietAnalysis || {}),
+            [meal]: analysis
+        },
+        timestamp: new Date().toISOString()
+    };
+    // 그날 기록을 아직 못 읽었으면 이 한 칸을 하루 전부인 것처럼 남기지 않는다. 저장이 그것을 믿고 나머지를 비운다.
+    if (knownLog) updateLocalDailyLogCaches(docId, committedData, { updateGallery: true });
+    // 쓰는 사이에 지웠거나 바꿨으면 화면은 회원이 한 대로 둔다.
+    const previewEl = document.getElementById(`preview-${meal}`);
+    if (isAnalyzedPhotoStillInPlace(previewEl, `diet-img-${meal}`, imageUrl)) {
+        persistSavedPreview(`diet-img-${meal}`, previewEl, imageUrl, committedData.diet[thumbKey] || null);
+    }
     return committedData;
 }
 
@@ -12521,10 +12506,6 @@ async function loadDataForSelectedDate(dateStr) {
     if (!user) return;
     const selectedDateStr = String(dateStr || todayStr).trim() || todayStr;
 
-    // 기록을 다시 읽어 오면 화면은 서버가 말하는 것이 된다. 날짜가 바뀌었을 수도
-    // 있으니, 저장 없이 서버에 들어갔던 칸 목록은 여기서 비운다 — 안 비우면
-    // 어제 분석한 칸의 문서를 오늘 사진 지울 때 건드린다.
-    forgetAnalysisPersistedWithoutSave();
     // 내 카드 공유도 이 날짜를 따른다. 갤러리 탭이 열려 있을 때만 다시 그린다.
     scheduleShareCardRefresh();
     // 같은 날을 다시 읽는 것(저장 직후)과 다른 날로 옮기는 것은 다르다.
@@ -12533,6 +12514,7 @@ async function loadDataForSelectedDate(dateStr) {
 
     const thisGeneration = ++_loadDataGeneration;
     const finishDailyLogLoad = noteDailyLogLoadStarted(user.uid, selectedDateStr);
+    const loadStartedAt = Date.now();
 
     try {
         const docId = `${user.uid}_${selectedDateStr}`;
@@ -12566,7 +12548,7 @@ async function loadDataForSelectedDate(dateStr) {
         if (myLogDoc.__deferred) {
             scheduleDailyLogRetry(user.uid, selectedDateStr, myLogDoc.reason || 'sdk-deferred');
             let fallbackData = pendingOutboxEntry
-                ? mergeOfflineOutboxData(getCachedDailyLog(docId) || { awardedPoints: {} }, pendingOutboxEntry)
+                ? mergePendingOutboxEntry(getCachedDailyLog(docId), pendingOutboxEntry)
                 : getCachedDailyLog(docId);
             let restResult = null;
             if (!fallbackData) {
@@ -12622,10 +12604,13 @@ async function loadDataForSelectedDate(dateStr) {
         clearInputs({ preserveMedia: preserveLocalMediaUi });
         _dailyLogScreenDateStr = selectedDateStr;
 
-        if (effectiveLogDoc.exists() || pendingOutboxEntry) {
-            const data = pendingOutboxEntry
-                ? mergeOfflineOutboxData(effectiveLogDoc.exists() ? effectiveLogDoc.data() : { awardedPoints: {} }, pendingOutboxEntry)
-                : effectiveLogDoc.data();
+        const loadedLog = pendingOutboxEntry
+            ? mergePendingOutboxEntry(effectiveLogDoc.exists() ? effectiveLogDoc.data() : null, pendingOutboxEntry)
+            : (effectiveLogDoc.exists() ? effectiveLogDoc.data() : null);
+        // 읽는 사이에 저장하거나 지운 사진, 아직 서버에 못 보낸 사진과 지우기를 겹친다. 안 그러면 방금 저장한
+        // 사진이 화면에서 사라지거나 지운 사진이 다시 나타나고, 「저장」이 그대로 적는다.
+        const data = overlayRecordMediaWrites(user.uid, docId, loadedLog, loadStartedAt);
+        if (data) {
             clearDailyLogRetry(docId);
             updateDailyLogCache(docId, data);
             const awarded = data.awardedPoints || {};
@@ -18158,15 +18143,15 @@ function _getRecordGuideStates() {
     const { cardioCount, strengthCount, stepReady, stepPointReady } = _getExerciseGuideCounts();
     const stepCount = Number(_stepData?.count || 0);
     const exerciseReadyCount = cardioCount + strengthCount + (stepReady ? 1 : 0);
-    let exerciseStatus = '걸음수, 운동 인증샷, 운동 영상 중 하나만 있어도 저장할 수 있어요.';
+    let exerciseStatus = '운동 사진이나 영상은 올리면 저절로 저장돼요. 걸음수만 넣어도 돼요.';
     let exerciseHelper = '걸음수는 8,000보부터 운동 인증 1회로 반영돼요.';
     if (exerciseReadyCount > 0) {
-        exerciseStatus = `걸음수 ${stepReady ? `${stepCount.toLocaleString()}보` : '미입력'}, 사진 ${cardioCount}개, 영상 ${strengthCount}개가 준비됐어요.`;
+        exerciseStatus = `걸음수 ${stepReady ? `${stepCount.toLocaleString()}보` : '미입력'}, 사진 ${cardioCount}개, 영상 ${strengthCount}개예요.`;
         exerciseHelper = stepPointReady
-            ? `운동 준비 ${exerciseReadyCount}개 · 저장하면 걸음수도 포인트에 반영돼요.`
+            ? `운동 기록 ${exerciseReadyCount}개 · 저장하면 걸음수도 포인트에 반영돼요.`
             : stepReady
-                ? `운동 준비 ${exerciseReadyCount}개 · 8,000보부터 포인트에 반영돼요.`
-                : `운동 준비 ${exerciseReadyCount}개 · 8,000보부터 운동 인증 1회로 반영돼요.`;
+                ? `운동 기록 ${exerciseReadyCount}개 · 8,000보부터 포인트에 반영돼요.`
+                : `운동 기록 ${exerciseReadyCount}개 · 8,000보부터 운동 인증 1회로 반영돼요.`;
     }
 
     const sleepReady = _hasPreviewImage('preview-sleep');
@@ -18181,7 +18166,7 @@ function _getRecordGuideStates() {
     const mindReadyCount = [sleepReady, meditationReady, gratitudeReady].filter(Boolean).length;
     let mindBadge = `준비 ${mindReadyCount}개`;
     let mindStatus = '수면 캡처, 명상, 감사 일기를 남겨보세요.';
-    let mindHelper = '명상은 타이머를 끝까지 마치면 완료돼요.';
+    let mindHelper = '수면 캡처는 저절로 저장돼요. 감사 일기는 저장을 눌러 주세요.';
     if (meditationActive) {
         mindBadge = '진행 중';
         mindStatus = `명상 진행 중 · ${meditationMeta.name} · ${formatMeditationClock(meditationRemainingSec)} 남음`;
@@ -18214,7 +18199,7 @@ function _getRecordGuideStates() {
     if (isEnglishLocale()) {
         const dietReadyCount = dietPhotos + fastingMetricsCount;
         const dietStatus = dietPhotos > 0
-            ? `${dietPhotos}/4 meal photo(s) ready · ${fastingMetricsCount} fasting metric(s)`
+            ? `${dietPhotos}/4 meal photo(s) · ${fastingMetricsCount} fasting metric(s)`
             : 'Add your first meal photo to start today’s food log.';
         const exerciseStatusEn = exerciseReadyCount > 0
             ? `Steps ${stepReady ? stepCount.toLocaleString('en-US') : 'not entered'} · ${cardioCount} photo(s) · ${strengthCount} video(s)`
@@ -18231,7 +18216,7 @@ function _getRecordGuideStates() {
             diet: {
                 badge: `${dietPhotos}/4`,
                 status: dietStatus,
-                helper: dietReadyCount > 0 ? 'Save when your food log is ready.' : 'Meal photos and fasting metrics stay in your daily record.'
+                helper: 'Photos save by themselves. Tap Save for weight, glucose, and blood pressure.'
             },
             exercise: {
                 badge: `${exerciseReadyCount} ready`,
@@ -18245,7 +18230,7 @@ function _getRecordGuideStates() {
             sleep: {
                 badge: meditationActive ? 'Running' : `${mindReadyCount} ready`,
                 status: mindStatusEn,
-                helper: 'Sleep, meditation, and gratitude share the same daily mind record.'
+                helper: 'Sleep screenshots save by themselves. Tap Save for your gratitude journal.'
             }
         };
     }
@@ -20563,7 +20548,7 @@ async function analyzeBloodTestFiles(files, fileKind) {
             uploadBody = file;
             // 검진기관 PDF 에는 대개 비밀번호가 걸려 있다. 그대로 올리면 AI 가 열지 못한다.
             // 비밀번호는 이 기기에서만 쓰고, 풀어 낸 PDF 만 올린다.
-            const pdfTools = await import('./blood-test-pdf.js?v=664');
+            const pdfTools = await import('./blood-test-pdf.js?v=665');
             if (pdfTools.pdfLooksEncrypted(new Uint8Array(await file.arrayBuffer()))) {
                 const showPdfMessage = (ko, en) => {
                     if (resultContainer) {
@@ -24756,8 +24741,8 @@ function schedulePendingUploadStalledNotice(inputId, entry) {
             pct: 0,
             indeterminate: true,
             message: seconds
-                ? (isEnglishLocale() ? `Uploading · ${seconds}s · saving will continue it` : `업로드 중이에요 · ${seconds}초째 · 저장하면 자동으로 이어갑니다`)
-                : (isEnglishLocale() ? 'Uploading · saving will continue it' : '업로드 중이에요 · 저장하면 자동으로 이어갑니다')
+                ? (isEnglishLocale() ? `Uploading · ${seconds}s · it saves by itself when done` : `올리는 중이에요 · ${seconds}초째 · 다 올라가면 저절로 저장돼요`)
+                : (isEnglishLocale() ? 'Uploading · it saves by itself when done' : '올리는 중이에요 · 다 올라가면 저절로 저장돼요')
         });
         current.delayTimer = setTimeout(tick, INLINE_UPLOAD_TICK_MS);
     };
@@ -24778,11 +24763,17 @@ function getInlineUploadProgressEls(inputId) {
             <div class="upload-progress-status__row">
                 <span class="upload-progress-status__label"></span>
                 <span class="upload-progress-status__percent"></span>
+                <button type="button" class="upload-progress-status__delete" hidden></button>
             </div>
             <div class="upload-progress-status__bar">
                 <span class="upload-progress-status__fill"></span>
             </div>
         `;
+        const deleteBtn = statusEl.querySelector('.upload-progress-status__delete');
+        if (deleteBtn) {
+            deleteBtn.textContent = t('mediaAutoSave.delete');
+            deleteBtn.addEventListener('click', (event) => deleteMediaFromStatus(event, uploadArea));
+        }
         uploadArea.appendChild(statusEl);
     }
 
@@ -25091,15 +25082,20 @@ function setInlineUploadProgress(inputId, { state = 'uploading', pct = 0, messag
             ? (isEnglishLocale() ? 'Uploading' : '업로드 중')
             : (isEnglishLocale() ? 'Preparing upload' : '업로드 준비 중'),
         complete: isEnglishLocale() ? 'Upload complete' : '업로드 완료',
+        saved: t('mediaAutoSave.saved'),
         error: isEnglishLocale() ? 'Upload failed' : '업로드 실패'
     };
     const label = message || labelMap[state] || (isEnglishLocale() ? 'Uploading' : '업로드 중');
 
     els.statusEl.hidden = false;
-    els.statusEl.classList.toggle('is-complete', state === 'complete');
+    // 저장까지 끝났을 때만 「지우기」를 붙인다. 잘못 올린 사진을 바로 되돌리는 자리다.
+    els.statusEl.classList.toggle('is-saved', state === 'saved');
+    const deleteEl = els.statusEl.querySelector?.('.upload-progress-status__delete');
+    if (deleteEl) deleteEl.hidden = state !== 'saved';
+    els.statusEl.classList.toggle('is-complete', state === 'complete' || state === 'saved');
     els.statusEl.classList.toggle('is-error', state === 'error');
     els.labelEl.textContent = label;
-    els.percentEl.textContent = state === 'error' || message ? '' : `${normalizedPct}%`;
+    els.percentEl.textContent = state === 'error' || state === 'saved' || message ? '' : `${normalizedPct}%`;
     // 진행 이벤트가 없는 전송은 퍼센트를 지어내지 않고 막대만 움직인다.
     // 0%로 굳은 막대는 실패와 구분이 안 된다.
     const useIndeterminate = indeterminate === true && state === 'uploading' && normalizedPct <= 0;
@@ -25115,7 +25111,7 @@ function hideInlineUploadProgress(inputId) {
     clearInlineUploadProgressTimer(els.input.id);
     clearPendingUploadDelayTimer(_pendingUploads.get(els.input.id));
     els.statusEl.hidden = true;
-    els.statusEl.classList.remove('is-complete', 'is-error');
+    els.statusEl.classList.remove('is-complete', 'is-error', 'is-saved');
     els.labelEl.textContent = '';
     els.percentEl.textContent = '';
     els.fillEl.classList.remove('is-indeterminate');
@@ -25132,7 +25128,11 @@ function scheduleInlineUploadProgressHide(inputId, delay = 1400) {
     _inlineUploadProgressTimers.set(els.input.id, timer);
 }
 
-function beginTrackedPendingUpload(inputId, uploadSource) {
+/**
+ * autoSaveDateStr 를 주면 올라간 뒤 그 날의 기록에 바로 저장한다. 회원이 사진·영상을 고른 자리에서만 준다 —
+ * 저장 버튼과 배경 재시도는 스스로 저장하므로 주지 않는다(두 번 저장하지 않게).
+ */
+function beginTrackedPendingUpload(inputId, uploadSource, { autoSaveDateStr = '', file = null, retried = 0 } = {}) {
     if (!inputId || !uploadSource) return null;
     const promise = uploadSource?.promise || uploadSource;
     const thumbPromise = uploadSource?.thumbPromise || null;
@@ -25156,15 +25156,31 @@ function beginTrackedPendingUpload(inputId, uploadSource) {
         startedAt: Date.now(),
         delayed: false,
         needsRetry: false,
-        delayTimer: 0
+        delayTimer: 0,
+        autoSave: autoSaveDateStr ? openMediaAutoSave(inputId, { dateStr: autoSaveDateStr, file, retried }) : null
     };
     _pendingUploads.set(inputId, entry);
     schedulePendingUploadStalledNotice(inputId, entry);
 
     Promise.resolve(promise).then((result) => {
+        // 올라간 사진은 화면이 다른 날로 옮겨 갔어도 고른 날의 기록에 넣는다. 지웠거나 바꾼 사진만 그만둔다.
+        if (entry.autoSave && result?.url) {
+            entry.done = true;
+            entry.result = result;
+            queueMediaAutoSave(entry);
+        }
         const current = _pendingUploads.get(inputId);
-        if (!current) return;
+        if (!current || current !== entry) {
+            // 다른 날로 옮겨 이 칸에서 빠졌다. 올리기가 끊긴 것이면 그래도 이어 간다.
+            if (!result?.url) scheduleMediaUploadRetry(inputId, entry);
+            return;
+        }
         clearPendingUploadDelayTimer(current);
+        if (entry.autoSave && result?.url && !isAutoSaveMediaOnScreen(entry)) {
+            _pendingUploads.delete(inputId);
+            hideInlineUploadProgress(inputId);
+            return;
+        }
         if (!result?.url) {
             current.done = true;
             current.result = result || null;
@@ -25172,9 +25188,14 @@ function beginTrackedPendingUpload(inputId, uploadSource) {
             current.needsRetry = true;
             // 실패 이유가 이미 적혀 있으면 그대로 둔다. 여기서 일반 문구로 덮으면
             // 방금 남긴 코드가 지워져 다시 아무것도 모르게 된다.
-            const failureMessage = String(current.progressMessage || '').startsWith(isEnglishLocale() ? 'Upload failed (' : '업로드 실패 (')
-                ? current.progressMessage
-                : (isEnglishLocale() ? 'Will retry in order when you save' : '저장할 때 순서대로 다시 시도할게요');
+            const connectionFailed = String(current.progressMessage || '').startsWith(isEnglishLocale() ? 'Upload failed (' : '업로드 실패 (');
+            const retrying = connectionFailed && scheduleMediaUploadRetry(inputId, current);
+            if (!retrying) giveUpMediaAutoSave(current.autoSave);
+            const failureMessage = retrying
+                ? t('mediaAutoSave.retrying')
+                : connectionFailed
+                    ? current.progressMessage
+                    : (isEnglishLocale() ? 'Will retry in order when you save' : '저장할 때 순서대로 다시 시도할게요');
             setInlineUploadProgress(inputId, {
                 state: 'uploading',
                 pct: 0,
@@ -25186,8 +25207,12 @@ function beginTrackedPendingUpload(inputId, uploadSource) {
         current.done = true;
         current.result = result;
         current.progress = 100;
-        setInlineUploadProgress(inputId, { state: 'complete', pct: 100 });
-        scheduleInlineUploadProgressHide(inputId);
+        if (current.autoSave) {
+            setInlineUploadProgress(inputId, { pct: 100, message: t('mediaAutoSave.saving') });
+        } else {
+            setInlineUploadProgress(inputId, { state: 'complete', pct: 100 });
+            scheduleInlineUploadProgressHide(inputId);
+        }
         queueAutoAiAnalysis(inputId);
         // 썸네일 대기 표시는 문서에 저장된 원본 미디어에만 보여준다.
         // 파일 선택 직후의 사전 업로드 단계에서는 보이지 않게 하고,
@@ -25207,19 +25232,25 @@ function beginTrackedPendingUpload(inputId, uploadSource) {
             }).catch(() => {});
         }
         setThumbPendingState(inputId, { visible: false });
-    }).catch(() => {
+    }).catch((error) => {
+        console.warn('[upload] 올리기 마무리 실패:', inputId, error?.message || error);
         const current = _pendingUploads.get(inputId);
-        clearPendingUploadDelayTimer(current);
-        if (current) {
-            current.done = true;
-            current.result = null;
-            current.progress = 0;
-            current.needsRetry = true;
+        if (current !== entry) {
+            if (!entry.result?.url) scheduleMediaUploadRetry(inputId, entry);
+            return;
         }
+        clearPendingUploadDelayTimer(current);
+        current.done = true;
+        current.result = null;
+        current.progress = 0;
+        current.needsRetry = true;
+        const retrying = scheduleMediaUploadRetry(inputId, current);
         setInlineUploadProgress(inputId, {
             state: 'uploading',
             pct: 0,
-            message: (isEnglishLocale() ? 'Will retry in order when you save' : '저장할 때 순서대로 다시 시도할게요')
+            message: retrying
+                ? t('mediaAutoSave.retrying')
+                : (isEnglishLocale() ? 'Will retry in order when you save' : '저장할 때 순서대로 다시 시도할게요')
         });
         setThumbPendingState(inputId, { visible: false });
     });
@@ -25953,18 +25984,6 @@ function mergeExerciseItems(type, previousItems = [], currentItems = [], removed
     return Array.from(merged.values());
 }
 
-function upsertExerciseItem(type, previousItems = [], nextItem = null) {
-    const normalized = normalizeExerciseItem(type, nextItem);
-    if (!normalized) return mergeExerciseItems(type, previousItems, [], new Set());
-    const merged = new Map();
-    (Array.isArray(previousItems) ? previousItems : []).forEach((item, index) => {
-        const current = normalizeExerciseItem(type, item, index);
-        if (current) merged.set(current.mediaId, current);
-    });
-    merged.set(normalized.mediaId, normalized);
-    return Array.from(merged.values());
-}
-
 function updateLocalDailyLogCaches(docId, nextData, { updateGallery = true } = {}) {
     if (!docId || !nextData) return;
     updateDailyLogCache(docId, nextData);
@@ -26049,157 +26068,97 @@ async function verifyBackgroundMediaPersisted({ userId, docId, job, result } = {
 
 // 저장할 조각을 만드는 일과 그것을 쓰는 일을 나눈다. 확인이 불발돼 큐에 다시 넣을
 // 때도 같은 조각이 필요한데, 여기서 두 벌로 만들면 조용히 달라진다.
-function buildBackgroundMediaPatch(job, result, baseData = null, docId = '') {
-    if (!job || !result?.url) return null;
-    const nextData = cloneDailyLogData(baseData || getCachedDailyLog(docId) || {});
-
-    if (job.kind === 'diet') {
-        nextData.diet = {
-            ...(nextData.diet || {}),
-            [`${job.slot}Url`]: result.url,
-            [`${job.slot}ThumbUrl`]: result.thumbUrl || null
-        };
-    } else if (job.kind === 'sleep') {
-        nextData.sleepAndMind = {
-            ...(nextData.sleepAndMind || {}),
-            sleepImageUrl: result.url,
-            sleepImageThumbUrl: result.thumbUrl || null
-        };
-    } else if (job.kind === 'cardio') {
-        if (_removedExerciseMediaIds.cardio.has(job.mediaId)) return null;
-        nextData.exercise = {
-            ...(nextData.exercise || {}),
-            cardioList: upsertExerciseItem('cardio', nextData?.exercise?.cardioList || [], {
-                mediaId: job.mediaId,
-                imageUrl: result.url,
-                imageThumbUrl: result.thumbUrl || null,
-                aiAnalysis: job.aiAnalysis || null
-            })
-        };
-    } else if (job.kind === 'strength') {
-        if (_removedExerciseMediaIds.strength.has(job.mediaId)) return null;
-        nextData.exercise = {
-            ...(nextData.exercise || {}),
-            strengthList: upsertExerciseItem('strength', nextData?.exercise?.strengthList || [], {
-                mediaId: job.mediaId,
-                videoUrl: result.url,
-                videoThumbUrl: result.thumbUrl || null,
-                aiAnalysis: job.aiAnalysis || null
-            })
-        };
-    } else {
-        return null;
+//
+// 올린 사진 칸만 담는다. 저장할 때의 하루 기록을 통째로 쓰면 그 뒤에 자동 저장한 사진이 사라지고
+// 지운 사진이 되살아난다. 저장한 뒤 회원이 그 칸을 지웠거나 바꿨으면 null — 쓰지 않는다.
+function buildBackgroundMediaPatch(job, result, docId = '') {
+    const { uid, dateStr } = splitDailyLogDocId(docId);
+    if (!job || !result?.url || !uid || isRecordMediaChangedSince(docId, job, job.queuedAt)) return null;
+    const onScreen = !isDailyLogScreenForOtherDate(dateStr);
+    if (isExerciseMediaKind(job.kind)) {
+        const block = onScreen ? document.getElementById(job.blockId) : null;
+        const sameBlock = block && String(block.dataset.mediaId || '') === job.mediaId ? block : null;
+        const incomingItem = buildExerciseMediaItem({
+            job,
+            url: result.url,
+            thumbUrl: result.thumbUrl,
+            analysis: readExerciseBlockAnalysis(sameBlock) || job.aiAnalysis,
+            durationMinutes: readExerciseDurationMinutes(sameBlock) ?? undefined
+        });
+        return incomingItem && { patchBody: { userId: uid, date: dateStr }, exerciseOp: { type: job.kind, incomingItem } };
     }
-
-    const { awarded } = getEffectiveAwardedPointResult(nextData, nextData.awardedPoints || {}, nextData.date || '');
-    nextData.awardedPoints = awarded;
-
-    const patchBody = {};
-    if (job.kind === 'diet') patchBody.diet = nextData.diet;
-    else if (job.kind === 'sleep') patchBody.sleepAndMind = nextData.sleepAndMind;
-    else patchBody.exercise = nextData.exercise;
-
-    return { patchBody, nextData };
+    const analysis = !onScreen ? null
+        : job.kind === 'sleep' ? getCurrentSleepAnalysisFromUi() : collectCurrentDietAnalysisFromUi()[job.slot];
+    const patchBody = buildPhotoSavePatch({
+        uid, dateStr, job, url: result.url, thumbUrl: result.thumbUrl, savedLog: getCachedDailyLog(docId) || {}, analysis
+    });
+    return patchBody && { patchBody, exerciseOp: null };
 }
 
-async function applyBackgroundMediaPatch({ userId, docId, job, result, updateGallery = true, baseData = null }) {
-    if (!userId || !docId || !job || !result?.url) return false;
-    const docRef = doc(db, 'daily_logs', docId);
-    const nextData = cloneDailyLogData(baseData || getCachedDailyLog(docId) || {});
+function applyBackgroundMediaPatch(params) {
+    return enqueueRecordMediaWrite(() => writeBackgroundMediaPatch(params));
+}
 
-    if (job.kind === 'diet') {
-        nextData.diet = {
-            ...(nextData.diet || {}),
-            [`${job.slot}Url`]: result.url,
-            [`${job.slot}ThumbUrl`]: result.thumbUrl || null
-        };
-    } else if (job.kind === 'sleep') {
-        nextData.sleepAndMind = {
-            ...(nextData.sleepAndMind || {}),
-            sleepImageUrl: result.url,
-            sleepImageThumbUrl: result.thumbUrl || null
-        };
-    } else if (job.kind === 'cardio') {
-        if (_removedExerciseMediaIds.cardio.has(job.mediaId)) return false;
-        const nextItem = {
-            mediaId: job.mediaId,
-            imageUrl: result.url,
-            imageThumbUrl: result.thumbUrl || null,
-            aiAnalysis: job.aiAnalysis || null
-        };
-        nextData.exercise = {
-            ...(nextData.exercise || {}),
-            cardioList: upsertExerciseItem('cardio', nextData?.exercise?.cardioList || [], nextItem)
-        };
-    } else if (job.kind === 'strength') {
-        if (_removedExerciseMediaIds.strength.has(job.mediaId)) return false;
-        const nextItem = {
-            mediaId: job.mediaId,
-            videoUrl: result.url,
-            videoThumbUrl: result.thumbUrl || null,
-            aiAnalysis: job.aiAnalysis || null
-        };
-        nextData.exercise = {
-            ...(nextData.exercise || {}),
-            strengthList: upsertExerciseItem('strength', nextData?.exercise?.strengthList || [], nextItem)
-        };
-    } else {
-        return false;
-    }
-
-    const { awarded } = getEffectiveAwardedPointResult(nextData, nextData.awardedPoints || {}, nextData.date || '');
-    nextData.awardedPoints = awarded;
-
-    const patchBody = {};
-
-    if (job.kind === 'diet') {
-        patchBody.diet = nextData.diet;
-    } else if (job.kind === 'sleep') {
-        patchBody.sleepAndMind = nextData.sleepAndMind;
-    } else {
-        patchBody.exercise = nextData.exercise;
-    }
-
-    const committedData = {
-        ...nextData,
-        timestamp: new Date().toISOString()
-    };
+async function writeBackgroundMediaPatch({ userId, docId, job, result, updateGallery = true }) {
+    const user = auth.currentUser;
+    const built = user?.uid === userId ? buildBackgroundMediaPatch(job, result, docId) : null;
+    if (!built) return false;
+    const { exerciseOp } = built;
+    let { patchBody } = built;
+    const { dateStr } = splitDailyLogDocId(docId);
+    let serverLog = null;
 
     try {
-        await withRejectingTimeout(
-            setDoc(docRef, { ...patchBody, timestamp: serverTimestamp() }, { merge: true }),
-            BACKGROUND_MEDIA_PATCH_TIMEOUT_MS,
-            'background_media_patch_timeout'
-        );
+        if (exerciseOp) {
+            serverLog = await withRejectingTimeout(
+                writeExerciseListSnapshot({ user, docId, dateStr, ...exerciseOp }),
+                BACKGROUND_MEDIA_PATCH_TIMEOUT_MS,
+                'background_media_patch_timeout'
+            );
+            patchBody = { ...patchBody, exercise: serverLog.exercise };
+        } else {
+            await withRejectingTimeout(
+                setDoc(doc(db, 'daily_logs', docId), { ...patchBody, timestamp: serverTimestamp() }, { merge: true }),
+                BACKGROUND_MEDIA_PATCH_TIMEOUT_MS,
+                'background_media_patch_timeout'
+            );
+        }
+        dropQueuedMediaPatch(userId, docId, job);
+        rememberRecordMediaWrite(userId, docId, job, { patchBody, serverLog });
     } catch (error) {
         const isConnectivityDelay = noteFirestoreConnectivityFailure(error, 'background media patch')
             || isFirestoreConnectivityIssue(error)
             || isOfflineSaveCandidateError(error);
         if (!isConnectivityDelay) throw error;
-        queueBackgroundMediaPatchRetry({
-            userId,
-            docId,
-            job,
-            patchBody,
-            committedData
-        });
+        queueBackgroundMediaPatchRetry({ userId, docId, job, patchBody, committedData: null, exerciseOp });
         scheduleBackgroundMediaPatchFlush('background_media_patch_timeout');
         console.warn('[background-media] daily log patch deferred:', docId, error?.message || error);
     }
 
-    runBackgroundMediaFollowup('local cache refresh', () => {
-        updateLocalDailyLogCaches(docId, committedData, { updateGallery });
-    });
+    const before = getCachedDailyLog(docId) || serverLog;
+    const committedData = {
+        ...applyMediaWriteToLog(applyMediaPatchToLog(before || {}, patchBody), { job, item: exerciseOp?.incomingItem }),
+        timestamp: new Date().toISOString()
+    };
+    if (before) {
+        committedData.awardedPoints = getEffectiveAwardedPointResult(committedData, before.awardedPoints || {}, dateStr).awarded;
+        runBackgroundMediaFollowup('local cache refresh', () => {
+            updateLocalDailyLogCaches(docId, committedData, { updateGallery });
+        });
+    }
+    if (serverLog) syncRecordMediaCheckins({ user, dateStr, docId, saveData: serverLog });
 
-    if (job.kind === 'diet') {
+    // 쓰는 사이에 지웠거나 바꿨거나 다른 날로 옮겼으면 화면은 회원이 한 대로 둔다.
+    const showOnScreen = !isRecordMediaChangedSince(docId, job, job.queuedAt) && !isDailyLogScreenForOtherDate(dateStr);
+    if (showOnScreen && job.kind === 'diet') {
         runBackgroundMediaFollowup('diet preview refresh', () => {
             persistSavedPreview(`diet-img-${job.slot}`, document.getElementById(`preview-${job.slot}`), result.url, result.thumbUrl || null);
         });
-    } else if (job.kind === 'sleep') {
+    } else if (showOnScreen && job.kind === 'sleep') {
         runBackgroundMediaFollowup('sleep preview refresh', () => {
             persistSavedPreview('sleep-img', document.getElementById('preview-sleep'), result.url, result.thumbUrl || null);
         });
-    } else if (job.kind === 'cardio' || job.kind === 'strength') {
+    } else if (showOnScreen) {
         const block = document.getElementById(job.blockId);
         if (block && String(block.dataset.mediaId || '') === job.mediaId) {
             runBackgroundMediaFollowup('exercise preview refresh', () => {
@@ -26218,6 +26177,744 @@ async function applyBackgroundMediaPatch({ userId, docId, job, result, updateGal
         });
     }
     return committedData;
+}
+
+// ── 사진·영상 자동 저장 (2026-12-30) ─────────────────────────────────────
+//
+// 「저장」을 누르지 않아도 사진·영상이 다 올라가면 그 한 장을 바로 기록에 넣는다. 무엇을 쓸지는
+// media-autosave.js 가 정하고 여기는 쓰기·화면·순서를 맡는다.
+//
+// - 쓰기와 지우기는 한 줄로 세운다(_recordMediaWriteChain). 저장이 끝나기 전에 지워도 지운 것이 이긴다.
+// - 지우기·바꾸기는 표(ticket)를 취소한다. 취소된 표는 화면을 건드리지 않는다.
+// - 화면을 다시 불러오지 않는다. 적고 있던 글이 지워진다.
+const MEDIA_SAVED_STATUS_VISIBLE_MS = 12000;
+const MEDIA_AUTOSAVE_FEEDBACK_DELAY_MS = 1200;
+const MEDIA_AUTOSAVE_QUIET_CHECK_MS = 1000;
+const MEDIA_AUTOSAVE_QUIET_CHECK_LIMIT = 90;
+const ROTATED_IMAGE_UPLOAD_DELAY_MS = 1200;
+const EXERCISE_DURATION_SAVE_DELAY_MS = 900;
+
+let _recordMediaWriteChain = Promise.resolve();
+let _mediaAutoSaveBatch = null;
+const _mediaAutoSaveTickets = new Map(); // `${uid}|${날짜}|${종류}|${칸}` -> 가장 새 표
+const _recordMediaChangedAt = new Map(); // `${docId}|${종류}|${칸}` -> 회원이 그 칸을 마지막으로 바꾸거나 지운 시각
+const _recordMediaWrites = new Map(); // docId -> 칸 -> 이 화면에서 그 칸에 한 일(applyMediaWriteToLog)
+const _autoSavedMediaDates = new Map(); // 원본 주소 -> 그 사진을 넣은 날짜
+const _rotatedImageUploadTimers = new Map(); // inputId -> timer
+const _exerciseDurationSaveTimers = new WeakMap(); // block -> timer
+
+// 하나가 끝나지 않아도 줄이 영영 막히지는 않는다. 「저장」이 가장 오래 걸린다(다시 보내기까지 60초쯤).
+const RECORD_MEDIA_WRITE_TURN_LIMIT_MS = 90000;
+
+function enqueueRecordMediaWrite(task) {
+    const run = _recordMediaWriteChain.then(task);
+    _recordMediaWriteChain = withAsyncTimeout(run, RECORD_MEDIA_WRITE_TURN_LIMIT_MS, 'record_media_write_turn_timeout').catch(() => {});
+    return run;
+}
+
+/** 「저장」이 쓰는 동안 자동 저장·지우기를 세워 둔다. 차례가 오면 풀어 주는 함수를 돌려준다. */
+function holdRecordMediaWrites() {
+    return new Promise((resolve) => {
+        enqueueRecordMediaWrite(() => new Promise((release) => resolve(release)));
+    });
+}
+
+function splitDailyLogDocId(docId = '') {
+    const at = String(docId || '').lastIndexOf('_');
+    return at > 0 ? { uid: docId.slice(0, at), dateStr: docId.slice(at + 1) } : { uid: '', dateStr: '' };
+}
+
+function getRecordMediaSlotKey(job = {}) {
+    return `${job.kind}|${job.slot || job.mediaId || ''}`;
+}
+
+function noteRecordMediaChanged(docId, job) {
+    _recordMediaChangedAt.set(`${docId}|${getRecordMediaSlotKey(job)}`, Date.now());
+}
+
+function isRecordMediaChangedSince(docId, job, since = 0) {
+    return (_recordMediaChangedAt.get(`${docId}|${getRecordMediaSlotKey(job)}`) || 0) > (Number(since) || 0);
+}
+
+/**
+ * 사진 칸 하나에 한 일을 적어 두고, 아직 보내지 않은 하루 기록(오프라인 보관함)에도 되풀이한다.
+ * pending — 지우기를 눌렀지만 아직 서버에 쓰지 않았다. 그 사이에 다시 읽어도 지운 사진을 그리지 않는다.
+ */
+function rememberRecordMediaWrite(uid, docId, job, { patchBody = {}, serverLog = null, removed = false, pending = false } = {}) {
+    const { diet, dietAnalysis, sleepAndMind } = patchBody;
+    const patch = JSON.parse(JSON.stringify({ diet, dietAnalysis, sleepAndMind }));
+    const items = isExerciseMediaKind(job.kind) ? serverLog?.exercise?.[getExerciseListKey(job.kind)] : null;
+    const item = removed ? null : (items || []).find((entry) => entry.mediaId === job.mediaId) || null;
+    const writes = _recordMediaWrites.get(docId) || new Map();
+    const key = getRecordMediaSlotKey(job);
+    const write = { job, removed, pending, item, at: Date.now(), patch: applyMediaPatchToLog(writes.get(key)?.patch, patch) };
+    writes.set(key, write);
+    _recordMediaWrites.set(docId, writes);
+    applyMediaWriteToOutbox(uid, docId, write);
+}
+
+function forgetRecordMediaWrite(docId, job) {
+    _recordMediaWrites.get(docId)?.delete(getRecordMediaSlotKey(job));
+}
+
+/** since 뒤에 한 일과 아직 서버에 못 보낸 일을 겹친다. 겹칠 것이 없으면 받은 것을 그대로 돌려준다. */
+function overlayRecordMediaWrites(uid, docId, log, since = Infinity) {
+    const writes = [...(_recordMediaWrites.get(docId)?.values() || [])].filter((write) => write.pending || write.at >= since);
+    const queued = readBackgroundMediaPatchEntries()
+        .filter((entry) => entry.userId === uid && entry.docId === docId)
+        .map((entry) => {
+            const { diet, dietAnalysis, sleepAndMind, exercise } = entry.patchBody || {};
+            return {
+                job: getQueuedMediaJob(entry),
+                removed: !!entry.exerciseOp?.removedMediaId,
+                item: entry.exerciseOp?.incomingItem || null,
+                patch: JSON.parse(JSON.stringify({ diet, dietAnalysis, sleepAndMind, exercise: entry.exerciseOp ? undefined : exercise }))
+            };
+        });
+    return [...writes, ...queued].reduce((next, write) => applyMediaWriteToLog(next || { awardedPoints: {} }, write), log);
+}
+
+// 휴대폰에 든 그날 기록을 고친다. 없으면 만들지 않는다 — 한 칸짜리를 하루 전부로 믿은 「저장」이 나머지를 비운다.
+function patchCachedDailyLog(docId, patch, { updateGallery = true } = {}) {
+    const cached = getCachedDailyLog(docId);
+    if (cached) updateLocalDailyLogCaches(docId, applyMediaPatchToLog(cached, patch), { updateGallery });
+}
+
+// 소모임 인증도 한 줄로 세운다. 올리자마자 지우면 인증 쓰기와 취소가 엇갈려 지운 날의 인증이 남는다.
+let _recordCheckinChain = Promise.resolve();
+function syncRecordMediaCheckins(params) {
+    _recordCheckinChain = _recordCheckinChain
+        .then(() => syncHabitGroupCheckinsForDailyLog(params))
+        .catch((error) => console.warn('[자동 저장] 소모임 인증 맞추기 실패:', error?.message || error));
+    return _recordCheckinChain;
+}
+
+function findAutoSavedMediaDate(url = '') {
+    return _autoSavedMediaDates.get(String(url || '').trim()) || '';
+}
+
+// 분석을 적을 날짜. 자동 저장한 사진이면 그 사진이 들어간 날이다 — 분석이 도는 사이 자정이 지나도 다른 날에 적지 않는다.
+function resolveAnalysisRecordDate(mediaUrl, reason) {
+    const savedDateStr = findAutoSavedMediaDate(mediaUrl);
+    if (savedDateStr) return savedDateStr;
+    syncSelectedRecordDateToToday({ reloadData: false, reason, onlyIfStaleToday: true });
+    return document.getElementById('selected-date').value;
+}
+
+function resolveRecordMediaJob(inputId, { ensureMediaId = false } = {}) {
+    const id = String(inputId || '');
+    if (id.startsWith('diet-img-')) return { kind: 'diet', slot: id.slice('diet-img-'.length), inputId: id };
+    if (id === 'sleep-img') return { kind: 'sleep', inputId: id };
+    const block = document.getElementById(id)?.closest?.('.exercise-block');
+    if (!block) return null;
+    const kind = getExerciseBlockType(block);
+    const mediaId = ensureMediaId ? ensureExerciseBlockMediaId(block, kind) : String(block.dataset.mediaId || '').trim();
+    return mediaId ? { kind, mediaId, blockId: block.id, inputId: id } : null;
+}
+
+function getRecordMediaTab(job = {}) {
+    return isExerciseMediaKind(job.kind) ? 'exercise' : job.kind;
+}
+
+// 화면에 그려진 날. 자정이 지나 날짜 칸만 오늘로 넘어가도 화면의 사진은 어제 것이다.
+function getRecordScreenDateStr() {
+    return _dailyLogScreenDateStr || getSelectedRecordDateStr();
+}
+
+/** 고른 사진·영상 한 개의 표. 같은 칸에 아직 저장되지 않은 앞 사진이 있으면 그것은 그만둔다. */
+function openMediaAutoSave(inputId, { dateStr = '', file = null, retried = 0 } = {}) {
+    const uid = auth.currentUser?.uid;
+    const job = resolveRecordMediaJob(inputId, { ensureMediaId: true });
+    if (!uid || !job || !dateStr || dateStr > getKstDateString()) return null;
+    const key = `${uid}|${mediaAutoSaveKey(dateStr, job)}`;
+    const previous = _mediaAutoSaveTickets.get(key);
+    if (previous && previous.state !== 'saved') previous.cancelled = true;
+    const docId = `${uid}_${dateStr}`;
+    const ticket = {
+        key, uid, dateStr, docId, job, inputId, file, retried,
+        // 앞 사진이 서버에 있거나 곧 닿는다. 새 사진이 올라가는 중에 지워도 서버에서 지워야 한다.
+        serverMayHave: !!previous && (previous.serverMayHave || ['saving', 'queued', 'saved'].includes(previous.state)),
+        gaveUp: false, state: 'uploading', cancelled: false, url: '', thumbUrl: null, statusUntil: 0
+    };
+    // 같은 사진을 다시 올리는 것은 바꾼 것이 아니다. 바꿨다고 적으면 보관함이 맡아 둔 사진을 옛것으로 보고 버린다.
+    if (!retried) noteRecordMediaChanged(docId, job);
+    _mediaAutoSaveTickets.set(key, ticket);
+    return ticket;
+}
+
+function isMediaAutoSaveCurrent(ticket) {
+    return !!ticket && !ticket.cancelled
+        && _mediaAutoSaveTickets.get(ticket.key) === ticket
+        && auth.currentUser?.uid === ticket.uid;
+}
+
+// 스스로 저장까지 갈 표인가. 다시 올리기를 포기했으면 「저장」이 맡는다.
+function isMediaAutoSaveAlive(ticket) {
+    return isMediaAutoSaveCurrent(ticket) && !ticket.gaveUp && ['uploading', 'saving', 'queued'].includes(ticket.state);
+}
+
+function isAutoSaveMediaOnScreen({ autoSave: ticket } = {}) {
+    if (!isMediaAutoSaveCurrent(ticket) || isDailyLogScreenForOtherDate(ticket.dateStr)) return false;
+    const input = document.getElementById(ticket.inputId);
+    if (!input) return false;
+    if (!isExerciseMediaKind(ticket.job.kind)) return true;
+    return input.closest('.exercise-block')?.dataset.mediaId === ticket.job.mediaId;
+}
+
+function getAutoSaveBlock(ticket) {
+    return isExerciseMediaKind(ticket.job.kind) && isAutoSaveMediaOnScreen({ autoSave: ticket })
+        ? document.getElementById(ticket.inputId).closest('.exercise-block')
+        : null;
+}
+
+function queueMediaAutoSave(entry) {
+    const ticket = entry.autoSave;
+    ticket.url = String(entry.result.url || '').trim();
+    ticket.thumbUrl = entry.result.thumbUrl || null;
+    _autoSavedMediaDates.set(ticket.url, ticket.dateStr);
+    enqueueRecordMediaWrite(() => writeMediaAutoSave(ticket))
+        .catch((error) => console.error('[자동 저장] 사진 저장 실패:', error?.message || error));
+
+    if (!entry.thumbPromise || ticket.thumbUrl) return;
+    // 작은 사진은 원본보다 늦게 온다. 원본을 먼저 저장하고, 오면 그 칸만 채운다.
+    entry.thumbPromise.catch(() => null).then((thumbUrl) => {
+        entry.thumbPromise = null;
+        if (thumbUrl) entry.result.thumbUrl = thumbUrl;
+        ticket.thumbUrl = thumbUrl || null;
+        return enqueueRecordMediaWrite(() => thumbUrl
+            ? writeMediaAutoSave(ticket)
+            : showMediaAutoSaved(ticket));
+    }).catch((error) => console.warn('[자동 저장] 작은 사진 채우기 실패:', error?.message || error));
+}
+
+function getMediaAutoSaveDefaults() {
+    const shareSettings = _accountShareSettings || getCurrentShareSettings();
+    return { userName: shareSettings.hideIdentity ? '' : getUserDisplayName(), shareSettings };
+}
+
+async function writeMediaAutoSave(ticket) {
+    if (!isMediaAutoSaveCurrent(ticket)) {
+        ticket.gaveUp = true;
+        return;
+    }
+    const { uid, docId, dateStr, job, url, thumbUrl } = ticket;
+    const user = auth.currentUser;
+    const block = getAutoSaveBlock(ticket);
+    const cached = getCachedDailyLog(docId);
+    const defaults = getMediaAutoSaveDefaults();
+    // 작은 사진만 채우거나 그 사이 「저장」이 이 사진까지 저장했으면 저장을 다시 알리지 않는다.
+    const alreadySaved = ticket.state === 'saved';
+    let patchBody = { userId: uid, date: dateStr };
+    let exerciseOp = null;
+    let serverLog = null;
+    let sent = null;
+
+    if (isExerciseMediaKind(job.kind)) {
+        sent = { analysis: readExerciseBlockAnalysis(block), durationMinutes: readExerciseDurationMinutes(block) };
+        exerciseOp = { type: job.kind, incomingItem: buildExerciseMediaItem({ job, url, thumbUrl, analysis: sent.analysis, durationMinutes: sent.durationMinutes ?? undefined }), defaults };
+    } else {
+        const analysis = !isAutoSaveMediaOnScreen({ autoSave: ticket }) ? null
+            : job.kind === 'sleep' ? getCurrentSleepAnalysisFromUi() : collectCurrentDietAnalysisFromUi()[job.slot];
+        patchBody = buildPhotoSavePatch({ uid, dateStr, job, url, thumbUrl, savedLog: cached || {}, analysis, defaults });
+    }
+
+    if (!alreadySaved) ticket.state = 'saving';
+    try {
+        if (exerciseOp) {
+            serverLog = await withRejectingTimeout(
+                writeExerciseListSnapshot({ user, docId, dateStr, ...exerciseOp }),
+                BACKGROUND_MEDIA_PATCH_TIMEOUT_MS,
+                'media_autosave_timeout'
+            );
+            patchBody = { ...patchBody, exercise: serverLog.exercise };
+        } else {
+            await withRejectingTimeout(
+                setDoc(doc(db, 'daily_logs', docId), { ...patchBody, timestamp: serverTimestamp() }, { merge: true }),
+                BACKGROUND_MEDIA_PATCH_TIMEOUT_MS,
+                'media_autosave_timeout'
+            );
+        }
+    } catch (error) {
+        if (ticket.cancelled) return;
+        const connectivity = noteFirestoreConnectivityFailure(error, 'media autosave')
+            || isFirestoreConnectivityIssue(error)
+            || isOfflineSaveCandidateError(error);
+        if (!connectivity) {
+            // 규칙 거부처럼 다시 해도 안 되는 실패다. 저장됐다고 말하지 않는다. 「저장」이 남아 있다.
+            if (!alreadySaved) {
+                ticket.state = 'failed';
+                showMediaAutoSaveMessage(ticket, t('mediaAutoSave.failed'));
+            }
+            throw error;
+        }
+        if (!alreadySaved) ticket.state = 'queued';
+        queueBackgroundMediaPatchRetry({ userId: uid, docId, job, patchBody, committedData: null, exerciseOp, autoSave: !alreadySaved });
+        scheduleBackgroundMediaPatchFlush('media_autosave');
+        if (!alreadySaved) showMediaAutoSaveMessage(ticket, t('mediaAutoSave.queued'));
+        console.warn('[자동 저장] 연결이 느려 잠시 뒤 다시 저장:', error?.message || error);
+        return;
+    }
+
+    if (ticket.cancelled) return;
+    dropQueuedMediaPatch(uid, docId, job);
+    ticket.state = 'saved';
+    showMediaAutoSaved(ticket);
+    commitMediaAutoSave({ uid, docId, dateStr, job, patchBody, serverLog, quiet: alreadySaved, announceRunning: !!sent?.analysis });
+
+    // 저장하는 사이에 분석이 끝났거나 시간을 적었으면 그때는 저장된 주소가 없어 넘어갔다. 지금 넣는다.
+    const savedBlock = sent && getAutoSaveBlock(ticket);
+    if (savedBlock) {
+        const analysis = readExerciseBlockAnalysis(savedBlock);
+        const durationMinutes = readExerciseDurationMinutes(savedBlock);
+        if (JSON.stringify({ analysis, durationMinutes }) !== JSON.stringify(sent)) {
+            persistExerciseBlockNow(savedBlock, { announceRunning: !!analysis && !sent.analysis, durationEdited: durationMinutes !== sent.durationMinutes })
+                .catch((error) => console.warn('[자동 저장] 분석·시간 채우기 실패:', error?.message || error));
+        }
+    }
+}
+
+/** 서버에 들어간 뒤의 일: 휴대폰에 든 기록, 점수, 소모임, 안내. */
+function commitMediaAutoSave({ uid, docId, dateStr, job, patchBody, serverLog = null, quiet = false, announceRunning = false }) {
+    const user = auth.currentUser;
+    if (user?.uid !== uid) return;
+    rememberRecordMediaWrite(uid, docId, job, { patchBody, serverLog });
+    // 그날 기록을 아직 못 읽었으면 받은 점수를 모른다. 그때는 점수를 말하지 않고 서버 정산을 기다린다.
+    const before = getCachedDailyLog(docId) || serverLog;
+    const knowsPoints = !!before || (_dailyLogSyncState.state === 'ok' && _dailyLogSyncState.dateStr === dateStr);
+    const committed = {
+        ...applyMediaPatchToLog(before || {}, patchBody),
+        timestamp: new Date().toISOString()
+    };
+    const { awarded, pointsToGive } = getEffectiveAwardedPointResult(committed, before?.awardedPoints || {}, dateStr);
+    const points = knowsPoints ? Math.max(0, Number(pointsToGive) || 0) : 0;
+    if (knowsPoints) committed.awardedPoints = awarded;
+
+    // 이 사진 한 장뿐인 기록을 하루 전부인 것처럼 남기지 않는다. 읽기가 끝나면 거기에 겹친다.
+    if (knowsPoints) updateLocalDailyLogCaches(docId, committed, { updateGallery: true });
+    _dashboardCache.ts = 0;
+    _assetCache.ts = 0;
+    if (quiet) return;
+
+    if (points > 0) {
+        const balanceEl = document.getElementById('point-balance');
+        const nextBalance = (parseInt(balanceEl?.innerText, 10) || 0) + points;
+        if (balanceEl) balanceEl.innerText = nextBalance;
+        renderSimpleProfilePanel({ coins: nextBalance }).catch(onRefreshFailure('프로필 패널'));
+    }
+    const tab = getRecordMediaTab(job);
+    if (knowsPoints && !isDailyLogScreenForOtherDate(dateStr)) renderQuestPoints(tab, awarded);
+    // 화면을 다시 불러오라고 하지 않는다. 적고 있던 감사 일기·체중이 지워진다.
+    reconcileSettlementAfterBackgroundSave(uid, docId, dateStr, knowsPoints ? { expected: awarded } : {});
+    if (serverLog) {
+        // 달리기 모임은 분석이 끝나야 달리기인지 안다. 아직이면 그 말은 분석을 저장할 때 한다.
+        syncRecordMediaCheckins({ user, dateStr, docId, saveData: serverLog, announceRunning });
+        refreshWeeklyActivityCard({ force: true });
+    }
+    setTimeout(() => updateRecordFlowGuides(getVisibleTabName()), 0);
+    addToMediaAutoSaveBatch({ user, tab, dateStr, docId, points, committed });
+}
+
+function renderQuestPoints(tab, awarded = {}) {
+    const [id, points] = tab === 'diet' ? ['quest-diet', awarded.diet && awarded.dietPoints]
+        : tab === 'exercise' ? ['quest-exercise', awarded.exercise && awarded.exercisePoints]
+            : ['quest-mind', awarded.mind && awarded.mindPoints];
+    const el = document.getElementById(id);
+    if (!el || !(Number(points) > 0)) return;
+    el.className = 'quest-check done';
+    el.innerText = `+${points}P`;
+}
+
+// 여러 장이 잇따라 저장되면 한 번만 알린다. 기록했다는 집계는 첫 장에서 바로 남긴다 — 바로 나가도 남도록.
+function addToMediaAutoSaveBatch({ user, tab, dateStr, docId, points, committed }) {
+    if (_mediaAutoSaveBatch && (_mediaAutoSaveBatch.user.uid !== user.uid || _mediaAutoSaveBatch.dateStr !== dateStr)) {
+        clearTimeout(_mediaAutoSaveBatch.timer);
+        finishMediaAutoSaveBatch();
+    }
+    if (!_mediaAutoSaveBatch) {
+        _mediaAutoSaveBatch = { user, tab, dateStr, docId, points: 0, count: 0, timer: 0 };
+        noteRecordSaved({ user, tab, dateStr, saveData: committed });
+    }
+    const batch = _mediaAutoSaveBatch;
+    batch.points += points;
+    batch.count += 1;
+    clearTimeout(batch.timer);
+    batch.timer = setTimeout(finishMediaAutoSaveBatch, MEDIA_AUTOSAVE_FEEDBACK_DELAY_MS);
+}
+
+function finishMediaAutoSaveBatch() {
+    const batch = _mediaAutoSaveBatch;
+    _mediaAutoSaveBatch = null;
+    if (!batch || auth.currentUser?.uid !== batch.user.uid) return;
+    announceMediaAutoSaveBatch(batch)
+        .catch((error) => console.warn('[자동 저장] 저장 뒤 안내 실패:', error?.message || error));
+}
+
+async function announceMediaAutoSaveBatch({ user, tab, dateStr, docId, points, count }) {
+    const firstRecordResultShown = points > 0 && await maybeShowFirstRecordResult({
+        user,
+        tab,
+        pointsEarned: points,
+        currentPoints: parseInt(document.getElementById('point-balance')?.innerText, 10) || 0
+    });
+    if (!firstRecordResultShown) {
+        const note = describeMediaAutoSave({ count, points, dateStr, todayStr: getKstDateString() });
+        if (note) showToast(t(note.key, note.params));
+    }
+    renderSocialChallenges(user).catch(onRefreshFailure('소셜 챌린지'));
+    updateChallengeProgress({ dateStr, dailyLogData: getCachedDailyLog(docId) || {} })
+        .catch((error) => console.warn('[자동 저장] 챌린지 진행도 갱신 실패:', error?.message || error));
+
+    // 별점·공유·게임 권유는 남은 올리기와 분석이 다 끝난 뒤에 한다. 사진을 더 올리는 중에 끼어들지 않는다.
+    for (let attempt = 0; hasUploadsInFlight() || _runningAiAnalyses.size > 0; attempt += 1) {
+        if (attempt >= MEDIA_AUTOSAVE_QUIET_CHECK_LIMIT) return;
+        await new Promise((resolve) => setTimeout(resolve, MEDIA_AUTOSAVE_QUIET_CHECK_MS));
+    }
+    // 그 사이 또 저장됐으면 마지막 것이 권한다. 글을 적는 중이거나 다른 창이 떠 있으면 권하지 않는다.
+    if (_mediaAutoSaveBatch || auth.currentUser?.uid !== user.uid || !isQuietForPlayReview()) return;
+    askAfterRecordSaved({ user, dateStr, savedLog: getCachedDailyLog(docId) || {}, hadUploadFailures: false, firstRecordResultShown });
+}
+
+function showMediaAutoSaveMessage(ticket, message) {
+    if (isAutoSaveMediaOnScreen({ autoSave: ticket })) setInlineUploadProgress(ticket.inputId, { pct: 100, message });
+}
+
+/** 저장된 사진으로 화면을 바꾸고 「저장됐어요 · 지우기」를 잠시 보여 준다. */
+function showMediaAutoSaved(ticket) {
+    if (ticket.state !== 'saved' || !isAutoSaveMediaOnScreen({ autoSave: ticket })) return;
+    const { inputId, url, thumbUrl } = ticket;
+    const block = getAutoSaveBlock(ticket);
+    if (block) persistSavedExerciseBlock(block, url, thumbUrl);
+    else persistSavedPreview(inputId, document.getElementById(ticket.job.kind === 'sleep' ? 'preview-sleep' : `preview-${ticket.job.slot}`), url, thumbUrl);
+
+    ticket.statusUntil = ticket.statusUntil || Date.now() + MEDIA_SAVED_STATUS_VISIBLE_MS;
+    const remaining = ticket.statusUntil - Date.now();
+    if (remaining <= 0) {
+        hideInlineUploadProgress(inputId);
+        return;
+    }
+    setInlineUploadProgress(inputId, { state: 'saved', pct: 100 });
+    scheduleInlineUploadProgressHide(inputId, remaining);
+}
+
+/** 연결이 돌아와 미뤄 둔 저장이 끝났을 때. 앱을 껐다 켠 뒤일 수도 있어 그날 기록을 서버에서 읽어 이어 간다. */
+async function finishQueuedMediaAutoSave(entry, serverLog = null) {
+    const job = getQueuedMediaJob(entry);
+    const patchBody = cloneJsonPayload(entry.patchBody);
+    const ticket = _mediaAutoSaveTickets.get(`${entry.userId}|${mediaAutoSaveKey(patchBody.date, job)}`);
+    if (ticket?.state === 'queued') {
+        ticket.state = 'saved';
+        showMediaAutoSaved(ticket);
+    }
+    commitMediaAutoSave({
+        uid: entry.userId,
+        docId: entry.docId,
+        dateStr: patchBody.date,
+        job,
+        patchBody: serverLog ? { ...patchBody, exercise: serverLog.exercise } : patchBody,
+        serverLog
+    });
+}
+
+/** 스스로 올리기를 그만둔다. 「저장」을 눌러 맡겨 둔 사진이면 보관함이 이어받는다. */
+function giveUpMediaAutoSave(ticket) {
+    if (!ticket) return;
+    ticket.gaveUp = true;
+    const isHandedOver = (findOfflineOutboxEntry(ticket.uid, ticket.docId)?.mediaItems || []).some((item) => isOutboxItemForJob(item, ticket.job));
+    const isShown = [..._pendingUploads.values()].some((entry) => entry.autoSave === ticket);
+    // 다른 날로 옮겨 화면에도 없고 맡긴 데도 없다. 조용히 사라지게 두지 않는다.
+    if (!isHandedOver && !isShown) showToast(t('mediaAutoSave.lostOtherDay', { date: ticket.dateStr }));
+    if (!hasPendingOfflineOutboxEntries()) return;
+    cancelOfflineOutboxRetry();
+    scheduleOfflineOutboxFlush('upload-gave-up');
+}
+
+/** 올리기가 끊겼을 때 스스로 다시 올린다. 약속할 수 있을 때만 true — 아니면 「저장」이 맡는다고 말한다. */
+function scheduleMediaUploadRetry(inputId, entry) {
+    const ticket = entry.autoSave;
+    const delay = nextUploadRetryDelay(ticket?.retried);
+    if (!isMediaAutoSaveCurrent(ticket)) {
+        // 로그아웃한 사이에 끊겼다. 표를 살려 두면 다시 로그인해도 보관함이 이 표를 끝없이 기다린다.
+        if (ticket) ticket.gaveUp = true;
+        return false;
+    }
+    if (!ticket.file || delay === null) {
+        giveUpMediaAutoSave(ticket);
+        return false;
+    }
+    let timer = 0;
+    const retry = () => {
+        clearTimeout(timer);
+        window.removeEventListener('online', retry);
+        if (!isMediaAutoSaveCurrent(ticket)) {
+            ticket.gaveUp = true;
+            return;
+        }
+        if (navigator.onLine === false) {
+            window.addEventListener('online', retry);
+            return;
+        }
+        const isShown = _pendingUploads.get(inputId) === entry;
+        if (isShown && isAutoSaveMediaOnScreen(entry)) {
+            startRecordMediaUpload(inputId, ticket.file, {
+                dateStr: ticket.dateStr,
+                retried: ticket.retried + 1,
+                localThumbDataUrl: entry.localThumbDataUrl
+            });
+            return;
+        }
+        if (isShown) {
+            _pendingUploads.delete(inputId);
+            hideInlineUploadProgress(inputId);
+        }
+        retryMediaUploadOffScreen(inputId, entry);
+    };
+    timer = setTimeout(retry, delay);
+    window.addEventListener('online', retry);
+    return true;
+}
+
+// 다른 날로 옮긴 뒤에도 고른 날에 저장한다. 화면의 칸은 다른 날 것이라 건드리지 않는다.
+function retryMediaUploadOffScreen(inputId, { autoSave: ticket, localThumbDataUrl }) {
+    ticket.retried += 1;
+    const upload = startMediaUpload(ticket.job, ticket.file, ticket.uid, localThumbDataUrl);
+    const entry = { autoSave: ticket, localThumbDataUrl, thumbPromise: upload.thumbPromise || null, result: null };
+    Promise.resolve(upload.promise || upload).catch(() => null).then((result) => {
+        if (!result?.url) {
+            scheduleMediaUploadRetry(inputId, entry);
+            return;
+        }
+        entry.result = result;
+        queueMediaAutoSave(entry);
+    });
+}
+
+function startMediaUpload(job, file, uid, localThumbDataUrl = '', onProgress = () => {}) {
+    const folder = getBackgroundUploadFolderForJob(job);
+    const options = { suppressFailureToast: true, onProgress };
+    return job.kind === 'strength'
+        ? uploadVideoWithThumb(file, folder, uid, localThumbDataUrl, options)
+        : uploadWithThumb(file, folder, uid, options);
+}
+
+function startRecordMediaUpload(inputId, file, { dateStr, retried = 0, localThumbDataUrl = '' }) {
+    const uid = auth.currentUser?.uid;
+    const job = resolveRecordMediaJob(inputId, { ensureMediaId: true });
+    if (!uid || !job) return;
+    const upload = startMediaUpload(job, file, uid, localThumbDataUrl, (pct) => updatePendingUploadProgress(inputId, pct));
+    beginTrackedPendingUpload(inputId, upload, { autoSaveDateStr: dateStr, file, retried });
+}
+
+/** 돌린 사진을 다시 올린다. 여러 번 누르는 동안은 기다렸다가 마지막 것만 올린다. */
+function uploadRotatedImageSoon(img, input, file) {
+    const dateStr = getRecordScreenDateStr();
+    const job = resolveRecordMediaJob(input.id);
+    const uid = auth.currentUser?.uid;
+    const ticket = job && uid ? _mediaAutoSaveTickets.get(`${uid}|${mediaAutoSaveKey(dateStr, job)}`) : null;
+    // 이미 저장된 표도 그만둔다. 늦게 온 작은 사진이 돌리기 전 사진으로 화면을 되돌린다.
+    if (ticket) ticket.cancelled = true;
+    if (job && uid) noteRecordMediaChanged(`${uid}_${dateStr}`, job);
+    // 이제 화면의 사진은 저장된 것과 다르다.
+    img.setAttribute('data-local-draft', 'true');
+    img.removeAttribute('data-saved-url');
+    img.removeAttribute('data-saved-thumb-url');
+    const block = img.closest('.exercise-block');
+    if (block) {
+        block.setAttribute('data-local-draft', 'true');
+        block.removeAttribute('data-url');
+        block.removeAttribute('data-thumb-url');
+    }
+    clearTimeout(_rotatedImageUploadTimers.get(input.id));
+    _rotatedImageUploadTimers.set(input.id, setTimeout(() => {
+        _rotatedImageUploadTimers.delete(input.id);
+        if (getSelectedMediaFile(input) !== file || _pendingUploads.has(input.id) || isDailyLogScreenForOtherDate(dateStr)) return;
+        startRecordMediaUpload(input.id, file, { dateStr });
+    }, ROTATED_IMAGE_UPLOAD_DELAY_MS));
+}
+
+/** 저장된 사진·영상 옆에 적은 운동 시간. 사진이 저절로 저장되니 시간도 함께 저장한다. */
+function saveExerciseDurationSoon(block) {
+    if (!block) return;
+    clearTimeout(_exerciseDurationSaveTimers.get(block));
+    // 적은 날에 저장한다. 누르자마자 다른 날로 옮겨 화면이 바뀌어도 그날 것이다.
+    const dateStr = getRecordScreenDateStr();
+    _exerciseDurationSaveTimers.set(block, setTimeout(() => {
+        persistExerciseBlockNow(block, { dateStr, durationEdited: true });
+    }, EXERCISE_DURATION_SAVE_DELAY_MS));
+}
+
+// ── 사진·영상 지우기 ──
+/** 화면을 비우기 전에 부른다. 무엇을 어느 날에서 지울지, 이미 저장된 것인지 적어 둔다. */
+function planRecordMediaRemoval(inputId) {
+    const uid = auth.currentUser?.uid;
+    const job = resolveRecordMediaJob(inputId);
+    if (!uid || !job) return null;
+    const dateStr = getRecordScreenDateStr();
+    const docId = `${uid}_${dateStr}`;
+    const ticket = _mediaAutoSaveTickets.get(`${uid}|${mediaAutoSaveKey(dateStr, job)}`) || null;
+    const block = document.getElementById(inputId)?.closest('.exercise-block');
+    const preview = document.getElementById(job.kind === 'sleep' ? 'preview-sleep' : `preview-${job.slot}`);
+    const saved = !!ticket?.serverMayHave
+        || ['saving', 'queued', 'saved'].includes(ticket?.state)
+        || !!savedMediaUrl(getCachedDailyLog(docId) || {}, job)
+        || !!(block ? block.getAttribute('data-url') : preview?.getAttribute('data-saved-url'));
+    return { uid, docId, dateStr, job, ticket, saved };
+}
+
+function confirmRecordMediaRemoval(removal) {
+    if (!removal?.saved) return true;
+    return confirm(t(removal.job.kind === 'strength' ? 'mediaAutoSave.confirmDeleteVideo' : 'mediaAutoSave.confirmDelete'));
+}
+
+function removeRecordMedia(removal) {
+    if (!removal) return;
+    const { uid, docId, job, ticket, saved } = removal;
+    if (ticket) {
+        ticket.cancelled = true;
+        if (_mediaAutoSaveTickets.get(ticket.key) === ticket) _mediaAutoSaveTickets.delete(ticket.key);
+    }
+    noteRecordMediaChanged(docId, job);
+    dropQueuedMediaPatch(uid, docId, job);
+    if (!saved) {
+        dropOutboxMediaItem(uid, docId, job);
+        // 「저장」이나 배경 저장이 이 사진을 막 쓰는 중이었을 수 있다. 그 차례가 끝난 뒤 들어가 있으면 지운다.
+        // 그 「저장」이 아직 못 올린 이 사진을 보관함에 막 맡겼으면 그것도 뺀다. 남으면 나중에 올라가 되살아난다.
+        enqueueRecordMediaWrite(() => {
+            dropOutboxMediaItem(uid, docId, job);
+            return savedMediaUrl(getCachedDailyLog(docId) || {}, job) ? deleteRecordMedia(removal) : null;
+        })
+            .catch((error) => {
+                console.error('[사진 지우기] 서버에서 지우지 못함:', error?.message || error);
+                showToast(t('mediaAutoSave.deleteFailed'));
+            });
+        return;
+    }
+    rememberRecordMediaWrite(uid, docId, job, { patchBody: buildPhotoRemovalPatch(removal) || {}, removed: true, pending: true });
+    enqueueRecordMediaWrite(() => deleteRecordMedia(removal)).catch((error) => {
+        forgetRecordMediaWrite(docId, job);
+        console.error('[사진 지우기] 서버에서 지우지 못함:', error?.message || error);
+        showToast(t('mediaAutoSave.deleteFailed'));
+    });
+}
+
+async function deleteRecordMedia({ uid, docId, dateStr, job }) {
+    const user = auth.currentUser;
+    if (user?.uid !== uid) return;
+    const exerciseOp = isExerciseMediaKind(job.kind) ? { type: job.kind, removedMediaId: job.mediaId } : null;
+    let patchBody = exerciseOp ? { userId: uid, date: dateStr } : buildPhotoRemovalPatch({ uid, dateStr, job });
+    let serverLog = null;
+    let queued = false;
+    try {
+        if (exerciseOp) {
+            serverLog = await withRejectingTimeout(
+                writeExerciseListSnapshot({ user, docId, dateStr, ...exerciseOp }),
+                BACKGROUND_MEDIA_PATCH_TIMEOUT_MS,
+                'media_delete_timeout'
+            );
+            patchBody = { ...patchBody, exercise: serverLog.exercise };
+        } else {
+            await withRejectingTimeout(
+                setDoc(doc(db, 'daily_logs', docId), { ...patchBody, timestamp: serverTimestamp() }, { merge: true }),
+                BACKGROUND_MEDIA_PATCH_TIMEOUT_MS,
+                'media_delete_timeout'
+            );
+        }
+        // 지우는 동안 뒤늦게 쌓인 쓰기도 버린다. 남으면 지운 사진이 되살아난다.
+        dropQueuedMediaPatch(uid, docId, job);
+    } catch (error) {
+        const connectivity = noteFirestoreConnectivityFailure(error, 'media delete')
+            || isFirestoreConnectivityIssue(error)
+            || isOfflineSaveCandidateError(error);
+        if (!connectivity) throw error;
+        queued = true;
+        queueBackgroundMediaPatchRetry({ userId: uid, docId, job, patchBody, committedData: null, exerciseOp });
+        scheduleBackgroundMediaPatchFlush('media_delete');
+    }
+
+    rememberRecordMediaWrite(uid, docId, job, { patchBody, removed: true });
+    // 받은 포인트는 그대로 둔다. 서버도 한 번 준 점수를 거두지 않는다.
+    const cached = getCachedDailyLog(docId);
+    if (cached) {
+        const removedFromCache = exerciseOp && !serverLog
+            ? { exercise: { [getExerciseListKey(job.kind)]: mergeExerciseItems(job.kind, cached.exercise?.[getExerciseListKey(job.kind)], [], new Set([job.mediaId])) } }
+            : patchBody;
+        updateLocalDailyLogCaches(docId, applyMediaPatchToLog(cached, removedFromCache), { updateGallery: true });
+    }
+    _dashboardCache.ts = 0;
+    _assetCache.ts = 0;
+    showToast(t(queued ? 'mediaAutoSave.deleteQueued' : 'mediaAutoSave.deleted'));
+    if (serverLog) {
+        syncRecordMediaCheckins({ user, dateStr, docId, saveData: serverLog, announceRunning: false });
+        refreshWeeklyActivityCard({ force: true });
+    }
+}
+
+// 「저장됐어요」 옆 「지우기」. 버튼이 label 안에 있어 그대로 두면 사진 고르기가 열린다.
+function deleteMediaFromStatus(event, uploadArea) {
+    event.preventDefault();
+    event.stopPropagation();
+    const removeBtn = uploadArea.querySelector('.static-remove-btn');
+    if (removeBtn) removeBtn.click();
+    else window.removeExerciseBlock(uploadArea.closest('.exercise-block'));
+}
+
+// ── 저장 버튼과 자동 저장이 같이 쓰는 뒷일 ──
+function noteRecordSaved({ user, tab, dateStr, saveData }) {
+    const notificationAttributed = consumeNotificationRecordAttribution(tab);
+    trackProductEvent('record_saved', {
+        tab,
+        status: 'success',
+        ...(notificationAttributed ? { entry_point: 'notification' } : {}),
+        variant: notificationAttributed ? 'personalized_v1' : 'full'
+    });
+    trackFirstRecordStep('first_record_save_ok', { tab });
+    markFirstRecordMovedDateSaved(dateStr);
+    _firstRecordNudgeUid = '';
+    _secondRecordNudgeUid = '';
+    renderFirstRecordNudge();
+    markSharedImportStep('save_done');
+    finishSharedImportTiming('saved');
+    trackActivationMilestoneAfterSave({ user, selectedDateStr: dateStr, saveData })
+        .catch((error) => console.warn('활성화 이벤트 확인 스킵:', error.message));
+}
+
+/** 저장 뒤 한 박자 쉬고 별점 → 공유 → 게임 가운데 하나만 권한다. */
+function askAfterRecordSaved({ user, dateStr, savedLog, hadUploadFailures = false, firstRecordResultShown = false }) {
+    // 연속 기록을 달성한 앱 회원에게는 저장 직후에 플레이 별점 창을 띄운다(play-review.js).
+    let reviewAsked = null;
+    if (!hadUploadFailures) {
+        askPlayReviewAfterSave({
+            uid: user.uid,
+            getMilestones: () => (_renderedMilestones?.uid === user.uid ? _renderedMilestones.milestones : null),
+            nativeSource: getRememberedNativeAppSource(),
+            nativeVersion: getRememberedNativeAppVersion(),
+            isStillCurrent: () => auth.currentUser?.uid === user.uid,
+            // 앱 주소로 가면 beforeunload 가 불려 갤러리 목록을 비운다(cleanupGalleryResources). 갤러리를 보는 중에는 미룬다.
+            isQuiet: () => getVisibleTabName() !== 'gallery' && isQuietForPlayReview(),
+        }).then((how) => { reviewAsked = how; })
+            .catch((error) => console.warn('[저장 후] 별점 창을 띄우지 못함:', error?.message || error));
+    }
+    // 완료 토스트가 뜬 다음 한 박자 뒤에 공유를 권한다. 별점 창을 띄웠으면 다음 저장으로 미룬다 — 한 순간에 하나만 부탁한다.
+    setTimeout(() => {
+        const shareShown = !reviewAsked && maybeShowShareAfterSave({
+            user,
+            savedLog,
+            dateStr,
+            hadUploadFailures,
+            firstResultShown: firstRecordResultShown
+        });
+        // 그날 첫 저장에서만 게임을 권한다(game-card.js). 다른 창이 먼저 떴으면 그날은 권하지 않는다.
+        if (auth.currentUser?.uid !== user.uid) return;
+        maybeShowGameCard({
+            env: APP_ENV,
+            uid: user.uid,
+            dateStr,
+            today: getKstDateString(),
+            isPartnerApp: window.isClinicMember?.() === true || window.isPartnerCoverMember?.() === true,
+            isQuiet: () => !reviewAsked && !shareShown && !firstRecordResultShown
+                && !hadUploadFailures && isQuietForPlayReview(),
+            track: (name) => trackProductEvent(name)
+        });
+    }, 900);
 }
 
 function getBackgroundUploadFolderForJob(job = {}) {
@@ -26364,31 +27061,11 @@ function runBackgroundMediaSyncJobs({
 
     let failed = 0;
     let deferred = 0;
-    let latestCommittedData = cloneDailyLogData(getCachedDailyLog(docId) || {});
+    let latestCommittedData = null;
     const deferredThumbPatches = [];
     startBackgroundUploadProgressTracker(jobs);
 
     (async () => {
-        let patchChain = Promise.resolve();
-        const applyBackgroundMediaPatchSequentially = ({ job, result, updateGallery = true }) => {
-            const runPatch = patchChain
-                .catch(() => {})
-                .then(async () => {
-                    const committedData = await applyBackgroundMediaPatch({
-                        userId,
-                        docId,
-                        job,
-                        result,
-                        updateGallery,
-                        baseData: latestCommittedData
-                    });
-                    if (committedData) latestCommittedData = committedData;
-                    return committedData;
-                });
-            patchChain = runPatch.catch(() => {});
-            return runPatch;
-        };
-
         const processBackgroundMediaJob = async (job) => {
             let result = null;
             try {
@@ -26403,11 +27080,13 @@ function runBackgroundMediaSyncJobs({
                     retrying: false,
                     retryAttempt: 0
                 });
-                await applyBackgroundMediaPatchSequentially({
+                latestCommittedData = await applyBackgroundMediaPatch({
+                    userId,
+                    docId,
                     job,
                     result,
                     updateGallery: !deferGalleryUntilComplete
-                });
+                }) || latestCommittedData;
                 if (!result.thumbUrl && pendingSnapshot?.thumbPromise) {
                     deferredThumbPatches.push({
                         job,
@@ -26457,14 +27136,15 @@ function runBackgroundMediaSyncJobs({
                     // 반영이 안 됐다면 패치 큐가 다시 시도한다. 모르는 것을 실패라고
                     // 말하면, 실제로는 저장된 사람에게 실패했다고 알리게 된다.
                     console.warn('[background-media] save state unverified, deferring:', job.kind, job.inputId, error?.message || error);
-                    const rebuilt = buildBackgroundMediaPatch(job, result, null, docId);
+                    const rebuilt = buildBackgroundMediaPatch(job, result, docId);
                     if (rebuilt) {
                         queueBackgroundMediaPatchRetry({
                             userId,
                             docId,
                             job,
                             patchBody: rebuilt.patchBody,
-                            committedData: rebuilt.nextData
+                            committedData: null,
+                            exerciseOp: rebuilt.exerciseOp
                         });
                         scheduleBackgroundMediaPatchFlush('background_media_verify_unknown');
                     }
@@ -26509,7 +27189,6 @@ function runBackgroundMediaSyncJobs({
         for (const job of jobs) {
             jobResults.push(await processBackgroundMediaJob(job));
         }
-        await patchChain.catch(() => {});
         deferred = jobResults.filter((result) => result?.deferred).length;
         failed = jobResults.filter((result) => result?.failed).length;
         const terminalFailed = Math.max(0, failed - deferred);
@@ -26542,8 +27221,7 @@ function runBackgroundMediaSyncJobs({
                                 ...deferred.result,
                                 thumbUrl
                             },
-                            updateGallery: true,
-                            baseData: latestCommittedData
+                            updateGallery: true
                         });
                         if (committedData) {
                             latestCommittedData = committedData;
@@ -26616,6 +27294,41 @@ function findOfflineOutboxEntry(userId = '', docId = '') {
         return String(entry?.userId || '').trim() === normalizedUserId
             && String(entry?.docId || '').trim() === normalizedDocId;
     }) || null;
+}
+
+function isOutboxItemForJob(mediaItem = {}, job = {}) {
+    return mediaItem.kind === job.kind && String(mediaItem.slot || mediaItem.mediaId || '') === String(job.slot || job.mediaId || '');
+}
+
+/** 자동 저장했거나 지운 사진은 보관함이 다시 올리지 않게 뺀다. 이미 서버에 저장된 기록의 예비였으면 다 빠질 때 함께 치운다. */
+function dropOutboxMediaItem(uid, docId, job, updateSaveData = (saveData) => saveData, { keepItem = false } = {}) {
+    const entry = findOfflineOutboxEntry(uid, docId);
+    if (!entry) return;
+    const items = Array.isArray(entry.mediaItems) ? entry.mediaItems : [];
+    const dropped = keepItem ? [] : items.filter((item) => isOutboxItemForJob(item, job));
+    const nextEntry = {
+        ...entry,
+        mediaItems: items.filter((item) => !dropped.includes(item)),
+        saveData: updateSaveData(entry.saveData || {})
+    };
+    const finished = entry.savedOnServer && nextEntry.mediaItems.length === 0;
+    const others = readOfflineOutboxEntries().filter((item) => item.id !== entry.id);
+    writeOfflineOutboxEntries(finished ? others : [...others, nextEntry]);
+    if (dropped.length) {
+        clearOfflineOutboxFiles({ id: entry.id, mediaItems: dropped })
+            .catch((error) => console.warn('[보관함] 사진 파일 정리 실패:', error?.message || error));
+        // 이 사진이 올라가기를 기다리느라 미뤄 둔 기록을 이제 보낸다.
+        if (!finished) {
+            cancelOfflineOutboxRetry();
+            scheduleOfflineOutboxFlush('media-saved');
+        }
+    }
+}
+
+function applyMediaWriteToOutbox(uid, docId, write) {
+    // 분석만 쓴 것이면 사진은 아직 보관함에만 있다.
+    const setsMedia = write.removed || !!write.item || patchSetsMediaUrl(write.patch, write.job);
+    dropOutboxMediaItem(uid, docId, write.job, (saveData) => applyMediaWriteToLog(saveData, write), { keepItem: !setsMedia });
 }
 
 function buildOfflineOutboxBlobUrl(entryId = '', blobId = '') {
@@ -26768,6 +27481,12 @@ function mergeOfflineOutboxData(baseData = {}, entry = null) {
     return mergeOfflineOutboxPendingMediaItems(mergedData, entry.mediaItems);
 }
 
+// 기록은 이미 서버에 있는 예비면 올라가는 중인 사진만 겹친다. 저장한 뒤 다른 기기나 체중계가 적은 값을 옛것으로 가리지 않는다.
+function mergePendingOutboxEntry(log, entry) {
+    if (log && entry.savedOnServer) return mergeOfflineOutboxPendingMediaItems(log, entry.mediaItems);
+    return mergeOfflineOutboxData(log || { awardedPoints: {} }, entry);
+}
+
 function isOfflineSaveCandidateError(error = null) {
     const code = String(error?.code || '').trim().toLowerCase();
     const message = String(error?.message || '').trim().toLowerCase();
@@ -26811,7 +27530,7 @@ function cloneJsonPayload(value = {}) {
 function readBackgroundMediaPatchEntries() {
     try {
         const parsed = JSON.parse(localStorage.getItem(BACKGROUND_MEDIA_PATCH_STORAGE_KEY) || '[]');
-        return Array.isArray(parsed) ? parsed : [];
+        return Array.isArray(parsed) ? parsed.map(normalizeQueuedMediaEntry).filter(Boolean) : [];
     } catch (_) {
         return [];
     }
@@ -26836,7 +27555,48 @@ function buildBackgroundMediaPatchKey(userId = '', docId = '', job = {}) {
     return [userId, docId, kind, target].map((part) => String(part || '').trim()).join(':');
 }
 
-function queueBackgroundMediaPatchRetry({ userId = '', docId = '', job = {}, patchBody = {}, committedData = {} } = {}) {
+function getQueuedMediaJob(entry = {}) {
+    return { kind: entry.kind, ...(isExerciseMediaKind(entry.kind) ? { mediaId: entry.target } : { slot: entry.kind === 'sleep' ? '' : entry.target }) };
+}
+
+function getQueuedMediaUrl(entry, job) {
+    const { exerciseOp } = entry;
+    return exerciseOp
+        ? String(exerciseOp.incomingItem?.imageUrl || exerciseOp.incomingItem?.videoUrl || '')
+        : savedMediaUrl(entry.patchBody, job);
+}
+
+// 같은 칸을 더 새로 쓰거나 지웠으면 기다리던 옛 쓰기를 버린다. 남겨 두면 나중에 지운 사진이 되살아난다.
+// writtenPatch 를 주면 같은 사진을 담은 것만 버린다(다른 사진이 기다리는 중이면 그게 더 새것이다).
+function dropQueuedMediaPatch(userId, docId, job, writtenPatch = null) {
+    const key = buildBackgroundMediaPatchKey(userId, docId, job);
+    const entries = readBackgroundMediaPatchEntries();
+    const kept = entries.filter((entry) => entry?.key !== key
+        || (writtenPatch && getQueuedMediaUrl(entry, job) !== savedMediaUrl(writtenPatch, job)));
+    if (kept.length !== entries.length) writeBackgroundMediaPatchEntries(kept);
+    return entries.filter((entry) => !kept.includes(entry));
+}
+
+// 저장 버튼은 화면의 사진을 전부 다시 쓴다. 미뤄 둔 것과 같은 결과를 이미 적었을 때만 버린다 — 저장에 담기지 않은
+// 사진이나, 저장이 되살려 적은 지우기는 남겨 두어야 나중에 바로잡힌다. 그 뒤 회원이 칸을 바꿨으면 옛것이다.
+function dropMediaPatchesCoveredBySave(userId, docId, saveData) {
+    readBackgroundMediaPatchEntries()
+        .filter((entry) => entry.userId === userId && entry.docId === docId)
+        .forEach((entry) => {
+            const job = getQueuedMediaJob(entry);
+            const setsUrl = !!entry.exerciseOp || patchSetsMediaUrl(entry.patchBody, job);
+            const sameResult = setsUrl && savedMediaUrl(saveData, job) === getQueuedMediaUrl(entry, job);
+            if (sameResult || isRecordMediaChangedSince(docId, job, entry.queuedAt || entry.updatedAt)) dropQueuedMediaPatch(userId, docId, job);
+        });
+    // 이 저장에 담긴 사진은 자동 저장이 다시 알리지 않는다(점수·알림이 두 번 나온다).
+    _mediaAutoSaveTickets.forEach((ticket) => {
+        if (ticket.docId === docId && ticket.uid === userId && ticket.url && savedMediaUrl(saveData, ticket.job) === ticket.url) ticket.state = 'saved';
+    });
+}
+
+// exerciseOp: { type, incomingItem? | removedMediaId? } — 운동 목록은 서버 목록을 읽고 고쳐 써야 해서 조각만으로는 다시 쓸 수 없다.
+// committedData 가 null 이면 다시 쓴 뒤 휴대폰에 들고 있는 기록을 덮지 않는다.
+function queueBackgroundMediaPatchRetry({ userId = '', docId = '', job = {}, patchBody = {}, committedData = {}, exerciseOp = null, autoSave = false } = {}) {
     const normalizedUserId = String(userId || '').trim();
     const normalizedDocId = String(docId || '').trim();
     if (!normalizedUserId || !normalizedDocId || !patchBody || typeof patchBody !== 'object') return null;
@@ -26845,6 +27605,15 @@ function queueBackgroundMediaPatchRetry({ userId = '', docId = '', job = {}, pat
     const now = Date.now();
     const entries = readBackgroundMediaPatchEntries();
     const existing = entries.find((entry) => String(entry?.key || '') === key);
+    // 같은 사진의 다른 조각(분석·작은 사진)이 앞의 사진 쓰기를 밀어내지 않게 합친다. 다른 사진이거나 지우기면 새것만 남긴다.
+    const nextUrl = getQueuedMediaUrl({ patchBody, exerciseOp }, job);
+    const samePhoto = !!existing && (exerciseOp
+        ? !!nextUrl && getQueuedMediaUrl(existing, job) === nextUrl
+        : !existing.exerciseOp && (!patchSetsMediaUrl(patchBody, job) || (!!nextUrl && getQueuedMediaUrl(existing, job) === nextUrl)));
+    const nextPatch = samePhoto && !exerciseOp ? applyMediaPatchToLog(existing.patchBody, patchBody) : patchBody;
+    const nextOp = samePhoto && exerciseOp
+        ? { ...existing.exerciseOp, ...exerciseOp, incomingItem: mergeExerciseMediaItem(job.kind, existing.exerciseOp?.incomingItem, exerciseOp.incomingItem) }
+        : exerciseOp;
     const nextEntry = {
         id: String(existing?.id || createClientMediaId('media-patch')).trim(),
         key,
@@ -26854,9 +27623,13 @@ function queueBackgroundMediaPatchRetry({ userId = '', docId = '', job = {}, pat
         target: String(job?.slot || job?.mediaId || '').trim(),
         createdAt: Number(existing?.createdAt || now) || now,
         updatedAt: now,
+        queuedAt: now,
         attempts: Number(existing?.attempts || 0) || 0,
-        patchBody: cloneJsonPayload(patchBody),
-        committedData: buildPersistableSaveData(committedData)
+        patchBody: cloneJsonPayload(nextPatch),
+        committedData: committedData ? buildPersistableSaveData(committedData) : null,
+        // 자동 저장이 미뤄진 것이면 나중에 써졌을 때 점수·인증까지 이어 간다(finishQueuedMediaAutoSave).
+        autoSave: autoSave || (!!existing?.autoSave && samePhoto),
+        ...(nextOp ? { exerciseOp: cloneJsonPayload(nextOp) } : {})
     };
 
     writeBackgroundMediaPatchEntries([
@@ -26874,6 +27647,42 @@ function scheduleBackgroundMediaPatchFlush(reason = 'scheduled') {
             console.warn('[background-media] deferred patch retry failed:', reason, error?.message || error);
         });
     }, BACKGROUND_MEDIA_PATCH_RETRY_DELAY_MS);
+}
+
+async function writeQueuedMediaPatch(entry, user) {
+    // 차례를 기다리는 사이에 회원이 그 칸을 지웠거나 바꿨으면 이 쓰기는 옛것이다.
+    const isCurrent = (item) => item.id === entry.id && item.updatedAt === entry.updatedAt;
+    if (!readBackgroundMediaPatchEntries().some(isCurrent) || auth.currentUser?.uid !== user.uid) return false;
+    const patchBody = cloneJsonPayload(entry.patchBody || {});
+    if (!entry.docId || !Object.keys(patchBody).length) throw new Error('missing background media patch payload');
+    const written = await withRejectingTimeout(
+        entry.exerciseOp
+            ? writeExerciseListSnapshot({ user, docId: entry.docId, dateStr: patchBody.date, ...entry.exerciseOp })
+            : setDoc(doc(db, 'daily_logs', entry.docId), getClientWritableDailyLogData({ ...patchBody, timestamp: serverTimestamp() }), { merge: true }),
+        BACKGROUND_MEDIA_PATCH_TIMEOUT_MS,
+        'background_media_patch_retry_timeout'
+    );
+    // 쓰는 사이에 지웠으면 다음 차례의 지우기가 이어 간다. 저장됐다고 알리지 않는다.
+    const stillCurrent = readBackgroundMediaPatchEntries().some(isCurrent);
+    writeBackgroundMediaPatchEntries(readBackgroundMediaPatchEntries().filter((item) => !isCurrent(item)));
+    if (!stillCurrent) return true;
+
+    const serverLog = entry.exerciseOp ? written : null;
+    if (entry.autoSave) {
+        await finishQueuedMediaAutoSave(entry, serverLog);
+    } else {
+        const removed = !!entry.exerciseOp?.removedMediaId;
+        rememberRecordMediaWrite(user.uid, entry.docId, getQueuedMediaJob(entry), { patchBody, serverLog, removed });
+        patchCachedDailyLog(entry.docId, serverLog ? { exercise: serverLog.exercise } : patchBody);
+        refreshGalleryFromCacheIfVisible();
+        if (serverLog) {
+            syncRecordMediaCheckins({ user, dateStr: patchBody.date, docId: entry.docId, saveData: serverLog });
+            refreshWeeklyActivityCard({ force: true });
+        }
+    }
+    _dashboardCache.ts = 0;
+    _assetCache.ts = 0;
+    return true;
 }
 
 async function flushBackgroundMediaPatchQueue({ quiet = true } = {}) {
@@ -26895,29 +27704,11 @@ async function flushBackgroundMediaPatchQueue({ quiet = true } = {}) {
         let flushedCount = 0;
         for (const entry of pendingEntries) {
             try {
-                const patchBody = cloneJsonPayload(entry.patchBody || {});
-                if (!entry.docId || !Object.keys(patchBody).length) {
-                    throw new Error('missing background media patch payload');
-                }
-                await withRejectingTimeout(
-                    setDoc(doc(db, 'daily_logs', entry.docId), getClientWritableDailyLogData({ ...patchBody, timestamp: serverTimestamp() }), { merge: true }),
-                    BACKGROUND_MEDIA_PATCH_TIMEOUT_MS,
-                    'background_media_patch_retry_timeout'
-                );
-
-                if (entry.committedData && typeof entry.committedData === 'object') {
-                    updateLocalDailyLogCaches(entry.docId, entry.committedData, { updateGallery: true });
-                    refreshGalleryFromCacheIfVisible();
-                }
-                _dashboardCache.ts = 0;
-                _assetCache.ts = 0;
-
-                entries = entries.filter((item) => item.id !== entry.id);
-                writeBackgroundMediaPatchEntries(entries);
-                flushedCount += 1;
+                // 자동 저장·지우기·「저장」과 같은 줄에 세운다.
+                if (await enqueueRecordMediaWrite(() => writeQueuedMediaPatch(entry, user))) flushedCount += 1;
             } catch (error) {
                 noteFirestoreConnectivityFailure(error, 'background media patch retry');
-                entries = entries.map((item) => {
+                entries = readBackgroundMediaPatchEntries().map((item) => {
                     if (item.id !== entry.id) return item;
                     return {
                         ...item,
@@ -27040,7 +27831,8 @@ function collectOfflineOutboxMediaItems(saveData = {}, backgroundJobs = []) {
     return items;
 }
 
-async function queueOfflineOutboxEntry({ userId = '', docId = '', date = '', saveData = {}, mediaItems = [] } = {}) {
+// savedOnServer: 기록은 이미 서버에 있고 아직 올라가는 사진만 맡긴 예비다. 나중에 보낼 때 사진 칸만 쓴다.
+async function queueOfflineOutboxEntry({ userId = '', docId = '', date = '', saveData = {}, mediaItems = [], savedOnServer = false } = {}) {
     const normalizedUserId = String(userId || '').trim();
     const normalizedDocId = String(docId || '').trim();
     if (!normalizedUserId || !normalizedDocId) return null;
@@ -27075,6 +27867,7 @@ async function queueOfflineOutboxEntry({ userId = '', docId = '', date = '', sav
         createdAt: Number(existingEntry?.createdAt || Date.now()) || Date.now(),
         updatedAt: Date.now(),
         mediaItems: persistedMediaItems,
+        savedOnServer,
         saveData: buildPersistableSaveData(saveData)
     };
 
@@ -27091,6 +27884,13 @@ async function removeOfflineOutboxEntry(userId = '', docId = '') {
     const nextEntries = readOfflineOutboxEntries().filter((entry) => entry.id !== existingEntry.id);
     writeOfflineOutboxEntries(nextEntries);
     return true;
+}
+
+// 보내는 사이에 새로 담긴 것은 남긴다.
+async function removeOfflineOutboxEntryById(entry) {
+    await clearOfflineOutboxFiles(entry).catch(() => {});
+    writeOfflineOutboxEntries(readOfflineOutboxEntries()
+        .filter((item) => item.id !== entry.id || item.updatedAt !== entry.updatedAt));
 }
 
 function upsertOfflineOutboxExerciseMedia(saveData = {}, mediaItem = null, uploadResult = {}, type = 'cardio') {
@@ -27146,6 +27946,84 @@ function patchOfflineOutboxSaveData(saveData = {}, mediaItem = null, uploadResul
     return saveData;
 }
 
+async function uploadOfflineOutboxMedia(entry, mediaItem, uid) {
+    const file = await readOfflineOutboxFile(entry.id, mediaItem);
+    if (!file) throw new Error(`missing cached media:${mediaItem.kind || 'media'}`);
+    const options = { suppressFailureToast: true };
+    const upload = mediaItem.kind === 'strength'
+        ? uploadVideoWithThumb(file, 'exercise_videos', uid, String(mediaItem.localThumbSeed || '').trim(), options)
+        : uploadWithThumb(file, String(mediaItem.folder || '').trim(), uid, options);
+    const result = await upload.promise;
+    const thumbUrl = await upload.thumbPromise.catch(() => null);
+    if (!result?.url) throw new Error(`offline media upload failed:${mediaItem.kind || 'media'}`);
+    return { ...result, thumbUrl: thumbUrl || result.thumbUrl || null };
+}
+
+// 기록은 이미 서버에 있다. 올린 사진 칸만 쓴다 — 저장한 뒤에 바뀐 다른 칸을 옛것으로 덮지 않는다.
+async function flushOutboxMediaOnly(entry, uploads, user) {
+    for (const { mediaItem, result } of uploads) {
+        // 그 사이 로그아웃했으면 쓰지 못한다. 맡아 둔 사진을 남긴다.
+        if (auth.currentUser?.uid !== user.uid) return false;
+        const { kind, slot, mediaId, inputId } = mediaItem;
+        await applyBackgroundMediaPatch({
+            userId: user.uid,
+            docId: entry.docId,
+            job: { kind, slot, mediaId, inputId, blockId: findExerciseBlockByMediaId(mediaId)?.id || '', queuedAt: entry.updatedAt },
+            result
+        });
+    }
+    if (auth.currentUser?.uid !== user.uid) return false;
+    await removeOfflineOutboxEntryById(entry);
+    return true;
+}
+
+function findExerciseBlockByMediaId(mediaId) {
+    return mediaId ? [...document.querySelectorAll('.exercise-block')].find((block) => block.dataset.mediaId === mediaId) || null : null;
+}
+
+// 사진을 올리는 사이에 자동 저장하거나 지운 것이 보관함에 반영돼 있다. 쓰기 직전에 다시 읽는다.
+async function writeOfflineOutboxEntry(entry, uploads, user) {
+    const latest = readOfflineOutboxEntries().find((item) => item.id === entry.id);
+    // 그 사이 「저장」이 끝났거나 새로 담겼으면 지금 든 것은 옛것이다.
+    if (!latest || latest.updatedAt !== entry.updatedAt) return false;
+    const saveData = buildPersistableSaveData(latest.saveData || {});
+    saveData.timestamp = serverTimestamp();
+    uploads
+        .filter(({ mediaItem }) => (latest.mediaItems || []).some((item) => item.blobId === mediaItem.blobId))
+        .forEach(({ mediaItem, result }) => patchOfflineOutboxSaveData(saveData, mediaItem, result));
+
+    const { awarded } = getEffectiveAwardedPointResult(
+        saveData,
+        saveData.awardedPoints || {},
+        saveData.date || entry.date || ''
+    );
+    saveData.awardedPoints = awarded;
+
+    await withRejectingTimeout(
+        setDoc(doc(db, 'daily_logs', entry.docId), getClientWritableDailyLogData(saveData), { merge: true }),
+        BACKGROUND_MEDIA_PATCH_TIMEOUT_MS,
+        'offline_outbox_flush_timeout'
+    );
+    dropMediaPatchesCoveredBySave(user.uid, entry.docId, saveData);
+    syncRecordMediaCheckins({ user, docId: entry.docId, dateStr: entry.date, saveData });
+
+    const hydratedData = mergeOfflineOutboxData(getCachedDailyLog(entry.docId) || {}, {
+        saveData: {
+            ...latest.saveData,
+            ...saveData,
+            timestamp: new Date().toISOString()
+        }
+    });
+    delete hydratedData._offlinePending;
+    updateDailyLogCache(entry.docId, hydratedData);
+    upsertGalleryCacheItem(entry.docId, hydratedData);
+    refreshGalleryFromCacheIfVisible();
+    _dashboardCache.ts = 0;
+    _assetCache.ts = 0;
+    await removeOfflineOutboxEntryById(entry);
+    return true;
+}
+
 async function flushOfflineOutbox({ quiet = false } = {}) {
     if (_offlineOutboxFlushPromise) {
         return _offlineOutboxFlushPromise;
@@ -27156,8 +28034,7 @@ async function flushOfflineOutbox({ quiet = false } = {}) {
         const user = auth.currentUser;
         if (!user?.uid) return 0;
 
-        let entries = readOfflineOutboxEntries();
-        const pendingEntries = entries
+        const pendingEntries = readOfflineOutboxEntries()
             .filter((entry) => String(entry?.userId || '').trim() === user.uid)
             .sort((a, b) => Number(a.updatedAt || 0) - Number(b.updatedAt || 0));
 
@@ -27165,78 +28042,18 @@ async function flushOfflineOutbox({ quiet = false } = {}) {
 
         let flushedCount = 0;
         for (const entry of pendingEntries) {
+            const mediaItems = Array.isArray(entry.mediaItems) ? entry.mediaItems : [];
+            // 이 화면이 아직 올리고 있는 사진이면 기다린다. 같은 사진을 두 번 올려 서로 덮는다.
+            if (mediaItems.some((item) => isMediaAutoSaveAlive(_mediaAutoSaveTickets.get(`${user.uid}|${mediaAutoSaveKey(entry.date, item)}`)))) continue;
             try {
-                const saveData = buildPersistableSaveData(entry.saveData || {});
-                saveData.timestamp = serverTimestamp();
-
-                for (const mediaItem of Array.isArray(entry.mediaItems) ? entry.mediaItems : []) {
-                    const file = await readOfflineOutboxFile(entry.id, mediaItem);
-                    if (!file) {
-                        throw new Error(`missing cached media:${mediaItem.kind || 'media'}`);
-                    }
-
-                    let uploadResult = null;
-                    if (mediaItem.kind === 'strength') {
-                        const pendingUpload = uploadVideoWithThumb(file, 'exercise_videos', user.uid, String(mediaItem.localThumbSeed || '').trim(), {
-                            suppressFailureToast: true
-                        });
-                        const result = await pendingUpload.promise;
-                        const thumbUrl = await pendingUpload.thumbPromise.catch(() => null);
-                        uploadResult = result?.url ? { ...result, thumbUrl: thumbUrl || result.thumbUrl || null } : null;
-                    } else {
-                        const pendingUpload = uploadWithThumb(file, String(mediaItem.folder || '').trim(), user.uid, {
-                            suppressFailureToast: true
-                        });
-                        const result = await pendingUpload.promise;
-                        const thumbUrl = await pendingUpload.thumbPromise.catch(() => null);
-                        uploadResult = result?.url ? { ...result, thumbUrl: thumbUrl || result.thumbUrl || null } : null;
-                    }
-
-                    if (!uploadResult?.url) {
-                        throw new Error(`offline media upload failed:${mediaItem.kind || 'media'}`);
-                    }
-                    patchOfflineOutboxSaveData(saveData, mediaItem, uploadResult);
+                const uploads = [];
+                for (const mediaItem of mediaItems) {
+                    uploads.push({ mediaItem, result: await uploadOfflineOutboxMedia(entry, mediaItem, user.uid) });
                 }
-
-                const { awarded } = getEffectiveAwardedPointResult(
-                    saveData,
-                    saveData.awardedPoints || {},
-                    saveData.date || entry.date || ''
-                );
-                saveData.awardedPoints = awarded;
-
-                await withRejectingTimeout(
-                    setDoc(doc(db, 'daily_logs', entry.docId), getClientWritableDailyLogData(saveData), { merge: true }),
-                    BACKGROUND_MEDIA_PATCH_TIMEOUT_MS,
-                    'offline_outbox_flush_timeout'
-                );
-                await syncHabitGroupCheckinsForDailyLog({
-                    user,
-                    docId: entry.docId,
-                    dateStr: entry.date,
-                    saveData
-                }).catch((error) => {
-                    logOptionalDataTimeout('habit_group_offline_checkin_deferred', error);
-                });
-
-                const hydratedData = mergeOfflineOutboxData(getCachedDailyLog(entry.docId) || {}, {
-                    saveData: {
-                        ...entry.saveData,
-                        ...saveData,
-                        timestamp: new Date().toISOString()
-                    }
-                });
-                delete hydratedData._offlinePending;
-                updateDailyLogCache(entry.docId, hydratedData);
-                upsertGalleryCacheItem(entry.docId, hydratedData);
-                refreshGalleryFromCacheIfVisible();
-                _dashboardCache.ts = 0;
-                _assetCache.ts = 0;
-
-                await clearOfflineOutboxFiles(entry).catch(() => {});
-                entries = entries.filter((item) => item.id !== entry.id);
-                writeOfflineOutboxEntries(entries);
-                flushedCount += 1;
+                const flushed = entry.savedOnServer
+                    ? await flushOutboxMediaOnly(entry, uploads, user)
+                    : await enqueueRecordMediaWrite(() => writeOfflineOutboxEntry(entry, uploads, user));
+                if (flushed) flushedCount += 1;
             } catch (error) {
                 console.warn('[flushOfflineOutbox] replay failed:', entry?.docId, error?.message || error);
             }
@@ -27303,6 +28120,8 @@ function hasPendingOfflineOutboxEntries() {
 // 로그인 직후 한 번. 새로고침해도 보관함을 아무도 비워주지 않아서, 사용자가 저장을
 // 다시 누르는 것 말고는 밀린 기록이 올라갈 길이 없었다.
 window.resumePendingOfflineSaves = function resumePendingOfflineSaves() {
+    flushBackgroundMediaPatchQueue({ quiet: true })
+        .catch((error) => console.warn('[자동 저장] 밀린 사진 저장 실패:', error?.message || error));
     if (!hasPendingOfflineOutboxEntries()) return;
     cancelOfflineOutboxRetry();
     scheduleOfflineOutboxFlush('app-start');
@@ -27368,6 +28187,10 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
         // 돌고 있는 AI 분석이 있으면 먼저 끝낸다. 저장이 블록을 다시 그리면
         // 분석은 결과를 걸어 둘 자리를 잃는다.
         await waitForRunningAiAnalyses();
+        // 읽고 → 모으고 → 쓰고 → 휴대폰 기록을 고칠 때까지 자동 저장·지우기를 세워 둔다. 사이에 끼어들면
+        // 이 저장이 그 사진을 옛 상태로 덮거나 점수를 두 번 더해 보인다. finally 에서 푼다.
+        const releaseRecordMediaWrites = await holdRecordMediaWrites();
+        const saveStartedAt = Date.now();
         markSharedImportStep('save_ready');
         // Firestore 타임아웃 헬퍼 (서버 응답 대기 상한선)
         const withTimeout = (promise, ms, fallback) =>
@@ -27434,12 +28257,22 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                     if (snap?.exists()) oldData = snap.data();
                 } catch (_) {}
             }
+            // 아직 서버에 못 보낸 사진·지우기까지 겹친다. 안 그러면 이 저장이 그것을 되돌린다.
+            oldData = overlayRecordMediaWrites(user.uid, docId, oldData);
             oldData.awardedPoints = oldData.awardedPoints || {};
             latestOldData = oldData;
 
             const backgroundJobs = [];
+            // 아직 올라가는 중이고 다 올라가면 스스로 저장될 사진. 여기서 또 맡으면 두 번 올리고 서로 덮는다.
+            const autoSavingInputs = new Set();
             const queueBackgroundJob = (job) => {
                 if (!job?.inputId) return;
+                const autoSave = _pendingUploads.get(job.inputId)?.autoSave;
+                if (isMediaAutoSaveAlive(autoSave) || (!job.file && isMediaAutoSaveCurrent(autoSave))) {
+                    if (job.file) autoSavingInputs.add(job.inputId);
+                    return;
+                }
+                job.queuedAt = saveStartedAt;
                 const existingJob = backgroundJobs.find(item => item.inputId === job.inputId);
                 if (existingJob) {
                     if (!existingJob.file && isSelectedMediaFileObject(job.file)) existingJob.file = job.file;
@@ -27541,11 +28374,10 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
             const cardioCurrentItems = [];
             cardioBlocks.forEach((block, index) => {
                 const fileInput = block.querySelector('.exer-file');
+                // 사진을 지운 빈 칸이다. 지울 때 이미 적어 두었다 — 여기서 새 번호를 만들어 '지운 것' 에 넣으면
+                // 이 칸에 다시 올린 사진이 저장됐다고 나오고 저장되지 않는다.
+                if (block.hasAttribute('data-user-removed')) return;
                 const mediaId = ensureExerciseBlockMediaId(block, 'cardio');
-                if (block.hasAttribute('data-user-removed')) {
-                    _removedExerciseMediaIds.cardio.add(mediaId);
-                    return;
-                }
                 let url = !ignoreStalePreviewFallback && hasMediaUrl(block.getAttribute('data-url')) ? block.getAttribute('data-url') : null;
                 let thumbUrl = !ignoreStalePreviewFallback && hasMediaUrl(block.getAttribute('data-thumb-url')) ? block.getAttribute('data-thumb-url') : null;
                 let aiAnalysis = null;
@@ -27585,11 +28417,10 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
             for (const [index, block] of strengthBlocks.entries()) {
                 const fileInput = block.querySelector('.exer-file');
                 const previewImg = block.querySelector('.preview-strength-img');
+                // 사진을 지운 빈 칸이다. 지울 때 이미 적어 두었다 — 여기서 새 번호를 만들어 '지운 것' 에 넣으면
+                // 이 칸에 다시 올린 사진이 저장됐다고 나오고 저장되지 않는다.
+                if (block.hasAttribute('data-user-removed')) continue;
                 const mediaId = ensureExerciseBlockMediaId(block, 'strength');
-                if (block.hasAttribute('data-user-removed')) {
-                    _removedExerciseMediaIds.strength.add(mediaId);
-                    continue;
-                }
                 let url = !ignoreStalePreviewFallback && hasMediaUrl(block.getAttribute('data-url')) ? block.getAttribute('data-url') : null;
                 let thumbUrl = !ignoreStalePreviewFallback && hasMediaUrl(block.getAttribute('data-thumb-url')) ? block.getAttribute('data-thumb-url') : null;
                 let aiAnalysis = null;
@@ -27813,7 +28644,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                 // 사용자는 아무 답도 없이 50초를 기다린다.
                 await doSetDoc(DAILY_LOG_PRIMARY_SAVE_STALL_TIMEOUT_MS);
                 primarySaveAcknowledged = true;
-                forgetAnalysisPersistedWithoutSave();
+                dropMediaPatchesCoveredBySave(user.uid, docId, saveData);
                 refreshWeeklyActivityCard({ force: true });
                 noteRecordDateRolledOver(dateRolledOverDuringEdit, selectedDateStr);
             } catch (e) {
@@ -27827,7 +28658,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                     // 재시도는 넉넉하게 — 진짜 느린 회선을 성급하게 포기하지 않는다.
                     await doSetDoc(DAILY_LOG_PRIMARY_SAVE_TIMEOUT_MS);
                     primarySaveAcknowledged = true;
-                    forgetAnalysisPersistedWithoutSave();
+                    dropMediaPatchesCoveredBySave(user.uid, docId, saveData);
                     refreshWeeklyActivityCard({ force: true });
                     noteRecordDateRolledOver(dateRolledOverDuringEdit, selectedDateStr);
                 } else { throw e; }
@@ -27840,18 +28671,24 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
             ).catch((error) => {
                 logOptionalDataTimeout('habit_group_post_save_timeout', error);
             });
-            if (backgroundJobs.length > 0 && offlineOutboxMediaItems.length > 0) {
+            const uploadsLeft = backgroundJobs.length + autoSavingInputs.size;
+            if (uploadsLeft > 0 && offlineOutboxMediaItems.length > 0) {
                 const backupEntry = await queueOfflineOutboxEntry({
                     userId: user.uid,
                     docId,
                     date: selectedDateStr,
                     saveData,
-                    mediaItems: offlineOutboxMediaItems
+                    mediaItems: offlineOutboxMediaItems,
+                    savedOnServer: true
                 }).catch(() => null);
                 backgroundOutboxBackupQueued = !!backupEntry;
                 backgroundOutboxBackupInputIds = new Set((backupEntry?.mediaItems || [])
                     .map((item) => String(item?.inputId || '').trim())
                     .filter(Boolean));
+                // 저장하는 사이에 스스로 올리기를 포기한 사진이 있으면 보관함이 바로 이어받는다.
+                if ([...autoSavingInputs].some((id) => !isMediaAutoSaveAlive(_pendingUploads.get(id)?.autoSave))) {
+                    scheduleOfflineOutboxFlush('upload-gave-up');
+                }
             } else {
                 await removeOfflineOutboxEntry(user.uid, docId).catch(() => {});
             }
@@ -27869,22 +28706,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
             reconcileSettlementAfterSave(user.uid, docId, selectedDateStr, { expected: awarded, refreshIfUnconfirmed: true })
                 .catch((error) => console.info('[settlement] 정산 확인 건너뜀:', error?.message || error));
             const savedTab = ['diet', 'exercise', 'sleep'].includes(getVisibleTabName()) ? getVisibleTabName() : 'dashboard';
-            const notificationAttributed = consumeNotificationRecordAttribution(savedTab);
-            trackProductEvent('record_saved', {
-                tab: savedTab,
-                status: 'success',
-                ...(notificationAttributed ? { entry_point: 'notification' } : {}),
-                variant: notificationAttributed ? 'personalized_v1' : 'full'
-            });
-            trackFirstRecordStep('first_record_save_ok', { tab: savedTab });
-            markFirstRecordMovedDateSaved(selectedDateStr);
-            _firstRecordNudgeUid = '';
-            _secondRecordNudgeUid = '';
-            renderFirstRecordNudge();
-            markSharedImportStep('save_done');
-            finishSharedImportTiming('saved');
-            trackActivationMilestoneAfterSave({ user, selectedDateStr, saveData })
-                .catch((error) => console.warn('활성화 이벤트 확인 스킵:', error.message));
+            noteRecordSaved({ user, tab: savedTab, dateStr: selectedDateStr, saveData });
 
             let firstRecordResultShown = false;
             if (uploadFailures.length > 0) {
@@ -27898,28 +28720,28 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                 });
                 if (!firstRecordResultShown) {
                     showToast(isEnglishLocale()
-                        ? (backgroundJobs.length > 0
-                            ? `🎉 Saved! ${backgroundJobs.length} upload(s) continue in the background.`
+                        ? (uploadsLeft > 0
+                            ? `🎉 Saved! ${uploadsLeft} upload(s) continue in the background.`
                             : '🎉 Saved!')
-                        : (backgroundJobs.length > 0
-                            ? `🎉 저장 완료! ${pointsToGive}P 반영, 업로드 ${backgroundJobs.length}건은 백그라운드에서 이어갑니다.`
+                        : (uploadsLeft > 0
+                            ? `🎉 저장 완료! ${pointsToGive}P 반영, 업로드 ${uploadsLeft}건은 백그라운드에서 이어갑니다.`
                             : `🎉 저장 완료! 새롭게 ${pointsToGive}P 획득!`));
                 }
             } else if (rewardPolicy.isRetroNoPoint) {
                 showToast(isEnglishLocale()
-                    ? (backgroundJobs.length > 0
-                        ? `🎉 Saved! ${backgroundJobs.length} upload(s) continue in the background.`
+                    ? (uploadsLeft > 0
+                        ? `🎉 Saved! ${uploadsLeft} upload(s) continue in the background.`
                         : '🎉 Saved!')
-                    : (backgroundJobs.length > 0
-                        ? `🎉 저장 완료! 업로드 ${backgroundJobs.length}건은 백그라운드에서 이어가고, 2일 이상 지난 기록이라 포인트는 올라가지 않습니다.`
+                    : (uploadsLeft > 0
+                        ? `🎉 저장 완료! 업로드 ${uploadsLeft}건은 백그라운드에서 이어가고, 2일 이상 지난 기록이라 포인트는 올라가지 않습니다.`
                         : `🎉 저장 완료! 2일 이상 지난 기록이라 포인트는 올라가지 않습니다.`));
             } else {
                 showToast(isEnglishLocale()
-                    ? (backgroundJobs.length > 0
-                        ? `🎉 Saved! ${backgroundJobs.length} upload(s) continue in the background.`
+                    ? (uploadsLeft > 0
+                        ? `🎉 Saved! ${uploadsLeft} upload(s) continue in the background.`
                         : '🎉 Your log was updated.')
-                    : (backgroundJobs.length > 0
-                        ? `🎉 저장 완료! 업로드 ${backgroundJobs.length}건은 백그라운드에서 이어갑니다.`
+                    : (uploadsLeft > 0
+                        ? `🎉 저장 완료! 업로드 ${uploadsLeft}건은 백그라운드에서 이어갑니다.`
                         : `🎉 데이터가 업데이트되었습니다.`));
             }
 
@@ -27937,7 +28759,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                 timestamp: new Date().toISOString()
             };
             updateDailyLogCache(docId, galleryHydrationData);
-            if (backgroundJobs.length === 0) {
+            if (uploadsLeft === 0) {
                 upsertGalleryCacheItem(docId, galleryHydrationData);
                 galleryDisplayCount = 0;
                 sortedFilteredDirty = true;
@@ -27947,42 +28769,13 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
             _dashboardCache.ts = 0;
             _assetCache.ts = 0;
             setTimeout(() => updateRecordFlowGuides(getVisibleTabName()), 0);
-            // 연속 기록을 달성한 앱 회원에게는 저장 직후에 플레이 별점 창을 띄운다(play-review.js).
-            let reviewAsked = null;
-            if (uploadFailures.length === 0) {
-                askPlayReviewAfterSave({
-                    uid: user.uid,
-                    getMilestones: () => (_renderedMilestones?.uid === user.uid ? _renderedMilestones.milestones : null),
-                    nativeSource: getRememberedNativeAppSource(),
-                    nativeVersion: getRememberedNativeAppVersion(),
-                    isStillCurrent: () => auth.currentUser?.uid === user.uid,
-                    // 앱 주소로 가면 beforeunload 가 불려 갤러리 목록을 비운다(cleanupGalleryResources). 갤러리를 보는 중에는 미룬다.
-                    isQuiet: () => getVisibleTabName() !== 'gallery' && isQuietForPlayReview(),
-                }).then((how) => { reviewAsked = how; })
-                    .catch((error) => console.warn('[저장 후] 별점 창을 띄우지 못함:', error?.message || error));
-            }
-            // 완료 토스트가 뜬 다음 한 박자 뒤에 공유를 권한다. 별점 창을 띄웠으면 다음 저장으로 미룬다 — 한 순간에 하나만 부탁한다.
-            setTimeout(() => {
-                const shareShown = !reviewAsked && maybeShowShareAfterSave({
-                    user,
-                    savedLog: galleryHydrationData,
-                    dateStr: selectedDateStr,
-                    hadUploadFailures: uploadFailures.length > 0,
-                    firstResultShown: firstRecordResultShown
-                });
-                // 그날 첫 저장에서만 게임을 권한다(game-card.js). 다른 창이 먼저 떴으면 그날은 권하지 않는다.
-                if (auth.currentUser?.uid !== user.uid) return;
-                maybeShowGameCard({
-                    env: APP_ENV,
-                    uid: user.uid,
-                    dateStr: selectedDateStr,
-                    today: getKstDateString(),
-                    isPartnerApp: window.isClinicMember?.() === true || window.isPartnerCoverMember?.() === true,
-                    isQuiet: () => !reviewAsked && !shareShown && !firstRecordResultShown
-                        && uploadFailures.length === 0 && isQuietForPlayReview(),
-                    track: (name) => trackProductEvent(name)
-                });
-            }, 900);
+            askAfterRecordSaved({
+                user,
+                dateStr: selectedDateStr,
+                savedLog: galleryHydrationData,
+                hadUploadFailures: uploadFailures.length > 0,
+                firstRecordResultShown
+            });
 
             const runPostSaveFollowUps = async ({ forceGalleryRefresh = false, dailyLogData = saveData } = {}) => {
                 const challengeDailyLogData = dailyLogData && typeof dailyLogData === 'object'
@@ -28032,21 +28825,22 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
             if (awarded.exercise) { document.getElementById('quest-exercise').className = 'quest-check done'; document.getElementById('quest-exercise').innerText = `+${awarded.exercisePoints || 0}P`; }
             if (awarded.mind) { document.getElementById('quest-mind').className = 'quest-check done'; document.getElementById('quest-mind').innerText = `+${awarded.mindPoints || 0}P`; }
 
-            // data-saved-url 갱신 (다음 저장 시 URL 보존용)
+            // data-saved-url 갱신 (다음 저장 시 URL 보존용). 저장하는 사이에 회원이 지우거나 바꾼 칸은 건드리지 않는다.
+            const untouched = (job) => !isRecordMediaChangedSince(docId, job, saveStartedAt);
             DIET_SLOTS.map((slot) => [slot, dietResults[slot].url, dietResults[slot].thumbUrl]).forEach(([k, url, thumb]) => {
-                if (url) {
+                if (url && untouched({ kind: 'diet', slot: k })) {
                     const pv = document.getElementById(`preview-${k}`);
                     if (pv) persistSavedPreview(`diet-img-${k}`, pv, url, thumb);
                 }
             });
-            persistSavedPreview('sleep-img', document.getElementById('preview-sleep'), sleepUrl, sleepThumbUrl);
+            if (untouched({ kind: 'sleep' })) persistSavedPreview('sleep-img', document.getElementById('preview-sleep'), sleepUrl, sleepThumbUrl);
             cardioBlocks.forEach((block) => {
                 const item = cardioPersistResults.get(block.id);
-                if (item?.imageUrl) persistSavedExerciseBlock(block, item.imageUrl, item.imageThumbUrl);
+                if (item?.imageUrl && untouched({ kind: 'cardio', mediaId: item.mediaId })) persistSavedExerciseBlock(block, item.imageUrl, item.imageThumbUrl);
             });
             strengthBlocks.forEach((block) => {
                 const item = strengthPersistResults.get(block.id);
-                if (item?.videoUrl) persistSavedExerciseBlock(block, item.videoUrl, item.videoThumbUrl);
+                if (item?.videoUrl && untouched({ kind: 'strength', mediaId: item.mediaId })) persistSavedExerciseBlock(block, item.videoUrl, item.videoThumbUrl);
             });
             _latestPreparedShareMedia = [];
             _latestPreparedShareSignature = '';
@@ -28130,7 +28924,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
             }
             showToast(`⚠️ ${errorMsg}`);
         }
-        finally { clearTimeout(saveButtonWatchdog); applySaveButtonLabel(saveBtn, getVisibleTabName()); saveBtn.disabled = false; }
+        finally { releaseRecordMediaWrites(); clearTimeout(saveButtonWatchdog); applySaveButtonLabel(saveBtn, getVisibleTabName()); saveBtn.disabled = false; }
     })();
 });
 
@@ -31942,27 +32736,18 @@ async function analyzeMealPhoto(meal, { auto = false, reanalyze = false, correct
         return;
     }
 
-    // Firebase Storage URL 확보: previewImg.src → _pendingUploads 완료 결과 → data-saved-url
-    let imageUrl = previewImg.src;
-    if (!imageUrl || imageUrl.startsWith('data:') || !isPersistedStorageUrl(imageUrl)) {
-        // 새로 선택한 파일의 pre-upload 완료 여부 확인
-        const inputId = `diet-img-${meal}`;
-        const pending = _pendingUploads.get(inputId);
-        if (pending) {
-            if (!pending.done) {
-                if (!auto) showToast(isEnglishLocale() ? '⏳ The photo is still uploading. Please try again shortly.' : '⏳ 사진 업로드 중입니다. 잠시 후 다시 시도해주세요.');
-                return;
-            }
-            imageUrl = pending.result?.url || null;
-        }
-        // data-saved-url fallback
-        if (!imageUrl || !isPersistedStorageUrl(imageUrl)) {
-            imageUrl = previewImg.getAttribute('data-saved-url') || null;
-        }
-        if (!imageUrl || !isPersistedStorageUrl(imageUrl)) {
-            if (!auto) showToast(isEnglishLocale() ? '⚠️ Please save the photo before analyzing it.' : '⚠️ 사진을 먼저 저장한 후 분석해주세요.');
-            return;
-        }
+    // 원본 주소를 고른다: 방금 올린 것 → 저장된 것 → 화면의 주소. 화면은 작은 사진(썸네일)일 수 있어 맨 뒤다 —
+    // 앞에 두면 작은 사진을 분석하고 그 주소를 원본 자리에 저장한다.
+    const pending = _pendingUploads.get(`diet-img-${meal}`);
+    if (pending && !pending.done) {
+        if (!auto) showToast(isEnglishLocale() ? '⏳ The photo is still uploading. Please try again shortly.' : '⏳ 사진 업로드 중입니다. 잠시 후 다시 시도해주세요.');
+        return;
+    }
+    const imageUrl = [pending?.result?.url, previewImg.getAttribute('data-saved-url'), previewImg.src]
+        .find((url) => isPersistedStorageUrl(url));
+    if (!imageUrl) {
+        if (!auto) showToast(isEnglishLocale() ? '⚠️ Please save the photo before analyzing it.' : '⚠️ 사진을 먼저 저장한 후 분석해주세요.');
+        return;
     }
     const thumbUrl = resolveDietPreviewThumbUrl(meal, imageUrl);
 
@@ -31998,24 +32783,21 @@ async function analyzeMealPhoto(meal, { auto = false, reanalyze = false, correct
             // 분석만 남고 사진 URL이 빠지는 경로를 막기 위해 사진 URL과 분석을 함께 저장한다.
             const user = auth.currentUser;
             if (user) {
-                syncSelectedRecordDateToToday({
-                    reloadData: false,
-                    reason: 'diet-analysis',
-                    onlyIfStaleToday: true
-                });
-                const selectedDateStr = document.getElementById('selected-date').value;
+                const selectedDateStr = resolveAnalysisRecordDate(imageUrl, 'diet-analysis');
                 const docId = `${user.uid}_${selectedDateStr}`;
-                await persistAnalyzedDietPhotoAndResult({
-                    user,
-                    docId,
-                    dateStr: selectedDateStr,
-                    meal,
-                    imageUrl,
-                    thumbUrl,
-                    analysis
+                // 자동 저장·지우기와 같은 줄에 세운다. 차례를 기다리는 사이에 지웠으면 쓰지 않는다.
+                await enqueueRecordMediaWrite(async () => {
+                    if (!isAnalyzedPhotoStillInPlace(previewImg, findAiAnalysisInputIdForSlot(meal), imageUrl)) return;
+                    await persistAnalyzedDietPhotoAndResult({
+                        user,
+                        docId,
+                        dateStr: selectedDateStr,
+                        meal,
+                        imageUrl,
+                        thumbUrl,
+                        analysis
+                    });
                 });
-                // 저장 버튼 없이 서버에 들어갔다. 사진을 지우면 이것도 지워야 한다.
-                noteAnalysisPersistedWithoutSave(meal, docId);
             }
             showToast(isEnglishLocale() ? '✅ AI food analysis complete!' : '✅ AI 식단 분석 완료!');
             updateDietDaySummary();
@@ -33406,7 +34188,7 @@ window.analyzeSleepData = async function({ auto = false, reanalyze = false, corr
     const pendingSleepUrl = pendingSleepUpload?.done ? String(pendingSleepUpload.result?.url || '').trim() : '';
     let sleepUrl = (pendingSleepUrl && isPersistedStorageUrl(pendingSleepUrl))
         ? pendingSleepUrl
-        : previewEl?.getAttribute('data-url');
+        : previewEl?.getAttribute('data-saved-url');
     if (!sleepUrl && previewEl?.src && previewEl.src.startsWith('data:')) {
         try { sleepUrl = await compressImageForAI(previewEl.src); } catch(e) { sleepUrl = previewEl.src; }
     }
@@ -33450,12 +34232,7 @@ window.analyzeSleepData = async function({ auto = false, reanalyze = false, corr
             // Firestore에 수면 분석 결과 저장
             const user = auth.currentUser;
             if (user) {
-                syncSelectedRecordDateToToday({
-                    reloadData: false,
-                    reason: 'sleep-analysis',
-                    onlyIfStaleToday: true
-                });
-                const selectedDateStr = document.getElementById('selected-date').value;
+                const selectedDateStr = resolveAnalysisRecordDate(sleepUrl, 'sleep-analysis');
                 const docId = `${user.uid}_${selectedDateStr}`;
                 // 분석에서 읽은 시간도 같이 남긴다. 분석만 하고 저장 없이 나가면
                 // 점수는 분석에서 읽어 계산되는데 기록에는 안 남아, 나중에 보면
@@ -33466,26 +34243,29 @@ window.analyzeSleepData = async function({ auto = false, reanalyze = false, corr
                 // merge 생성이 조용히 거부된다.
                 const sleepPayload = { sleepAnalysis: analysis };
                 if (filledSleepHours !== null) sleepPayload.sleepHours = filledSleepHours;
-                try {
-                    await setDoc(doc(db, "daily_logs", docId), {
-                        userId: user.uid,
-                        date: selectedDateStr,
-                        sleepAndMind: sleepPayload
-                    }, { merge: true });
-                    // 저장 버튼 없이 서버에 들어갔다. 캡처를 지우면 이것도 지워야 한다.
-                    noteAnalysisPersistedWithoutSave('sleep', docId);
-                } catch (saveError) {
-                    // 규칙에 막히면 화면은 멀쩡한데 아무것도 안 남는다. 최소한 남긴다.
-                    console.error('[sleep] 분석 결과 저장 실패:', saveError?.message || saveError);
-                    showToast(isEnglishLocale() ? '⚠️ The analysis finished but could not be saved. Please tap Save.' : '⚠️ 분석은 됐지만 저장에 실패했어요. 저장 버튼을 눌러 주세요.');
-                }
-                const cachedData = getCachedDailyLog(docId) || {};
-                updateDailyLogCache(docId, {
-                    ...cachedData,
-                    sleepAndMind: {
-                        ...(cachedData.sleepAndMind || {}),
-                        ...sleepPayload
+                await enqueueRecordMediaWrite(async () => {
+                    // 차례를 기다리는 사이에 지웠거나 바꿨으면 쓰지 않는다.
+                    if (!isAnalyzedPhotoStillInPlace(previewEl, findAiAnalysisInputIdForSlot('sleep'), sleepUrl)) return;
+                    const job = { kind: 'sleep' };
+                    const patchBody = { userId: user.uid, date: selectedDateStr, sleepAndMind: sleepPayload };
+                    try {
+                        await withRejectingTimeout(
+                            setDoc(doc(db, "daily_logs", docId), patchBody, { merge: true }),
+                            BACKGROUND_MEDIA_PATCH_TIMEOUT_MS,
+                            'sleep_analysis_patch_timeout'
+                        );
+                        rememberRecordMediaWrite(user.uid, docId, job, { patchBody });
+                    } catch (saveError) {
+                        if (noteFirestoreConnectivityFailure(saveError, 'sleep analysis patch') || isOfflineSaveCandidateError(saveError)) {
+                            queueBackgroundMediaPatchRetry({ userId: user.uid, docId, job, patchBody, committedData: null });
+                            scheduleBackgroundMediaPatchFlush('sleep_analysis');
+                        } else {
+                            showToast(isEnglishLocale() ? '⚠️ The analysis finished but could not be saved. Please tap Save.' : '⚠️ 분석은 됐지만 저장에 실패했어요. 저장 버튼을 눌러 주세요.');
+                        }
+                        // 규칙에 막히면 화면은 멀쩡한데 아무것도 안 남는다. 최소한 남긴다.
+                        console.error('[sleep] 분석 결과 저장 실패:', saveError?.message || saveError);
                     }
+                    patchCachedDailyLog(docId, { sleepAndMind: sleepPayload }, { updateGallery: false });
                 });
             }
         } else {
@@ -34646,7 +35426,7 @@ function buildHabitGroupExerciseSnapshot(saveData = {}, status = {}) {
     };
 }
 
-async function syncHabitGroupCheckinsForDailyLog({ user = auth.currentUser, dateStr = '', docId = '', saveData = {} } = {}) {
+async function syncHabitGroupCheckinsForDailyLog({ user = auth.currentUser, dateStr = '', docId = '', saveData = {}, announceRunning = true } = {}) {
     if (!user?.uid || !dateStr || !docId || !saveData) return { checkedIn: 0, removed: 0 };
     const memberships = await loadMyHabitGroupMemberships(user);
     const activeMemberships = memberships.filter(item => item?.active !== false);
@@ -34661,7 +35441,7 @@ async function syncHabitGroupCheckinsForDailyLog({ user = auth.currentUser, date
         const status = getHabitGroupRecordStatus(group, saveData);
         if (group.requirement?.kind === 'running') {
             // 인증은 서버가 기록을 보고 쓴다. 여기서는 지금 저장한 달리기가 어떻게 됐는지만 말해 준다.
-            announceRunningGroupResult(group, status);
+            if (announceRunning) announceRunningGroupResult(group, status);
             return;
         }
         const checkinId = getHabitGroupCheckinDocId(group.id, dateStr, user.uid);

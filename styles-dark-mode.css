@@ -182,6 +182,11 @@ body.dark-mode .upload-progress-status.is-complete .upload-progress-status__perc
     color: #8BE0AE;
 }
 
+body.dark-mode .upload-progress-status__delete {
+    border-color: rgba(255, 180, 171, 0.36);
+    color: #FFB4AB;
+}
+
 body.dark-mode .upload-progress-status.is-error .upload-progress-status__label,
 body.dark-mode .upload-progress-status.is-error .upload-progress-status__percent {
     color: #FFB4AB;

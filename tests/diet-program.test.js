@@ -77,7 +77,7 @@ describe('diet program helpers', () => {
 
         expect(guide.badge).toContain('2/4');
         expect(guide.status).toContain('2');
-        expect(guide.helper).toContain('2');
+        expect(guide.helper).toContain('저절로 저장');
     });
 
     it('calculates intermittent fasting phases in KST and uses the new static guide copy on past dates', () => {
