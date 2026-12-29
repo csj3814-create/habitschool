@@ -312,7 +312,6 @@ export const EN_MESSAGES = {
     'diet.firstRecordNudge.album': 'Choose from my photos',
     'mediaAutoSave.saving': 'Saving…',
     'mediaAutoSave.saved': 'Saved',
-    'mediaAutoSave.delete': 'Delete',
     'mediaAutoSave.queued': 'Slow connection · it will save once you’re back online',
     'mediaAutoSave.retrying': 'Not uploaded yet · trying again shortly',
     'mediaAutoSave.failed': 'Could not save · please tap Save',

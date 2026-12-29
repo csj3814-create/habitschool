@@ -1753,22 +1753,9 @@ textarea {
     border-color: rgba(38, 166, 91, 0.24);
 }
 
-/* 저장까지 끝난 상태. 막대 대신 「지우기」를 보여 준다. */
-.upload-progress-status.is-saved .upload-progress-status__bar,
-.upload-progress-status__delete[hidden] {
+/* 저장까지 끝난 상태. 다 찬 막대는 감춘다. */
+.upload-progress-status.is-saved .upload-progress-status__bar {
     display: none;
-}
-
-.upload-progress-status__delete {
-    min-height: 36px;
-    padding: 0 14px;
-    border: 1px solid rgba(179, 38, 30, 0.32);
-    border-radius: 999px;
-    background: transparent;
-    color: #b3261e;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
 }
 
 .upload-progress-status.is-complete .upload-progress-status__label,

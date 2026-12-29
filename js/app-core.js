@@ -24763,17 +24763,11 @@ function getInlineUploadProgressEls(inputId) {
             <div class="upload-progress-status__row">
                 <span class="upload-progress-status__label"></span>
                 <span class="upload-progress-status__percent"></span>
-                <button type="button" class="upload-progress-status__delete" hidden></button>
             </div>
             <div class="upload-progress-status__bar">
                 <span class="upload-progress-status__fill"></span>
             </div>
         `;
-        const deleteBtn = statusEl.querySelector('.upload-progress-status__delete');
-        if (deleteBtn) {
-            deleteBtn.textContent = t('mediaAutoSave.delete');
-            deleteBtn.addEventListener('click', (event) => deleteMediaFromStatus(event, uploadArea));
-        }
         uploadArea.appendChild(statusEl);
     }
 
@@ -25088,10 +25082,8 @@ function setInlineUploadProgress(inputId, { state = 'uploading', pct = 0, messag
     const label = message || labelMap[state] || (isEnglishLocale() ? 'Uploading' : '업로드 중');
 
     els.statusEl.hidden = false;
-    // 저장까지 끝났을 때만 「지우기」를 붙인다. 잘못 올린 사진을 바로 되돌리는 자리다.
+    // 지우는 곳은 사진 위 X 하나다(2026-12-30 대표). 여기에 지우기 버튼을 따로 두지 않는다.
     els.statusEl.classList.toggle('is-saved', state === 'saved');
-    const deleteEl = els.statusEl.querySelector?.('.upload-progress-status__delete');
-    if (deleteEl) deleteEl.hidden = state !== 'saved';
     els.statusEl.classList.toggle('is-complete', state === 'complete' || state === 'saved');
     els.statusEl.classList.toggle('is-error', state === 'error');
     els.labelEl.textContent = label;
@@ -26578,7 +26570,7 @@ function showMediaAutoSaveMessage(ticket, message) {
     if (isAutoSaveMediaOnScreen({ autoSave: ticket })) setInlineUploadProgress(ticket.inputId, { pct: 100, message });
 }
 
-/** 저장된 사진으로 화면을 바꾸고 「저장됐어요 · 지우기」를 잠시 보여 준다. */
+/** 저장된 사진으로 화면을 바꾸고 「저장됐어요」를 잠시 보여 준다. */
 function showMediaAutoSaved(ticket) {
     if (ticket.state !== 'saved' || !isAutoSaveMediaOnScreen({ autoSave: ticket })) return;
     const { inputId, url, thumbUrl } = ticket;
@@ -26846,15 +26838,6 @@ async function deleteRecordMedia({ uid, docId, dateStr, job }) {
         syncRecordMediaCheckins({ user, dateStr, docId, saveData: serverLog, announceRunning: false });
         refreshWeeklyActivityCard({ force: true });
     }
-}
-
-// 「저장됐어요」 옆 「지우기」. 버튼이 label 안에 있어 그대로 두면 사진 고르기가 열린다.
-function deleteMediaFromStatus(event, uploadArea) {
-    event.preventDefault();
-    event.stopPropagation();
-    const removeBtn = uploadArea.querySelector('.static-remove-btn');
-    if (removeBtn) removeBtn.click();
-    else window.removeExerciseBlock(uploadArea.closest('.exercise-block'));
 }
 
 // ── 저장 버튼과 자동 저장이 같이 쓰는 뒷일 ──

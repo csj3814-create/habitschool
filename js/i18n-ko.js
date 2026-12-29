@@ -279,7 +279,6 @@ export const KO_MESSAGES = {
     // 사진·영상 자동 저장(2026-12-30, js/media-autosave.js). 「저장」을 눌러야 하는 것은 글과 수치뿐이다.
     'mediaAutoSave.saving': '저장하는 중…',
     'mediaAutoSave.saved': '저장됐어요',
-    'mediaAutoSave.delete': '지우기',
     'mediaAutoSave.queued': '연결이 느려요 · 연결되면 저절로 저장돼요',
     'mediaAutoSave.retrying': '아직 못 올렸어요 · 잠시 뒤 다시 올릴게요',
     'mediaAutoSave.failed': '저장하지 못했어요 · 저장 버튼을 눌러 주세요',
