@@ -7,6 +7,7 @@ const TEST_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = resolve(TEST_DIR, '..');
 
 const ROOT_RUNTIME_FILES = [
+    'about.html',
     'index.html',
     'admin.html',
     'changelog.html',

@@ -258,7 +258,7 @@
           ]
         },
         {
-          "source": "/@(admin|changelog|clinic|community-history|play|privacy|stories|terms|tokenomics)",
+          "source": "/@(about|admin|changelog|clinic|community-history|play|privacy|stories|terms|tokenomics)",
           "headers": [
             {
               "key": "Cache-Control",

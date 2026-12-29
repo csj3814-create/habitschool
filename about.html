@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
+    <title>해빛스쿨(Habit School) - 좋은 습관을 같이 기록하는 앱</title>
+    <meta name="description" content="먹은 걸 사진으로 올리고 운동이랑 잠을 기록하면 AI가 바로 봐 줘요. 응급의학과 전문의 최석재가 만든 습관학교, 해빛스쿨.">
+    <link rel="canonical" href="https://habitschool.kr/about">
+    <link rel="icon" href="/icons/app-icon-192.png">
+    <!--
+        구글 로그인 동의 화면(브랜딩 심사)에 적는 홈페이지. 주소는 https://habitschool.kr/about
+        2026-12-30 구글 회신: 홈페이지와 방침은 직접 소유한 도메인에 있어야 하고, 홈페이지에서 방침 링크가 바로 보여야 한다.
+        index.html 은 habitschool.kr 로 오면 habitschool.web.app 으로 넘기고(로그인 상태가 나뉘지 않게),
+        첫 방문 창이 방침 링크를 가려서 심사용 홈페이지로 쓸 수 없다.
+        그래서 이 파일에는 스크립트를 두지 않는다. 다른 주소로 넘기지도, 창을 띄우지도 않는다.
+        구글 계정 정보 설명은 privacy.html 1-가·2 와 같아야 한다(tests/oauth-homepage.test.js).
+    -->
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; line-height: 1.7; color: #3A2E22; background: #FFF8F0; word-break: keep-all; }
+        .page { max-width: 760px; margin: 0 auto; padding: 24px 20px 40px; }
+        header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 28px; }
+        .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+        .brand img { width: 36px; height: 36px; border-radius: 9px; }
+        nav a, footer a { color: #A84300; font-weight: 600; font-size: 15px; display: inline-block; padding: 6px 0; margin-right: 14px; }
+        h1 { font-size: 28px; line-height: 1.35; margin-bottom: 12px; }
+        h2 { font-size: 19px; margin: 32px 0 10px; }
+        p, li { font-size: 16px; margin-bottom: 8px; }
+        ul { padding-left: 20px; }
+        .by { color: #A84300; font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+        .cta { display: inline-block; margin-top: 12px; background: #B84A00; color: #fff; text-decoration: none; font-weight: 700; font-size: 17px; border-radius: 12px; padding: 13px 22px; }
+        .box { background: #fff; border: 1px solid #F0DCC5; border-radius: 14px; padding: 18px 20px; }
+        .box p:last-child, .box ul:last-child { margin-bottom: 0; }
+        .small { font-size: 14px; color: #6B5B4B; margin-top: 28px; }
+        [lang="en"] { word-break: normal; }
+        .en { border-top: 1px solid #F0DCC5; margin-top: 40px; padding-top: 8px; }
+        footer { border-top: 1px solid #F0DCC5; margin-top: 32px; padding-top: 16px; font-size: 14px; color: #6B5B4B; }
+    </style>
+</head>
+<body>
+<div class="page">
+    <header>
+        <div class="brand"><img src="/icons/app-icon-192.png" alt="" width="36" height="36">해빛스쿨</div>
+        <nav aria-label="약관과 방침">
+            <a href="/privacy">개인정보처리방침</a>
+            <a href="/terms">이용약관</a>
+            <a href="#english" lang="en">English</a>
+        </nav>
+    </header>
+
+    <main>
+        <p class="by">응급의학과 전문의 최석재가 만든 습관학교</p>
+        <h1>해빛스쿨</h1>
+        <p>혼자 하면 잘 안 되더라고요. 그래서 좋은 습관 같이 하는 앱을 만들었어요.</p>
+        <p>먹은 걸 사진으로 올리고 운동이랑 잠을 기록하면 AI가 바로 봐 줘요. 같이 하는 분들은 잘하고 계시네요 하고 응원해 주고요.</p>
+        <a class="cta" href="https://habitschool.web.app/">해빛스쿨 시작하기</a>
+
+        <h2>해빛스쿨에서 하는 일</h2>
+        <ul>
+            <li>식단, 운동, 수면을 사진과 글로 기록하고 AI 분석을 받아요.</li>
+            <li>혈압, 혈당, 체중 같은 건강 지표를 적어 두고 변화를 봐요.</li>
+            <li>갤러리와 소모임에서 기록을 나누고 서로 응원해요.</li>
+        </ul>
+
+        <h2>구글 계정 정보는 이렇게 써요</h2>
+        <div class="box">
+            <p>해빛스쿨은 구글 계정으로 로그인합니다. 로그인할 때 구글에서 받는 정보는 <strong>이메일 주소, 표시 이름, 프로필 사진 주소</strong>이고, 회원을 알아보고 로그인을 처리하는 데 씁니다.</p>
+            <p>구글 로그인으로 지메일, 드라이브, 캘린더를 볼 권한은 요청하지 않습니다.</p>
+            <p>수집 항목과 보관, 삭제 방법은 <a href="/privacy" style="color:#A84300">개인정보처리방침</a>에 모두 적어 두었습니다.</p>
+        </div>
+
+        <p class="small">해빛스쿨은 건강한 생활 습관 형성을 돕는 앱이며, 의학적 진단이나 치료를 제공하지 않습니다. 건강 상태나 증상에 대해서는 반드시 의료 전문가와 상담하세요.</p>
+
+        <section class="en" id="english" lang="en">
+            <h2>About Habit School (해빛스쿨)</h2>
+            <p>해빛스쿨 (Habit School) is a free habit tracker made by Choi Sukjae, an emergency medicine physician in Korea. Members record meals, exercise and sleep, get AI feedback on their records, keep track of health numbers such as blood pressure and weight, and cheer each other on.</p>
+            <h2>How we use Google account data</h2>
+            <div class="box">
+                <p>Members sign in with Google. At sign-in we receive the <strong>email address, display name and profile photo URL</strong> of the account, and use them to identify the member and handle sign-in.</p>
+                <p>Google sign-in does not give us access to Gmail, Drive or Calendar, and we do not ask for it.</p>
+                <p>Read the full <a href="/en/privacy" style="color:#A84300">Privacy Policy</a> and <a href="/en/terms" style="color:#A84300">Terms of Service</a>.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <a href="/privacy">개인정보처리방침</a>
+        <a href="/terms">이용약관</a>
+        <a href="/en/privacy" lang="en">Privacy Policy</a>
+        <a href="/en/terms" lang="en">Terms</a>
+        <p>운영: 해빛스쿨 (개인 운영), 문의: habitschool0@gmail.com</p>
+    </footer>
+</div>
+</body>
+</html>
