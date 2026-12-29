@@ -55,7 +55,7 @@ describe('사진이 없는 칸의 버튼', () => {
     });
 
     it('날짜가 달라 거절될 때와 다른 길로 사진이 숨을 때 모두 불린다', () => {
-        const rejected = app.slice(app.indexOf('const resetRejectedUpload = () => {'), app.indexOf('const render = () => {'));
+        const rejected = app.slice(app.indexOf('const resetRejectedUpload = ('), app.indexOf('const render = () => {'));
         expect(rejected).toContain('hideEmptyPreviewControls(preview)');
         const observer = app.slice(app.indexOf('const observer = new MutationObserver'), app.indexOf('// 오늘의 식단 총평 업데이트'));
         expect(observer).toContain('hideEmptyPreviewControls(el)');

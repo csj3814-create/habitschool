@@ -26,9 +26,9 @@ describe('식단 사진을 한 번에 여러 장', () => {
         expect(body).not.toBe('');
         // eslint-disable-next-line no-new-func
         const spread = new Function(
-            'importDietFilesIntoEmptySlots', 'clearSelectedMediaFile', 'isAcceptedDietImageFile', 'focusDietImportResult', 'showToast', 'isEnglishLocale', 'fitFirstRecordDateToPhotos', 'waitForRecordScreenOfSelectedDate',
+            'importDietFilesIntoEmptySlots', 'clearSelectedMediaFile', 'isAcceptedDietImageFile', 'focusDietImportResult', 'showToast', 'isEnglishLocale', 'fitFirstRecordDateToPhotos', 'waitForRecordScreenOfSelectedDate', 'rememberFirstPhotoRejected',
             `${body}\nreturn spreadMultipleDietFiles;`
-        )(imported, cleared, (f) => String(f.type).startsWith('image/'), () => {}, () => {}, () => false, async () => false, async () => {});
+        )(imported, cleared, (f) => String(f.type).startsWith('image/'), () => {}, () => {}, () => false, async () => false, async () => {}, () => {});
         return { handled: spread(input), input, imported, cleared };
     }
     const photo = (name) => ({ name, type: 'image/jpeg' });
