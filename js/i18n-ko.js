@@ -276,6 +276,22 @@ export const KO_MESSAGES = {
     'diet.firstRecordNudge.desc': '지금 눈앞의 음식을 찍어도 좋고, 오늘이나 어제 찍어 둔 사진도 좋아요. 한 장이면 첫 기록이에요.',
     'diet.firstRecordNudge.camera': '지금 찍기',
     'diet.firstRecordNudge.album': '찍어 둔 사진 고르기',
+    // 아래 저장 버튼(2026-12-30). 할 일이 남았을 때만 "저장하기" 다.
+    'record.saveBar.save': '저장하기',
+    'record.saveBar.saving': '사진 저장하는 중…',
+    'record.saveBar.allSaved': '✓ 모두 저장됐어요',
+    'record.saveBar.unsaved': '아직 저장 전이에요: {items}',
+    'record.saveBar.savedHelper': '더 적으면 저장 버튼으로 바뀌어요.',
+    'record.saveBar.field.media': '사진·영상',
+    'record.saveBar.field.exerciseDetail': '운동 시간·분석',
+    'record.saveBar.field.weight': '체중',
+    'record.saveBar.field.glucose': '공복 혈당',
+    'record.saveBar.field.bloodPressure': '혈압',
+    'record.saveBar.field.steps': '걸음수',
+    'record.saveBar.field.sleepHours': '수면 시간',
+    'record.saveBar.field.meditation': '명상',
+    'record.saveBar.field.gratitude': '감사 일기',
+
     // 사진·영상 자동 저장(2026-12-30, js/media-autosave.js). 「저장」을 눌러야 하는 것은 글과 수치뿐이다.
     'mediaAutoSave.saving': '저장하는 중…',
     'mediaAutoSave.saved': '저장됐어요',
@@ -1416,7 +1432,7 @@ export const KO_MESSAGES = {
     'friends.requestSentByCode': '친구 요청을 보냈어요. 앱에서 수락을 기다려주세요.',
     // 바꿔치기 표에서 옮긴 화면 글 중 코드도 쓰는 것(해외 3단계 E6-4) — 코드에 있던 한국어 그대로
     'quest.notYet': '미달성',
-    'common.removeX': 'X 삭제',
+    'common.removeX': '✕',
     // 팝업 창(해외 3단계 E6-5, 2026-10-29) — 챌린지 완주 보상·계정 삭제
     'challenge.reward.kickerDone': '챌린지 완주',
     'challenge.reward.kickerSettle': '챌린지 정산',
@@ -1465,7 +1481,9 @@ export const KO_MESSAGES = {
     'diet.fastingGraph.needHeight': '키를 입력하면 BMI 단계가 보여요',
     'steps.manual.invalid': '⚠️ 올바른 걸음수를 입력하세요.',
     'steps.manual.tooLarge': '⚠️ 걸음수가 너무 큽니다.',
-    'steps.manual.done': '👟 {count}보 입력 완료!',
+    'steps.manual.done': '👟 {count}보 저장됐어요.',
+    'steps.manual.donePoints': '🎉 {count}보 저장됐어요! {points}P 획득!',
+    'steps.manual.saveFailed': '⚠️ 걸음수를 저장하지 못했어요. 저장하기 버튼을 눌러 주세요.',
     'steps.minutes': '{minutes}분',
     'steps.shot.imageOnly': '⚠️ 이미지 파일만 업로드 가능합니다.',
     'steps.shot.loginRequired': '⚠️ 로그인이 필요합니다.',

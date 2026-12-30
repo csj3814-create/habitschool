@@ -64,7 +64,7 @@ describe('the server pays the gratitude written with mind sharing off', () => {
 });
 
 describe('the app says whether a gratitude was written, never what', () => {
-    const SAVE = APP.split("const gratitudeText = sanitizeText(document.getElementById('gratitude-journal').value, 500);")[1]
+    const SAVE = APP.split("const gratitudeText = sanitizeText(typedGratitude, 500);")[1]
         .split('offlineOutboxMediaItems = collectOfflineOutboxMediaItems(saveData, backgroundJobs);')[0];
 
     it('writes the flag from the text on every save', () => {

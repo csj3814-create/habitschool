@@ -1842,38 +1842,49 @@ textarea {
     color: #2c7b3c;
 }
 
-.static-remove-btn { 
-    display: none; 
-    position: absolute; 
-    top: 15px; 
-    right: 5px; 
-    background: var(--error-light); 
-    border: 1px solid var(--error-border); 
-    color: var(--error-dark); 
-    font-size: var(--font-xs); 
-    font-weight: bold; 
-    cursor: pointer; 
-    padding: 4px 8px; 
-    border-radius: var(--radius-sm); 
-    z-index: 20; 
-    box-shadow: var(--shadow-light); 
+/* 사진·영상 위의 버튼. 지우기는 어느 탭이든 오른쪽 위 동그란 X 하나다(2026-12-30 대표).
+   사진은 가운데에 최대 240px 로 놓여서, 버튼도 칸이 아니라 사진 모서리에 맞춘다. */
+.static-remove-btn,
+.static-rotate-btn {
+    --media-corner: calc(50% - min(50%, 120px) + 6px);
+    display: none;
+    position: absolute;
+    top: 16px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(20, 20, 20, 0.66);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 32px;
+    text-align: center;
+    cursor: pointer;
+    z-index: 20;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* 보이는 것보다 넓게 눌린다(44px). */
+.static-remove-btn::after,
+.static-rotate-btn::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+}
+
+.static-remove-btn {
+    right: var(--media-corner);
 }
 
 .static-rotate-btn {
-    display: none;
-    position: absolute;
-    top: 15px;
-    left: 5px;
-    background: rgba(255,255,255,0.92);
-    border: 1px solid #ccc;
-    color: #333;
-    font-size: 16px;
-    cursor: pointer;
-    padding: 4px 8px;
-    border-radius: var(--radius-sm);
-    z-index: 20;
-    box-shadow: var(--shadow-light);
-    line-height: 1;
+    left: var(--media-corner);
+}
+
+.preview-strength .static-remove-btn {
+    top: 6px;
+    right: 6px;
 }
 
 .smart-upload-box { 
@@ -1914,23 +1925,6 @@ textarea {
     margin-bottom: 15px; 
     background: var(--gray-50); 
     position: relative; 
-}
-
-.block-remove-btn { 
-    position: absolute; 
-    top: -10px; 
-    right: -10px; 
-    background: var(--error-light); 
-    border: 1px solid var(--error-border); 
-    color: var(--error-dark); 
-    font-size: var(--font-xs); 
-    font-weight: bold; 
-    cursor: pointer; 
-    width: 24px; 
-    height: 24px; 
-    border-radius: var(--radius-full); 
-    z-index: 30; 
-    box-shadow: var(--shadow-light); 
 }
 
 .add-btn { 
@@ -6669,6 +6663,13 @@ body.dark-mode .shared-import-option.is-suggested {
     box-shadow: 0 8px 18px rgba(255,179,0,0.28);
 }
 
+/* 저장할 것이 남지 않았다. 눌러야 할 버튼처럼 보이지 않게 한다. */
+.submit-btn.is-settled {
+    background: #E8F5E9;
+    color: #1B5E20;
+    box-shadow: none;
+}
+
 .submit-btn:active { 
     transform: scale(0.97); 
     box-shadow: 0 2px 6px rgba(255,109,0,0.2); 
@@ -8806,7 +8807,7 @@ html.clinic-branded #social-challenge-card ~ * { display: none !important; }
 html.clinic-branded #chat-banner { display: none !important; }
 
 /* 병원 색 단추 위 글자는 흰색(2026-11-18 대표: "홈 화면에 앱 설치 글자를 흰색으로"). 원래는 주황 위 짙은 갈색이었다. */
-html.clinic-theme .submit-btn,
+html.clinic-theme .submit-btn:not(.is-settled),
 html.clinic-theme .submit-btn.install-mode { color: #FFFFFF; }
 html.clinic-branded .tab-btn.active { color: var(--clinic-brand); border-bottom-color: var(--clinic-brand); }
 

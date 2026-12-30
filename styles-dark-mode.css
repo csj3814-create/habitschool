@@ -611,6 +611,11 @@ body.dark-mode .submit-btn {
     background: linear-gradient(135deg, #E68A00 0%, #CC6600 100%);
     box-shadow: 0 4px 14px rgba(230,138,0,0.25);
 }
+body.dark-mode .submit-btn.is-settled {
+    background: #1E2E1E;
+    color: #8BE0AE;
+    box-shadow: none;
+}
 
 /* PWA 배너 */
 body.dark-mode .pwa-install-content {

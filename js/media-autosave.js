@@ -185,13 +185,63 @@ export function applyMediaWriteToLog(log = {}, { job = {}, removed = false, patc
 
 /**
  * 저장을 알리는 한 줄의 문구 열쇠와 값. 여러 장이 잇따라 저장되면 한 번에 모아 말한다.
- * 오늘이 아닌 날에 넣었으면 그 날짜를 말한다 — 자정을 넘기면 어느 날에 들어갔는지 알 수 없다.
+ * 사진 없이 걸음수만 넣었으면 걸음수를 말한다. 오늘이 아닌 날에 넣었으면 그 날짜를 말한다 — 자정을 넘기면 어느 날에 들어갔는지 알 수 없다.
  */
-export function describeMediaAutoSave({ count = 0, points = 0, dateStr = '', todayStr = '' } = {}) {
-    if (!(count > 0)) return null;
+export function describeMediaAutoSave({ count = 0, steps = 0, points = 0, dateStr = '', todayStr = '' } = {}) {
+    if (!(count > 0)) {
+        return steps > 0 ? { key: `steps.manual.${points > 0 ? 'donePoints' : 'done'}`, params: { count: steps.toLocaleString('en-US'), points } } : null;
+    }
     const otherDay = !!dateStr && !!todayStr && dateStr !== todayStr;
     const key = `mediaAutoSave.toast${otherDay ? 'OtherDay' : ''}${points > 0 ? 'Points' : ''}`;
     return { key, params: { n: count, points, date: dateStr } };
+}
+
+const DIET_METRIC_KEYS = ['weight', 'glucose', 'bpSystolic', 'bpDiastolic'];
+
+function isSameRecordValue(a, b) {
+    const left = String(a ?? '').trim();
+    const right = String(b ?? '').trim();
+    if (left === right) return true;
+    return left !== '' && right !== '' && Number(left) === Number(right);
+}
+
+/**
+ * 화면에는 있는데 기록에는 아직 없는 것의 이름들(「저장」이 맡을 것). log 는 휴대폰에 든 그날 기록이다.
+ * form: { metrics, sleepHours, gratitudeChanged, meditationCompletedAt, stepCount, mediaLeft, exerciseDetailLeft }
+ */
+export function listUnsavedRecordFields(log = {}, form = {}) {
+    const mind = log?.sleepAndMind || {};
+    const isMetricChanged = (key) => !isSameRecordValue(form.metrics?.[key], log?.metrics?.[key]);
+    const steps = Number(form.stepCount) || 0;
+    return [
+        form.mediaLeft && 'media',
+        form.exerciseDetailLeft && 'exerciseDetail',
+        isMetricChanged('weight') && 'weight',
+        isMetricChanged('glucose') && 'glucose',
+        (isMetricChanged('bpSystolic') || isMetricChanged('bpDiastolic')) && 'bloodPressure',
+        steps > 0 && steps !== (Number(log?.steps?.count) || 0) && 'steps',
+        !isSameRecordValue(form.sleepHours, mind.sleepHours) && 'sleepHours',
+        form.meditationCompletedAt && form.meditationCompletedAt !== mind.meditationCompletedAt && 'meditation',
+        form.gratitudeChanged && 'gratitude'
+    ].filter(Boolean);
+}
+
+/** 그 탭에 저장된 것이 하나라도 있는가. 아무것도 없는 날에 "모두 저장됐어요" 라고 하지 않는다. */
+export function hasSavedRecordInTab(log = {}, tab = '') {
+    if (tab === 'diet') {
+        return Object.entries(log?.diet || {}).some(([key, value]) => key.endsWith('Url') && !!value)
+            || DIET_METRIC_KEYS.some((key) => String(log?.metrics?.[key] ?? '').trim() !== '');
+    }
+    if (tab === 'exercise') {
+        const { cardioList, strengthList, healthSessions } = log?.exercise || {};
+        return [cardioList, strengthList, healthSessions].some((list) => Array.isArray(list) && list.length > 0)
+            || Number(log?.steps?.count) > 0;
+    }
+    if (tab === 'sleep') {
+        const mind = log?.sleepAndMind || {};
+        return !!(mind.sleepImageUrl || mind.sleepHours || mind.meditationDone || mind.gratitude || log?.gratitudeWritten);
+    }
+    return false;
 }
 
 /** 올리기에 실패한 뒤 몇 번째에 얼마나 쉬었다 다시 할지. 다 쓰면 null — 그때는 「저장」이 맡는다. */

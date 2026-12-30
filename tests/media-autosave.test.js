@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
     applyMediaPatchToLog, applyMediaWriteToLog, buildExerciseMediaItem, buildPhotoRemovalPatch, buildPhotoSavePatch,
-    describeMediaAutoSave, mediaAutoSaveKey, mergeExerciseMediaItem, nextUploadRetryDelay, normalizeQueuedMediaEntry, patchSetsMediaUrl, savedMediaUrl
+    describeMediaAutoSave, hasSavedRecordInTab, listUnsavedRecordFields, mediaAutoSaveKey, mergeExerciseMediaItem, nextUploadRetryDelay, normalizeQueuedMediaEntry, patchSetsMediaUrl, savedMediaUrl
 } from '../js/media-autosave.js';
 import * as ko from '../js/i18n-ko.js';
 import * as en from '../js/i18n-en.js';
@@ -281,5 +281,66 @@ describe('저장 버튼이 쓰는 동안 끼어들지 않는다', () => {
     it('자동 저장은 화면을 다시 불러오지 않는다(적던 글이 지워진다)', () => {
         const commit = APP.split('function commitMediaAutoSave(')[1].split('\nfunction ')[0];
         expect(commit).not.toContain('refreshIfUnconfirmed');
+    });
+});
+
+describe('저장 버튼은 할 일이 남았을 때만 「저장하기」다 (2026-12-30)', () => {
+    const log = {
+        metrics: { weight: '70.0', glucose: '', bpSystolic: '', bpDiastolic: '' },
+        steps: { count: 8000 },
+        sleepAndMind: { sleepHours: 7.5, meditationCompletedAt: 'A', meditationDone: true }
+    };
+    const saved = { metrics: { weight: '70' }, sleepHours: '7.5', stepCount: 8000, meditationCompletedAt: 'A', gratitudeChanged: false, mediaLeft: false };
+
+    it('기록과 같으면 남은 것이 없다. 숫자는 값으로 견준다', () => {
+        expect(listUnsavedRecordFields(log, saved)).toEqual([]);
+        expect(listUnsavedRecordFields({ awardedPoints: {} }, { metrics: {}, sleepHours: '', stepCount: 0 })).toEqual([]);
+    });
+
+    it('운동 시간·분석을 못 넣었으면 다 저장됐다고 하지 않는다', () => {
+        expect(listUnsavedRecordFields(log, { ...saved, exerciseDetailLeft: true })).toEqual(['exerciseDetail']);
+    });
+
+    it('적었거나 지운 칸을 이름으로 짚는다', () => {
+        expect(listUnsavedRecordFields(log, { ...saved, metrics: { weight: '', bpSystolic: '120' } })).toEqual(['weight', 'bloodPressure']);
+        expect(listUnsavedRecordFields(log, { ...saved, stepCount: 9000, sleepHours: '6', meditationCompletedAt: 'B', gratitudeChanged: true, mediaLeft: true }))
+            .toEqual(['media', 'steps', 'sleepHours', 'meditation', 'gratitude']);
+    });
+
+    it('짚는 이름마다 두 언어의 글이 있다', () => {
+        const all = ['media', 'weight', 'glucose', 'bloodPressure', 'steps', 'sleepHours', 'meditation', 'gratitude'];
+        for (const messages of [Object.values(ko)[0], Object.values(en)[0]]) {
+            for (const key of [...all.map((name) => `record.saveBar.field.${name}`), 'record.saveBar.save', 'record.saveBar.saving', 'record.saveBar.allSaved', 'record.saveBar.unsaved', 'record.saveBar.savedHelper', 'steps.manual.done', 'steps.manual.donePoints', 'steps.manual.saveFailed']) {
+                expect(messages[key], key).toBeTruthy();
+            }
+        }
+    });
+
+    it('아무것도 없는 탭에서는 모두 저장됐다고 하지 않는다', () => {
+        for (const tab of ['diet', 'exercise', 'sleep']) expect(hasSavedRecordInTab({ awardedPoints: {} }, tab)).toBe(false);
+        expect(hasSavedRecordInTab({ diet: { lunchUrl: null, lunchThumbUrl: null }, metrics: { weight: '' } }, 'diet')).toBe(false);
+        expect(hasSavedRecordInTab({ diet: { lunchUrl: 'u' } }, 'diet')).toBe(true);
+        expect(hasSavedRecordInTab({ exercise: { cardioList: [], strengthList: [{}] } }, 'exercise')).toBe(true);
+        expect(hasSavedRecordInTab({ gratitudeWritten: true }, 'sleep')).toBe(true);
+    });
+
+    it('걸음수만 넣었으면 걸음수를 말한다', () => {
+        expect(describeMediaAutoSave({ steps: 8500, points: 10 })).toEqual({ key: 'steps.manual.donePoints', params: { count: '8,500', points: 10 } });
+        expect(describeMediaAutoSave({ steps: 500 }).key).toBe('steps.manual.done');
+        expect(describeMediaAutoSave({ count: 1, steps: 500 }).key).toBe('mediaAutoSave.toast');
+    });
+
+    it('걸음수도 사진과 같은 줄에서 쓰고, 읽는 중이던 기록에 겹친다', () => {
+        const fn = APP.slice(APP.indexOf('function saveManualStepsNow()'), APP.indexOf('async function handleStepScreenshot'));
+        expect(fn).toContain('enqueueRecordMediaWrite(');
+        expect(fn).toContain("t('steps.manual.saveFailed')");
+        expect(applyMediaWriteToLog({ steps: { count: 1 } }, { job: { kind: 'steps' }, patch: { steps: { count: 9 } } }).steps.count).toBe(9);
+        expect(APP).toContain('const { diet, dietAnalysis, sleepAndMind, steps } = patchBody;');
+    });
+
+    it('지우는 버튼은 사진·영상마다 X 하나다', () => {
+        const block = APP.slice(APP.indexOf('function addExerciseBlock('), APP.indexOf('window.removeExerciseBlock'));
+        expect(block.match(/removeExerciseMedia\(event, this\)/g)).toHaveLength(2);
+        expect(block).not.toContain('block-remove-btn');
     });
 });

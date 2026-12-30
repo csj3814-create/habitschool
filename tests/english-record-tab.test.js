@@ -70,7 +70,7 @@ describe('영어 기록 탭에 숨겨 둔 칸을 연다', () => {
     // 저장 단추의 이름표(aria-label)는 코드가 탭마다 다시 쓴다(applySaveButtonLabel). data-i18n-aria-label 을 달면 화면 감시가
     // 그 이름표를 고정 값으로 덮어쓰므로 처음 글자만 영어로 둔다.
     it('저장 단추 처음 글자도 영어', () => {
-        expect(EN_INDEX).toContain('data-i18n-initial="record.saveBar.saveInitial" aria-label="현재 진행상황 저장 및 포인트 받기">Save</button>');
+        expect(EN_INDEX).toContain('data-i18n-initial="record.saveBar.saveInitial" aria-label="저장하기">Save</button>');
     });
 
     it('명상 안내 줄도 영어로 시작한다', () => {
@@ -106,14 +106,13 @@ describe('걸음수 입력과 걸음 캡처 읽기', () => {
     it('한국어 문장은 예전과 글자까지 같다', () => {
         expect(KO_MESSAGES['steps.manual.invalid']).toBe('⚠️ 올바른 걸음수를 입력하세요.');
         expect(KO_MESSAGES['steps.manual.tooLarge']).toBe('⚠️ 걸음수가 너무 큽니다.');
-        expect(KO_MESSAGES['steps.manual.done']).toBe('👟 {count}보 입력 완료!');
+        expect(KO_MESSAGES['steps.manual.done']).toBe('👟 {count}보 저장됐어요.');
         expect(KO_MESSAGES['steps.shot.recognized']).toBe('👟 {count}보 인식 완료!');
         expect(KO_MESSAGES['steps.shot.duplicate']).toBe('⚠️ 이미 등록된 캡처입니다. 다른 캡처를 올려주세요.');
         expect(KO_MESSAGES['steps.shot.loginRequired']).toBe('⚠️ 로그인이 필요합니다.');
     });
 
     it('영어 숫자는 영어 쉼표로 쓴다', () => {
-        expect(manual).toContain("val.toLocaleString(isEnglishLocale() ? 'en-US' : undefined)");
-        expect(EN_MESSAGES['steps.manual.done']).toBe('👟 {count} steps entered!');
+        expect(EN_MESSAGES['steps.manual.done']).toBe('👟 {count} steps saved.');
     });
 });

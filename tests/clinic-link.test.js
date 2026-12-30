@@ -575,7 +575,7 @@ describe('clinic members: report as a tab, no Habit School group chat, white but
     });
 
     it('writes white text on clinic-colored buttons, beating the generated theme', () => {
-        expect(css).toContain('html.clinic-theme .submit-btn,\nhtml.clinic-theme .submit-btn.install-mode { color: #FFFFFF; }');
+        expect(css).toContain('html.clinic-theme .submit-btn:not(.is-settled),\nhtml.clinic-theme .submit-btn.install-mode { color: #FFFFFF; }');
         // 생성 테마는 :where() 라 이 규칙(html.clinic-theme ...)보다 구체성이 낮다
         expect(read('styles-clinic-theme.css')).toContain(':where(html.clinic-theme) .submit-btn.install-mode {');
     });

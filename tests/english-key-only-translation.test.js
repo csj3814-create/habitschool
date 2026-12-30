@@ -100,10 +100,10 @@ describe('표가 맡던 영어가 영어 첫 화면에 그대로 있다', () => 
 describe('한국어는 그대로다', () => {
     it('코드에서 쓰던 한국어는 사전에 글자 그대로 옮겼다', () => {
         expect(KO_MESSAGES['quest.notYet']).toBe('미달성');
-        expect(KO_MESSAGES['common.removeX']).toBe('X 삭제');
+        expect(KO_MESSAGES['common.removeX']).toBe('✕');
         const app = readRawRepoFile('js/app-core.js');
         expect(app).not.toContain("innerText = '미달성'");
-        expect(app).toContain("'txt_c_${id}')\">${t('common.removeX')}</button>");
+        expect(app).toContain("onclick=\"removeExerciseMedia(event, this)\">${t('common.removeX')}</button>");
     });
 
     it('구글 단추는 글자만 감쌌다 (한국어 글자는 같다)', () => {

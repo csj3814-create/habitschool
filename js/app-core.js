@@ -191,7 +191,7 @@ import { maybeShowGameCard, renderGameDoor } from './game-card.js?v=665';
 import { initGardenLink, openGameWindow } from './garden-link.js?v=665';
 import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=665';
 import { createSharedImportTimeline } from './shared-import-timing.js?v=665';
-import { applyMediaPatchToLog, applyMediaWriteToLog, buildExerciseMediaItem, buildPhotoRemovalPatch, buildPhotoSavePatch, describeMediaAutoSave, isExerciseMediaKind, mediaAutoSaveKey, mergeExerciseMediaItem, nextUploadRetryDelay, normalizeQueuedMediaEntry, patchSetsMediaUrl, savedMediaUrl } from './media-autosave.js?v=665';
+import { applyMediaPatchToLog, applyMediaWriteToLog, buildExerciseMediaItem, buildPhotoRemovalPatch, buildPhotoSavePatch, describeMediaAutoSave, hasSavedRecordInTab, isExerciseMediaKind, listUnsavedRecordFields, mediaAutoSaveKey, mergeExerciseMediaItem, nextUploadRetryDelay, normalizeQueuedMediaEntry, patchSetsMediaUrl, savedMediaUrl } from './media-autosave.js?v=665';
 import { buildHealthConnectAutoSavePatch, buildYesterdayWorkoutPatch, carryAiAnalysis, describeHealthConnectAutoSave, planBodyAutoSave } from './health-connect-autosave.js?v=665';
 import { resolveHealthHelperCard } from './health-helper-card.js?v=665';
 import { buildHealthSleepCardHtml, buildHealthExerciseCardHtml } from './health-cards.js?v=665';
@@ -2198,7 +2198,7 @@ function resetSubmitBarMode() {
     if (!submitBar || !saveBtn) return;
 
     submitBar.classList.remove('install-mode');
-    saveBtn.classList.remove('install-mode');
+    saveBtn.classList.remove('install-mode', 'is-settled');
     saveBtn.style.background = '';
     saveBtn.style.color = '';
     saveBtn.style.boxShadow = '';
@@ -4964,7 +4964,10 @@ function applyHealthConnectStepImport(payload, {
     }
 
     const manualInput = document.getElementById('step-manual-input');
-    if (manualInput) manualInput.value = String(_activeNativeStepImport.stepCount);
+    if (manualInput) {
+        delete manualInput.dataset.typed;
+        manualInput.value = String(_activeNativeStepImport.stepCount);
+    }
 
     updateStepRing(_activeNativeStepImport.stepCount);
     renderStepImportBanner();
@@ -9334,12 +9337,11 @@ function addExerciseBlock(type, data = null) {
         const imgHtml = `<div style="position:relative;">
             <img id="c_img_${id}" class="preview-img" ${safeImgUrl ? `src="${safeImgUrl}" style="display:block;"` : ''}>
             <button class="static-rotate-btn" style="${safeImgUrl ? 'display:block;' : 'display:none;'}" onclick="rotateImage(event, 'c_img_${id}', 'file_c_${id}')">🔄</button>
-            <button id="rm_c_${id}" class="static-remove-btn" style="${safeImgUrl ? 'display:block;' : 'display:none;'}" onclick="removeStaticImage(event, 'file_c_${id}', 'c_img_${id}', 'rm_c_${id}', 'txt_c_${id}')">${t('common.removeX')}</button>
+            <button id="rm_c_${id}" class="static-remove-btn" style="${safeImgUrl ? 'display:block;' : 'display:none;'}" aria-label="${isEnglishLocale() ? 'Remove workout photo' : '운동 사진 삭제'}" onclick="removeExerciseMedia(event, this)">${t('common.removeX')}</button>
         </div>`;
         dataUrl = data && data.imageUrl ? data.imageUrl : '';
 
         contentHtml = `
-            <button class="block-remove-btn" onclick="removeExerciseBlock(this.parentElement)">X</button>
             <label class="upload-area" onclick="return openExerciseMediaPicker(event, 'file_c_${id}', 'image')">
                 <input type="file" id="file_c_${id}" accept="image/*" class="exer-file" multiple onchange="handleExerciseMediaFiles(this, 'cardio')">
                 <span id="txt_c_${id}" style="color:#666; font-size:13px; ${data && data.imageUrl ? 'display:none;' : ''}">${photoPrompt}</span>
@@ -9357,12 +9359,12 @@ function addExerciseBlock(type, data = null) {
                 <img id="s_img_${id}" class="preview-strength-img" alt="${isEnglishLocale() ? 'Workout video thumbnail' : '근력 영상 썸네일'}">
                 <video id="s_video_${id}" class="preview-strength-video" muted playsinline preload="metadata" hidden></video>
                 <span class="preview-strength-play">▶</span>
+                <button class="static-remove-btn" style="display:block;" aria-label="${isEnglishLocale() ? 'Remove workout video' : '운동 영상 삭제'}" onclick="removeExerciseMedia(event, this)">${t('common.removeX')}</button>
             </div>
         `;
         dataUrl = data && data.videoUrl ? data.videoUrl : '';
 
         contentHtml = `
-            <button class="block-remove-btn" onclick="removeExerciseBlock(this.parentElement)">X</button>
             <label class="upload-area" onclick="return openExerciseMediaPicker(event, 'file_s_${id}', 'video')">
                 <input type="file" id="file_s_${id}" accept="video/*" class="exer-file" multiple onchange="handleExerciseMediaFiles(this, 'strength')">
                 <span style="color:#666; font-size:13px; ${data && data.videoUrl ? 'display:none;' : ''}">${videoPrompt}</span>
@@ -9450,7 +9452,16 @@ window.removeExerciseBlock = function(block) {
     }
     clearStrengthPreviewVideo(block.querySelector('.preview-strength-video'));
     block.remove();
+    // 마지막 칸이었으면 빈 칸을 하나 둔다. 식단처럼 지운 자리에 다시 올릴 수 있어야 한다.
+    if (!document.querySelector(`.${type}-block`)) addExerciseBlock(type);
     updateRecordFlowGuides('exercise');
+};
+
+// 사진·영상 위 X. 버튼이 label 안에 있어 그대로 두면 사진 고르기가 열린다.
+window.removeExerciseMedia = function (event, button) {
+    event.preventDefault();
+    event.stopPropagation();
+    window.removeExerciseBlock(button.closest('.exercise-block'));
 };
 
 // 호환성을 위한 wrapper 함수
@@ -11822,6 +11833,7 @@ function getDailyLogStorageKey(docId) {
 }
 
 function updateDailyLogCache(docId, data) {
+    scheduleSaveBarRefresh();
     const clonedData = cloneDailyLogData(data);
     _dailyLogCache = {
         docId,
@@ -12079,6 +12091,7 @@ async function persistExerciseBlockNow(block, { announceRunning = false, dateStr
             .filter((entry) => entry.autoSave)
             .forEach((entry) => finishQueuedMediaAutoSave(entry, serverLog));
         rememberRecordMediaWrite(user.uid, docId, job, { serverLog });
+        delete block.dataset.saveFailed;
         patchCachedDailyLog(docId, { exercise: serverLog.exercise });
         // 달리기 모임은 분석이 있어야 인증된다. 사진을 저장할 때는 몰랐던 답을 분석이 끝난 여기서 말한다.
         syncRecordMediaCheckins({ user, dateStr, docId, saveData: serverLog, announceRunning });
@@ -12094,6 +12107,10 @@ async function persistExerciseBlockNow(block, { announceRunning = false, dateStr
                 exerciseOp: { type, incomingItem }
             });
             scheduleBackgroundMediaPatchFlush('exercise_analysis');
+        } else {
+            // 다시 보낼 곳이 없다. 「저장」이 맡도록 아직 저장 전이라고 알린다.
+            block.dataset.saveFailed = 'true';
+            scheduleSaveBarRefresh();
         }
         console.warn('[운동 분석] 즉시 저장 실패:', error?.message || error);
     }
@@ -12728,6 +12745,7 @@ async function loadDataForSelectedDate(dateStr) {
                     }
                 }
                 setGratitudeJournalValue(ownerGratitude, { emitInput: false });
+                rememberSavedGratitude(docId, ownerGratitude);
                 applyMeditationLogToUi(data.sleepAndMind, { selectedDateStr });
 
                 if (awarded.mind) {
@@ -12736,6 +12754,7 @@ async function loadDataForSelectedDate(dateStr) {
                     document.getElementById('quest-mind').innerText = `+${mp}P`;
                 }
             } else {
+                rememberSavedGratitude(docId);
                 applyMeditationLogToUi(null, { selectedDateStr });
             }
 
@@ -12757,6 +12776,7 @@ async function loadDataForSelectedDate(dateStr) {
         } else {
             clearDailyLogRetry(docId);
             updateDailyLogCache(docId, { awardedPoints: {} });
+            rememberSavedGratitude(docId);
             if (!preserveLocalMediaUi) {
                 addExerciseBlock('cardio'); addExerciseBlock('strength');
             }
@@ -18148,7 +18168,7 @@ function _getRecordGuideStates() {
     if (exerciseReadyCount > 0) {
         exerciseStatus = `걸음수 ${stepReady ? `${stepCount.toLocaleString()}보` : '미입력'}, 사진 ${cardioCount}개, 영상 ${strengthCount}개예요.`;
         exerciseHelper = stepPointReady
-            ? `운동 기록 ${exerciseReadyCount}개 · 저장하면 걸음수도 포인트에 반영돼요.`
+            ? `운동 기록 ${exerciseReadyCount}개 · 걸음수도 포인트에 반영돼요.`
             : stepReady
                 ? `운동 기록 ${exerciseReadyCount}개 · 8,000보부터 포인트에 반영돼요.`
                 : `운동 기록 ${exerciseReadyCount}개 · 8,000보부터 운동 인증 1회로 반영돼요.`;
@@ -18222,9 +18242,9 @@ function _getRecordGuideStates() {
                 badge: `${exerciseReadyCount} ready`,
                 status: exerciseStatusEn,
                 helper: stepPointReady
-                    ? 'Save to count 8,000+ steps as one exercise credit.'
+                    ? '8,000+ steps count as one exercise credit.'
                     : stepReady
-                        ? 'Steps are saved now and count toward points from 8,000.'
+                        ? 'Steps count toward points from 8,000.'
                         : '8,000+ steps count as one exercise credit.'
             },
             sleep: {
@@ -18268,25 +18288,86 @@ function getRewardEligibilityForDate(dateStr = String(document.getElementById('s
     };
 }
 
-function getSaveButtonLabel(tabName = getVisibleTabName(), rewardPolicy = getRewardEligibilityForDate()) {
-    const retroSaveOnly = !!rewardPolicy?.isRetroNoPoint;
-    if (isEnglishLocale()) {
-        if (tabName === 'diet') return 'Save food log';
-        if (tabName === 'exercise') return 'Save exercise log';
-        if (tabName === 'sleep') return 'Save mind log';
-        return 'Save';
-    }
-    if (tabName === 'diet') return retroSaveOnly ? '식단 저장하기' : '식단 저장하고 포인트 받기 🅿️';
-    if (tabName === 'exercise') return retroSaveOnly ? '운동 저장하기' : '운동 저장하고 포인트 받기 🅿️';
-    if (tabName === 'sleep') return retroSaveOnly ? '마음 저장하기' : '마음 저장하고 포인트 받기 🅿️';
-    return retroSaveOnly ? '현재 진행상황 저장하기' : '현재 진행상황 저장 & 포인트 받기 🅿️';
+function getSaveButtonLabel(state = 'open') {
+    return t(`record.saveBar.${SAVE_BAR_LABEL_KEYS[state] || 'save'}`);
 }
 
-function applySaveButtonLabel(saveBtn, tabName = getVisibleTabName(), rewardPolicy = getRewardEligibilityForDate()) {
+/**
+ * 저장 버튼이 할 일이 남았는지 (2026-12-30 대표: 저장·삭제 방식 통일). 사진이 저절로 저장된 뒤에도
+ * "저장하고 포인트 받기" 가 남아 있으면 아직 안 된 줄 안다.
+ *
+ * unsaved — 적었는데 기록에 없는 것이 있다 / saving — 사진이 스스로 저장되는 중 / saved — 이 탭의 것이 다 저장됐다 /
+ * open — 아직 아무것도 없거나 그날 기록을 못 읽었다. 잘못 짚어도 기록을 잃지 않게 버튼은 어느 때나 눌린다.
+ */
+function readSaveBarState(tabName = getVisibleTabName()) {
+    const uid = auth.currentUser?.uid;
+    const dateStr = getSelectedRecordDateStr();
+    const docId = `${uid}_${dateStr}`;
+    const log = uid && !isDailyLogScreenForOtherDate(dateStr) ? getCachedDailyLog(docId) : null;
+    if (!log) return { state: 'open', unsaved: [] };
+
+    const valueOf = (id) => String(document.getElementById(id)?.value || '').trim();
+    const mediaInputs = [...DIET_SLOTS.map((slot) => `diet-img-${slot}`), 'sleep-img',
+        ...Array.from(document.querySelectorAll('#exercise .exer-file'), (input) => input.id)];
+    const tickets = mediaInputs.map((inputId) => {
+        const job = resolveRecordMediaJob(inputId);
+        return job ? _mediaAutoSaveTickets.get(`${uid}|${mediaAutoSaveKey(dateStr, job)}`) : null;
+    });
+    const unsaved = listUnsavedRecordFields(log, {
+        metrics: { weight: valueOf('weight'), glucose: valueOf('glucose'), bpSystolic: valueOf('bp-systolic'), bpDiastolic: valueOf('bp-diastolic') },
+        sleepHours: valueOf('sleep-hours'),
+        gratitudeChanged: valueOf('gratitude-journal') !== getSavedGratitudeText(docId, log),
+        meditationCompletedAt: _meditationUiState?.dateStr === dateStr && _meditationUiState.done ? _meditationUiState.completedAt : '',
+        stepCount: getTypedManualSteps() || _stepData?.count,
+        exerciseDetailLeft: !!document.querySelector('#exercise .exercise-block[data-save-failed]'),
+        mediaLeft: tickets.some((ticket) => isMediaAutoSaveCurrent(ticket) && (ticket.gaveUp || ticket.state === 'failed'))
+    });
+    const state = unsaved.length ? 'unsaved'
+        : tickets.some(isMediaAutoSaveAlive) ? 'saving'
+            : hasSavedRecordInTab(log, tabName) ? 'saved' : 'open';
+    return { state, unsaved };
+}
+
+const SAVE_BAR_LABEL_KEYS = { saving: 'saving', saved: 'allSaved' };
+
+// 저장된 감사 일기. 마음 공유를 끈 회원의 글은 하루 기록에 빈 글로 남아 거기서는 알 수 없다.
+let _savedGratitude = { docId: '', text: '' };
+function rememberSavedGratitude(docId, text = '') {
+    _savedGratitude = { docId, text: trimGratitudeVoiceValue(text).trim() };
+}
+
+/** 「저장」이 화면의 것을 모두 넣은 뒤. */
+function rememberSavedForm(docId, gratitude = '') {
+    rememberSavedGratitude(docId, gratitude);
+    document.querySelectorAll('#exercise .exercise-block[data-save-failed]').forEach((block) => { delete block.dataset.saveFailed; });
+}
+
+function getSavedGratitudeText(docId, log = {}) {
+    return _savedGratitude.docId === docId ? _savedGratitude.text : String(log.sleepAndMind?.gratitude || '').trim();
+}
+
+function applySaveButtonLabel(saveBtn, tabName = getVisibleTabName(), { state } = readSaveBarState(tabName)) {
     if (!saveBtn) return;
-    const label = getSaveButtonLabel(tabName, rewardPolicy);
+    const label = getSaveButtonLabel(state);
     saveBtn.innerText = label;
-    saveBtn.setAttribute('aria-label', label.replace('🅿️', '').trim());
+    saveBtn.classList.toggle('is-settled', state === 'saved' || state === 'saving');
+    saveBtn.setAttribute('aria-label', label.replace('✓', '').trim());
+}
+
+function getSaveBarHelper({ state, unsaved }, fallback = '') {
+    if (state === 'unsaved') {
+        return t('record.saveBar.unsaved', { items: unsaved.map((key) => t(`record.saveBar.field.${key}`)).join(' · ') });
+    }
+    return state === 'saved' ? t('record.saveBar.savedHelper') : fallback;
+}
+
+// 저절로 저장되거나 기록이 새로 들어오면 버튼도 따라 바꾼다. 여러 일이 잇따라 와도 한 번만 그린다.
+let _saveBarRefreshTimer = 0;
+function scheduleSaveBarRefresh() {
+    clearTimeout(_saveBarRefreshTimer);
+    _saveBarRefreshTimer = setTimeout(() => {
+        if (['diet', 'exercise', 'sleep'].includes(getVisibleTabName())) updateRecordFlowGuides(getVisibleTabName());
+    }, 120);
 }
 
 function getEffectiveAwardedPointResult(logData = {}, previousAwarded = null, dateStr = '') {
@@ -18339,13 +18420,14 @@ function updateContextualSaveBar(tabName = getVisibleTabName(), guideStates = nu
 
     resetSubmitBarMode();
     const states = guideStates || _getRecordGuideStates();
+    const saveBar = readSaveBarState(tabName);
 
     if (isEnglishLocale()) {
         helperEl.style.display = 'block';
         helperEl.textContent = rewardPolicy.isRetroNoPoint
             ? 'Past-date edits are saved, but points are not added.'
-            : (states[tabName]?.helper || '');
-        if (!saveBtn.disabled) applySaveButtonLabel(saveBtn, tabName, rewardPolicy);
+            : getSaveBarHelper(saveBar, states[tabName]?.helper || '');
+        if (!saveBtn.disabled) applySaveButtonLabel(saveBtn, tabName, saveBar);
         return;
     }
 
@@ -18353,8 +18435,8 @@ function updateContextualSaveBar(tabName = getVisibleTabName(), guideStates = nu
         helperEl.style.display = 'block';
         helperEl.textContent = rewardPolicy.isRetroNoPoint
             ? (isEnglishLocale() ? 'Past-date edits are saved, but points are not added.' : '2일 이상 지난 날짜는 저장해도 포인트는 올라가지 않습니다.')
-            : states.diet.helper;
-        if (!saveBtn.disabled) applySaveButtonLabel(saveBtn, 'diet', rewardPolicy);
+            : getSaveBarHelper(saveBar, states.diet.helper);
+        if (!saveBtn.disabled) applySaveButtonLabel(saveBtn, 'diet', saveBar);
         return;
     }
 
@@ -18362,8 +18444,8 @@ function updateContextualSaveBar(tabName = getVisibleTabName(), guideStates = nu
         helperEl.style.display = 'block';
         helperEl.textContent = rewardPolicy.isRetroNoPoint
             ? (isEnglishLocale() ? 'Past-date edits are saved, but points are not added.' : '2일 이상 지난 날짜는 저장해도 포인트는 올라가지 않습니다.')
-            : states.exercise.helper;
-        if (!saveBtn.disabled) applySaveButtonLabel(saveBtn, 'exercise', rewardPolicy);
+            : getSaveBarHelper(saveBar, states.exercise.helper);
+        if (!saveBtn.disabled) applySaveButtonLabel(saveBtn, 'exercise', saveBar);
         return;
     }
 
@@ -18371,8 +18453,8 @@ function updateContextualSaveBar(tabName = getVisibleTabName(), guideStates = nu
         helperEl.style.display = 'block';
         helperEl.textContent = rewardPolicy.isRetroNoPoint
             ? (isEnglishLocale() ? 'Past-date edits are saved, but points are not added.' : '2일 이상 지난 날짜는 저장해도 포인트는 올라가지 않습니다.')
-            : states.sleep.helper;
-        if (!saveBtn.disabled) applySaveButtonLabel(saveBtn, 'sleep', rewardPolicy);
+            : getSaveBarHelper(saveBar, states.sleep.helper);
+        if (!saveBtn.disabled) applySaveButtonLabel(saveBtn, 'sleep', saveBar);
         return;
     }
 
@@ -18385,6 +18467,8 @@ function bindRecordFlowGuideListeners() {
         ['glucose', 'input', 'diet'],
         ['bp-systolic', 'input', 'diet'],
         ['bp-diastolic', 'input', 'diet'],
+        ['sleep-hours', 'input', 'sleep'],
+        ['step-manual-input', 'input', 'exercise'],
         ['gratitude-journal', 'input', 'sleep']
     ];
 
@@ -18392,7 +18476,11 @@ function bindRecordFlowGuideListeners() {
         const element = document.getElementById(id);
         if (!element || element.dataset.recordGuideBound === 'true') return;
         element.dataset.recordGuideBound = 'true';
-        element.addEventListener(eventName, () => updateRecordFlowGuides(tabName));
+        element.addEventListener(eventName, () => {
+            // 걸음수 칸에는 저장된 값도 들어 있다. 회원이 적은 것만 따로 알아본다(getTypedManualSteps).
+            element.dataset.typed = 'true';
+            updateRecordFlowGuides(tabName);
+        });
     });
 }
 
@@ -26233,8 +26321,8 @@ function isRecordMediaChangedSince(docId, job, since = 0) {
  * pending — 지우기를 눌렀지만 아직 서버에 쓰지 않았다. 그 사이에 다시 읽어도 지운 사진을 그리지 않는다.
  */
 function rememberRecordMediaWrite(uid, docId, job, { patchBody = {}, serverLog = null, removed = false, pending = false } = {}) {
-    const { diet, dietAnalysis, sleepAndMind } = patchBody;
-    const patch = JSON.parse(JSON.stringify({ diet, dietAnalysis, sleepAndMind }));
+    const { diet, dietAnalysis, sleepAndMind, steps } = patchBody;
+    const patch = JSON.parse(JSON.stringify({ diet, dietAnalysis, sleepAndMind, steps }));
     const items = isExerciseMediaKind(job.kind) ? serverLog?.exercise?.[getExerciseListKey(job.kind)] : null;
     const item = removed ? null : (items || []).find((entry) => entry.mediaId === job.mediaId) || null;
     const writes = _recordMediaWrites.get(docId) || new Map();
@@ -26305,7 +26393,7 @@ function resolveRecordMediaJob(inputId, { ensureMediaId = false } = {}) {
 }
 
 function getRecordMediaTab(job = {}) {
-    return isExerciseMediaKind(job.kind) ? 'exercise' : job.kind;
+    return isExerciseMediaKind(job.kind) || job.kind === 'steps' ? 'exercise' : job.kind;
 }
 
 // 화면에 그려진 날. 자정이 지나 날짜 칸만 오늘로 넘어가도 화면의 사진은 어제 것이다.
@@ -26497,13 +26585,15 @@ function commitMediaAutoSave({ uid, docId, dateStr, job, patchBody, serverLog = 
     if (knowsPoints && !isDailyLogScreenForOtherDate(dateStr)) renderQuestPoints(tab, awarded);
     // 화면을 다시 불러오라고 하지 않는다. 적고 있던 감사 일기·체중이 지워진다.
     reconcileSettlementAfterBackgroundSave(uid, docId, dateStr, knowsPoints ? { expected: awarded } : {});
-    if (serverLog) {
+    // 걸음수만 쓴 저장은 목록을 돌려받지 않는다. 그날 기록을 읽어 둔 것으로 모임 인증을 맞춘다.
+    const checkinLog = serverLog || (job.kind === 'steps' && knowsPoints ? committed : null);
+    if (checkinLog) {
         // 달리기 모임은 분석이 끝나야 달리기인지 안다. 아직이면 그 말은 분석을 저장할 때 한다.
-        syncRecordMediaCheckins({ user, dateStr, docId, saveData: serverLog, announceRunning });
+        syncRecordMediaCheckins({ user, dateStr, docId, saveData: checkinLog, announceRunning });
         refreshWeeklyActivityCard({ force: true });
     }
     setTimeout(() => updateRecordFlowGuides(getVisibleTabName()), 0);
-    addToMediaAutoSaveBatch({ user, tab, dateStr, docId, points, committed });
+    addToMediaAutoSaveBatch({ user, tab, dateStr, docId, points, committed, steps: job.kind === 'steps' ? patchBody.steps.count : 0 });
 }
 
 function renderQuestPoints(tab, awarded = {}) {
@@ -26517,18 +26607,19 @@ function renderQuestPoints(tab, awarded = {}) {
 }
 
 // 여러 장이 잇따라 저장되면 한 번만 알린다. 기록했다는 집계는 첫 장에서 바로 남긴다 — 바로 나가도 남도록.
-function addToMediaAutoSaveBatch({ user, tab, dateStr, docId, points, committed }) {
+function addToMediaAutoSaveBatch({ user, tab, dateStr, docId, points, committed, steps = 0 }) {
     if (_mediaAutoSaveBatch && (_mediaAutoSaveBatch.user.uid !== user.uid || _mediaAutoSaveBatch.dateStr !== dateStr)) {
         clearTimeout(_mediaAutoSaveBatch.timer);
         finishMediaAutoSaveBatch();
     }
     if (!_mediaAutoSaveBatch) {
-        _mediaAutoSaveBatch = { user, tab, dateStr, docId, points: 0, count: 0, timer: 0 };
+        _mediaAutoSaveBatch = { user, tab, dateStr, docId, points: 0, count: 0, steps: 0, timer: 0 };
         noteRecordSaved({ user, tab, dateStr, saveData: committed });
     }
     const batch = _mediaAutoSaveBatch;
     batch.points += points;
-    batch.count += 1;
+    if (steps > 0) batch.steps = steps;
+    else batch.count += 1;
     clearTimeout(batch.timer);
     batch.timer = setTimeout(finishMediaAutoSaveBatch, MEDIA_AUTOSAVE_FEEDBACK_DELAY_MS);
 }
@@ -26541,7 +26632,7 @@ function finishMediaAutoSaveBatch() {
         .catch((error) => console.warn('[자동 저장] 저장 뒤 안내 실패:', error?.message || error));
 }
 
-async function announceMediaAutoSaveBatch({ user, tab, dateStr, docId, points, count }) {
+async function announceMediaAutoSaveBatch({ user, tab, dateStr, docId, points, count, steps }) {
     const firstRecordResultShown = points > 0 && await maybeShowFirstRecordResult({
         user,
         tab,
@@ -26549,7 +26640,7 @@ async function announceMediaAutoSaveBatch({ user, tab, dateStr, docId, points, c
         currentPoints: parseInt(document.getElementById('point-balance')?.innerText, 10) || 0
     });
     if (!firstRecordResultShown) {
-        const note = describeMediaAutoSave({ count, points, dateStr, todayStr: getKstDateString() });
+        const note = describeMediaAutoSave({ count, steps, points, dateStr, todayStr: getKstDateString() });
         if (note) showToast(t(note.key, note.params));
     }
     renderSocialChallenges(user).catch(onRefreshFailure('소셜 챌린지'));
@@ -28152,6 +28243,9 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
     if (!user) return;
     trackFirstRecordStep('first_record_save_click', { tab: getVisibleTabName() });
     markSharedImportStep('save_click');
+    // 걸음수를 적고 「입력」 대신 「저장」을 눌러도 함께 넣는다.
+    if (getTypedManualSteps()) applyManualSteps(getTypedManualSteps());
+    saveBtn.classList.remove('is-settled');
     saveBtn.innerText = isEnglishLocale() ? "Saving..." : "저장 중..."; saveBtn.disabled = true;
     enablePendingUploadProgress();
     showToast(isEnglishLocale() ? "Saving. New media will keep uploading in the background if needed." : "저장 중입니다. 새 미디어는 필요하면 백그라운드에서 이어서 올릴게요.");
@@ -28183,6 +28277,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
         let selectedDateStr = '';
         let docId = '';
         let latestSaveData = null;
+        let typedGratitude = '';
         let latestOldData = { awardedPoints: {} };
         let offlineOutboxMediaItems = [];
         let primarySaveAcknowledged = false;
@@ -28215,7 +28310,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
             const { todayStr: saveToday } = getDatesInfo();
             if (selectedDateStr > saveToday) {
                 showToast(isEnglishLocale() ? '⚠️ You cannot save to a future date.' : '⚠️ 미래 날짜에는 저장할 수 없습니다.');
-                applySaveButtonLabel(saveBtn, getVisibleTabName(), rewardPolicy); saveBtn.disabled = false;
+                applySaveButtonLabel(saveBtn, getVisibleTabName()); saveBtn.disabled = false;
                 return;
             }
             // 화면에 다른 날의 기록이 떠 있으면 저장하지 않는다. 저장은 화면의 사진을
@@ -28226,7 +28321,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                 showToast(isEnglishLocale()
                     ? "⏳ Still loading this day's log. Please save again in a moment."
                     : '⏳ 이 날 기록을 아직 불러오는 중이에요. 잠시 뒤 다시 저장해 주세요.');
-                applySaveButtonLabel(saveBtn, getVisibleTabName(), rewardPolicy); saveBtn.disabled = false;
+                applySaveButtonLabel(saveBtn, getVisibleTabName()); saveBtn.disabled = false;
                 loadDataForSelectedDate(selectedDateStr).catch(onRefreshFailure('선택한 날짜 기록'));
                 return;
             }
@@ -28509,7 +28604,8 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
 
             const meditationPayload = buildMeditationSavePayload(selectedDateStr, oldData.sleepAndMind);
             const meditationDone = meditationPayload.meditationDone;
-            const gratitudeText = sanitizeText(document.getElementById('gratitude-journal').value, 500);
+            typedGratitude = document.getElementById('gratitude-journal').value;
+            const gratitudeText = sanitizeText(typedGratitude, 500);
             // 마음 공유를 끈 날 원문(private/mind)을 못 읽어 칸이 비어 보이는 채로 저장하면 하나뿐인 원문을
             // 빈 글로 덮는다. 그때는 원문도 '썼다' 표시도 건드리지 않는다(2026-12-02).
             const keepUnreadHiddenGratitude = hiddenGratitudeUnreadDocId === docId && !(gratitudeText || '').trim();
@@ -28742,6 +28838,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                 timestamp: new Date().toISOString()
             };
             updateDailyLogCache(docId, galleryHydrationData);
+            rememberSavedForm(docId, typedGratitude);
             if (uploadsLeft === 0) {
                 upsertGalleryCacheItem(docId, galleryHydrationData);
                 galleryDisplayCount = 0;
@@ -28801,7 +28898,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
             };
 
             // 저장 버튼 즉시 복원 (post-save ops 완료 기다리지 않음)
-            applySaveButtonLabel(saveBtn, getVisibleTabName(), rewardPolicy); saveBtn.disabled = false;
+            applySaveButtonLabel(saveBtn, getVisibleTabName()); saveBtn.disabled = false;
 
             // 퀘스트 체크 UI 직접 갱신 (loadDataForSelectedDate 재호출 없음 — 사진 UI 보호)
             if (awarded.diet) { document.getElementById('quest-diet').className = 'quest-check done'; document.getElementById('quest-diet').innerText = `+${awarded.dietPoints || 0}P`; }
@@ -28862,6 +28959,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                     timestamp: new Date().toISOString()
                 };
                 updateDailyLogCache(docId, committedData);
+                rememberSavedForm(docId, typedGratitude);
                 upsertGalleryCacheItem(docId, committedData);
                 refreshGalleryFromCacheIfVisible();
                 showToast(t('records.savedGalleryPending'));
@@ -28881,6 +28979,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                     markFirstRecordMovedDateSaved(selectedDateStr);
                     const pendingData = mergeOfflineOutboxData(latestOldData, queuedEntry);
                     updateDailyLogCache(docId, pendingData);
+                    rememberSavedForm(docId, typedGratitude);
                     upsertGalleryCacheItem(docId, pendingData);
                     refreshGalleryFromCacheIfVisible();
                     // 약속했으면 지켜야 한다 — 이 예약이 없으면 '잠시 후'는 영영 오지 않고,
@@ -28907,7 +29006,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
             }
             showToast(`⚠️ ${errorMsg}`);
         }
-        finally { releaseRecordMediaWrites(); clearTimeout(saveButtonWatchdog); applySaveButtonLabel(saveBtn, getVisibleTabName()); saveBtn.disabled = false; }
+        finally { releaseRecordMediaWrites(); clearTimeout(saveButtonWatchdog); applySaveButtonLabel(saveBtn, getVisibleTabName()); saveBtn.disabled = false; scheduleSaveBarRefresh(); }
     })();
 });
 
@@ -34391,17 +34490,67 @@ function setManualSteps() {
     const input = document.getElementById('step-manual-input');
     const val = parseInt(input.value);
     if (!val || val <= 0) { showToast(t('steps.manual.invalid')); return; }
-    if (val > 200000) { showToast(t('steps.manual.tooLarge')); return; }
+    if (val > MAX_MANUAL_STEPS) { showToast(t('steps.manual.tooLarge')); return; }
 
+    applyManualSteps(val);
+    saveManualStepsNow();
+}
+
+const MAX_MANUAL_STEPS = 200000;
+
+function applyManualSteps(count) {
+    delete document.getElementById('step-manual-input').dataset.typed;
     _stepData = {
         ...createEmptyStepData(),
-        count: val,
+        count,
         source: 'manual'
     };
     _activeNativeStepImport = null;
-    updateStepRing(val);
+    updateStepRing(count);
     renderStepImportBanner();
-    showToast(t('steps.manual.done', { count: val.toLocaleString(isEnglishLocale() ? 'en-US' : undefined) }));
+}
+
+/** 칸에 적었지만 아직 「입력」을 누르지 않은 걸음수. 없으면 0. */
+function getTypedManualSteps() {
+    const input = document.getElementById('step-manual-input');
+    const count = input?.dataset.typed === 'true' ? parseInt(input.value, 10) : 0;
+    return count > 0 && count <= MAX_MANUAL_STEPS ? count : 0;
+}
+
+/**
+ * 「입력」을 누르면 걸음수를 바로 기록에 넣는다 (2026-12-30 대표). 예전에는 "입력 완료!" 라고 하고도
+ * 아래 「저장」까지 눌러야 남았다. 사진 자동 저장과 같은 줄에 서서 「저장」과 엇갈리지 않는다.
+ */
+function saveManualStepsNow() {
+    const user = auth.currentUser;
+    if (!user) { showToast(t('steps.shot.loginRequired')); return; }
+    const dateStr = getRecordScreenDateStr();
+    if (dateStr > getKstDateString()) {
+        showToast(isEnglishLocale() ? '⚠️ You cannot save to a future date.' : '⚠️ 미래 날짜에는 저장할 수 없습니다.');
+        return;
+    }
+    const docId = `${user.uid}_${dateStr}`;
+    const steps = buildPersistableStepData(_stepData, { now: new Date() });
+    enqueueRecordMediaWrite(async () => {
+        if (auth.currentUser?.uid !== user.uid) return;
+        const savedLog = getCachedDailyLog(docId) || {};
+        const patchBody = { userId: user.uid, date: dateStr, steps };
+        Object.entries(getMediaAutoSaveDefaults()).forEach(([key, value]) => {
+            if (savedLog[key] === undefined) patchBody[key] = value;
+        });
+        await withRejectingTimeout(
+            setDoc(doc(db, 'daily_logs', docId), { ...patchBody, timestamp: serverTimestamp() }, { merge: true }),
+            BACKGROUND_MEDIA_PATCH_TIMEOUT_MS,
+            'manual_steps_timeout'
+        );
+        commitMediaAutoSave({ uid: user.uid, docId, dateStr, job: { kind: 'steps' }, patchBody });
+    }).catch((error) => {
+        noteFirestoreConnectivityFailure(error, 'manual steps save');
+        // 저장됐다고 말하지 않는다. 버튼이 「저장하기」로 남아 있고, 그 저장은 연결이 끊겨도 보관했다 보낸다.
+        console.error('[걸음수] 바로 저장하지 못함:', error?.code || '', error?.message || error);
+        showToast(t('steps.manual.saveFailed'));
+        scheduleSaveBarRefresh();
+    });
 }
 
 async function handleStepScreenshot(fileInput) {
@@ -34476,6 +34625,13 @@ async function handleStepScreenshot(fileInput) {
             active_minutes: analysis.active_minutes || null
         };
         _activeNativeStepImport = null;
+        // 나중에 올린 캡처가 이긴다. 적다 만 숫자를 두면 「저장」이 그 숫자로 덮는다.
+        const manualInput = document.getElementById('step-manual-input');
+        if (manualInput) {
+            delete manualInput.dataset.typed;
+            manualInput.value = _stepData.count || '';
+        }
+        scheduleSaveBarRefresh();
 
         updateStepRing(_stepData.count);
         renderStepImportBanner();
@@ -34846,6 +35002,7 @@ function loadStepData(logData) {
 
         // 수동 입력 필드에도 값 표시
         const manualInput = document.getElementById('step-manual-input');
+        if (manualInput) delete manualInput.dataset.typed;
         if (manualInput && _stepData.count > 0) manualInput.value = _stepData.count;
     } else {
         _activeNativeStepImport = null;
