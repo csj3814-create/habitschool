@@ -12823,6 +12823,7 @@ async function loadDataForSelectedDate(dateStr) {
         if (isDailyLogScreenForOtherDate(selectedDateStr)) {
             clearInputs();
             _dailyLogScreenDateStr = selectedDateStr;
+            keepPendingMediaRemovals(`${user.uid}_${selectedDateStr}`);
         }
         // 기본 블록은 추가
         addExerciseBlock('cardio');
@@ -26892,6 +26893,8 @@ function takeRecordMediaOffScreen(removal) {
 function commitPendingMediaRemovals() {
     const { docId, slots } = _pendingMediaRemovals;
     if (docId !== `${auth.currentUser?.uid}_${getRecordScreenDateStr()}`) return;
+    // 다른 날로 옮기는 중이면 이 저장은 거절된다. 떠난 날의 사진만 지워지지 않게 한다.
+    if (isDailyLogScreenForOtherDate(getSelectedRecordDateStr())) return;
     _pendingMediaRemovals = { docId: '', slots: new Map() };
     slots.forEach((removal) => {
         const ticket = _mediaAutoSaveTickets.get(`${removal.uid}|${mediaAutoSaveKey(removal.dateStr, removal.job)}`) || removal.ticket;

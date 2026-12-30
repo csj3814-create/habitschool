@@ -112,6 +112,15 @@ describe('app-core 연결', () => {
         expect(save.indexOf('commitPendingMediaRemovals()')).toBeGreaterThan(-1);
         expect(save.indexOf('commitPendingMediaRemovals()')).toBeLessThan(save.indexOf('await holdRecordMediaWrites()'));
     });
+    it('다른 날로 옮기는 중에 저장을 눌러도 떠난 날의 사진을 지우지 않는다', () => {
+        const commit = APP.slice(APP.indexOf('function commitPendingMediaRemovals()'), APP.indexOf('function keepPendingMediaRemovals('));
+        const guard = commit.indexOf('if (isDailyLogScreenForOtherDate(getSelectedRecordDateStr())) return;');
+        expect(guard).toBeGreaterThan(-1);
+        expect(guard).toBeLessThan(commit.indexOf('removeRecordMedia('));
+        // 옮긴 날을 읽지 못해도 앞 날의 지우기는 잊는다.
+        const load = APP.slice(APP.indexOf("console.error('데이터 로드 오류:', error);"));
+        expect(load.slice(0, load.indexOf('} finally {'))).toContain('keepPendingMediaRemovals(`${user.uid}_${selectedDateStr}`);');
+    });
     it('사진을 고른 직후 새로고침해도 운동 칸을 그린다', () => {
         const load = APP.slice(APP.indexOf('async function loadDataForSelectedDate('));
         expect(load).toContain("const keepExerciseBlocks = preserveLocalMediaUi && !!document.querySelector('.exercise-block');");
