@@ -10212,7 +10212,7 @@ window.previewDynamicVid = function (input) {
     if (fileDateStr !== selectedDateStr) {
         const mismatchMsg = isEnglishLocale()
             ? t('photoDate.mismatchConfirm', { date: fileDateStr, logDate: selectedDateStr })
-            : `⚠️ 파일 날짜(${fileDateStr})가 선택한 인증 날짜(${selectedDateStr})와 다릅니다.\n그래도 업로드하시겠습니까?`;
+            : `⚠️ 파일 날짜(${fileDateStr})가 기록 날짜(${selectedDateStr})와 달라요.\n그래도 올릴까요?`;
         if (!confirm(mismatchMsg)) {
             input.value = "";
             clearSelectedMediaFile(input);
@@ -10714,14 +10714,14 @@ window.previewStaticImage = function (input, previewId, btnId, skipExif = false)
                             : '';
                         alert(isEnglishLocale()
                             ? t('photoDate.mismatchAlert', { date: validation.date, logDate: dateInput.value })
-                            : `⚠️ 촬영일(${validation.date})이 선택한 인증 날짜(${dateInput.value})와 달라 업로드할 수 없습니다.${kstNote}`);
+                            : `⚠️ 이 사진은 ${validation.date}에 찍은 사진이에요.${kstNote}\n${dateInput.value} 기록에는 그날 찍은 사진만 올릴 수 있어요.`);
                         resetRejectedUpload('other_date', validation.date);
                         return;
                     }
                     if (validation.source !== 'exif' && !validation.matches) {
                         if (!confirm(isEnglishLocale()
                             ? t('photoDate.mismatchConfirm', { date: validation.date, logDate: dateInput.value })
-                            : `⚠️ 파일 날짜(${validation.date})가 선택한 인증 날짜(${dateInput.value})와 다릅니다.\n그래도 업로드하시겠습니까?`)) {
+                            : `⚠️ 파일 날짜(${validation.date})가 기록 날짜(${dateInput.value})와 달라요.\n그래도 올릴까요?`)) {
                             resetRejectedUpload('declined', validation.date);
                             return;
                         }
@@ -10733,7 +10733,7 @@ window.previewStaticImage = function (input, previewId, btnId, skipExif = false)
                     if (fallback.date !== dateInput.value) {
                         if (!confirm(isEnglishLocale()
                                 ? t('photoDate.mismatchConfirm', { date: fallback.date, logDate: dateInput.value })
-                                : `⚠️ 파일 날짜(${fallback.date})가 선택한 인증 날짜(${dateInput.value})와 다릅니다.\n그래도 업로드하시겠습니까?`)) {
+                                : `⚠️ 파일 날짜(${fallback.date})가 기록 날짜(${dateInput.value})와 달라요.\n그래도 올릴까요?`)) {
                             resetRejectedUpload('declined', fallback.date);
                             return;
                         }
@@ -11640,17 +11640,17 @@ async function importDietFilesIntoEmptySlots(files, { source = 'share' } = {}) {
     });
     const validDate = dateInput?.value;
     if (!validDate) {
-        alert(isEnglishLocale() ? "⚠️ Please choose the log date first." : "⚠️ 인증 날짜를 먼저 선택해 주세요.");
+        alert(isEnglishLocale() ? "⚠️ Please choose the log date first." : "⚠️ 기록 날짜를 먼저 선택해 주세요.");
         return 0;
     }
 
     const { entries, skippedExifCount, fallbackMismatchEntries } = await buildDietAutoUploadEntries(files, validDate);
     if (skippedExifCount > 0) {
-        alert(isEnglishLocale() ? `⚠️ ${skippedExifCount} photo(s) taken on a different date than ${validDate} were left out.` : `⚠️ 촬영일(EXIF)이 선택한 날짜(${validDate})와 다른 사진 ${skippedExifCount}장이 제외되었습니다.`);
+        alert(isEnglishLocale() ? `⚠️ ${skippedExifCount} photo(s) taken on a different date than ${validDate} were left out.` : `⚠️ 다른 날 찍은 사진 ${skippedExifCount}장은 뺐어요.\n${validDate} 기록에는 그날 찍은 사진만 올릴 수 있어요.`);
     }
     if (fallbackMismatchEntries.length > 0) {
         const shouldIncludeFallbackMismatch = confirm(
-            isEnglishLocale() ? `⚠️ ${fallbackMismatchEntries.length} photo(s) have no capture date or a different file date.\nAdd them to ${validDate} anyway?` : `⚠️ 촬영 메타데이터가 없거나 파일 날짜가 다른 사진 ${fallbackMismatchEntries.length}장이 있습니다.\n그래도 선택한 날짜(${validDate})에 추가하시겠습니까?`
+            isEnglishLocale() ? `⚠️ ${fallbackMismatchEntries.length} photo(s) have no capture date or a different file date.\nAdd them to ${validDate} anyway?` : `⚠️ 사진 ${fallbackMismatchEntries.length}장은 찍은 날짜를 알 수 없거나 날짜가 달라요.\n그래도 ${validDate} 기록에 넣을까요?`
         );
         if (shouldIncludeFallbackMismatch) {
             entries.push(...fallbackMismatchEntries);

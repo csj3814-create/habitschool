@@ -166,7 +166,9 @@ describe('나가는 것', () => {
             { date: '2026-12-22', diet: true, exercise: false, mind: true },
         ]);
         expect(Object.keys(body.garden).sort()).toEqual(['activeToday', 'goal', 'id', 'inviteCode', 'light', 'memberCount', 'name']);
-        const text = JSON.stringify(body);
+        // 정원 id 는 무작위 16진수라 우연히 '900' 이 들어갈 수 있다. 모양만 보고 글자 검사에서는 뺀다.
+        expect(body.garden.id).toMatch(/^g_[0-9a-f]{18}$/);
+        const text = JSON.stringify({ ...body, garden: { ...body.garden, id: '' } });
         for (const secret of ['minji', '민지', 'example.com', 'photo', '비밀', '900', 'Points']) expect(text).not.toContain(secret);
     });
 

@@ -111,7 +111,7 @@ describe('gallery loading hardening', () => {
         expect(appSource).toContain('hideDiet: true');
         expect(appSource).toContain('hideExercise: true');
         expect(appSource).toContain('hideMind: true');
-        expect(appSource).toContain('개인 기록은 내 기록에 그대로 유지됩니다.');
+        expect(appSource).toContain('내 기록에는 그대로 남아요.');
         expect(rulesSource).toContain('allow create, update, delete: if false;');
     });
 
