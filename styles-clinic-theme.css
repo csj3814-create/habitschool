@@ -1019,251 +1019,251 @@ html:where(.clinic-theme).show-intro:not(.ko-landing):not(.clinic-entry):not(.pa
 :where(html.clinic-theme) .delete-mode-option input {
     accent-color: var(--clinic-brand)
 }
-/*  styles-features.css:7132  */
+/*  styles-features.css:7192  */
 :where(html.clinic-theme) .sensitive-gate {
     background: var(--clinic-brand-wash);
     border: 1px dashed var(--clinic-brand-light)
 }
-/*  styles-features.css:7163  */
+/*  styles-features.css:7223  */
 :where(html.clinic-theme) .sensitive-gate-summary::after {
     background: var(--clinic-brand-pale)
 }
-/*  styles-features.css:7199  */
+/*  styles-features.css:7259  */
 :where(html.clinic-theme) .sensitive-gate-btn {
     background: linear-gradient(135deg, var(--clinic-brand) 0%, var(--clinic-brand) 100%)
 }
-/*  styles-features.css:7228  */
+/*  styles-features.css:7288  */
 :where(html.clinic-theme) .legacy-wallet-qr-box {
     background: var(--clinic-brand-wash);
     border: 1px solid var(--clinic-brand-light)
 }
-/*  styles-features.css:7456  */
+/*  styles-features.css:7516  */
 :where(html.clinic-theme) .login-version-note {
     color: var(--clinic-brand-dark)
 }
-/*  styles-features.css:7481  */
+/*  styles-features.css:7541  */
 :where(html.clinic-theme) .gallery-load-retry-btn {
     border: 1px solid var(--clinic-brand-light);
     background: var(--clinic-brand-wash);
     color: var(--clinic-brand)
 }
-/*  styles-features.css:7493  */
+/*  styles-features.css:7553  */
 :where(html.clinic-theme) .gallery-load-retry-btn:hover,
 :where(html.clinic-theme) .gallery-load-retry-btn:active {
     background: var(--clinic-brand-pale)
 }
-/*  styles-features.css:7503  */
+/*  styles-features.css:7563  */
 :where(html.clinic-theme) body.dark-mode .gallery-load-retry-btn {
     color: var(--primary-color, var(--clinic-brand-soft))
 }
-/*  styles-features.css:7509  */
+/*  styles-features.css:7569  */
 :where(html.clinic-theme) body.dark-mode .gallery-load-retry-btn:hover,
 :where(html.clinic-theme) body.dark-mode .gallery-load-retry-btn:active {
     background: color-mix(in srgb, var(--clinic-brand-soft) 12%, transparent)
 }
-/*  styles-features.css:7575  */
+/*  styles-features.css:7635  */
 :where(html.clinic-theme) .challenge-reward-kicker {
     color: var(--clinic-brand)
 }
-/*  styles-features.css:7604  */
+/*  styles-features.css:7664  */
 :where(html.clinic-theme) .challenge-reward-prize {
     background: linear-gradient(135deg, var(--clinic-brand-wash) 0%, var(--clinic-brand-pale) 100%);
     border: 1px solid var(--clinic-brand-light)
 }
-/*  styles-features.css:7621  */
+/*  styles-features.css:7681  */
 :where(html.clinic-theme) .challenge-reward-prize-value {
     color: var(--clinic-brand)
 }
-/*  styles-features.css:7658  */
+/*  styles-features.css:7718  */
 :where(html.clinic-theme) .challenge-reward-primary {
     background: linear-gradient(135deg, var(--clinic-brand) 0%, var(--clinic-brand-soft) 100%);
     box-shadow: 0 6px 16px color-mix(in srgb, var(--clinic-brand) 32%, transparent)
 }
-/*  styles-features.css:7698  */
+/*  styles-features.css:7758  */
 :where(html.clinic-theme) .habit-group-leave-lock-note {
     color: var(--clinic-brand-dark)
 }
-/*  styles-features.css:7705  */
+/*  styles-features.css:7765  */
 :where(html.clinic-theme) body.dark-mode .habit-group-leave-lock-note {
     color: var(--clinic-brand-light)
 }
-/*  styles-features.css:7708  */
+/*  styles-features.css:7768  */
 :where(html.clinic-theme) .habit-group-row.is-finished {
     background: linear-gradient(135deg, var(--clinic-brand-wash) 0%, var(--clinic-brand-wash) 100%)
 }
-/*  styles-features.css:7717  */
+/*  styles-features.css:7777  */
 :where(html.clinic-theme) body.dark-mode .habit-group-row.is-finished {
     background: color-mix(in srgb, var(--clinic-brand-light) 6%, transparent)
 }
-/*  styles-features.css:7820  */
+/*  styles-features.css:7880  */
 :where(html.clinic-theme) .weekly-activity-day.is-today .weekly-activity-day-label {
     color: var(--clinic-brand)
 }
-/*  styles-features.css:7821  */
+/*  styles-features.css:7881  */
 :where(html.clinic-theme) .weekly-activity-day.is-today .weekly-activity-day-dot {
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--clinic-brand) 22%, transparent)
 }
-/*  styles-features.css:7847  */
+/*  styles-features.css:7907  */
 :where(html.clinic-theme) .exercise-duration {
     background: var(--clinic-brand-wash);
     border: 1px solid var(--clinic-brand-pale)
 }
-/*  styles-features.css:7863  */
+/*  styles-features.css:7923  */
 :where(html.clinic-theme) .exercise-duration-label {
     color: var(--clinic-brand-dark)
 }
-/*  styles-features.css:7881  */
+/*  styles-features.css:7941  */
 :where(html.clinic-theme) .exercise-duration-chip {
     color: var(--clinic-brand-dark);
     border: 1px solid var(--clinic-brand-light)
 }
-/*  styles-features.css:7896  */
+/*  styles-features.css:7956  */
 :where(html.clinic-theme) .exercise-duration-chip.is-on {
     background: var(--clinic-brand);
     border-color: var(--clinic-brand)
 }
-/*  styles-features.css:7904  */
+/*  styles-features.css:7964  */
 :where(html.clinic-theme) .exercise-duration-row .exercise-duration-input {
     border: 1px solid var(--clinic-brand-light)
 }
-/*  styles-features.css:7984  */
+/*  styles-features.css:8044  */
 :where(html.clinic-theme) .daily-log-sync-notice {
     background: var(--clinic-brand-wash)
 }
-/*  styles-features.css:7995  */
+/*  styles-features.css:8055  */
 :where(html.clinic-theme) .daily-log-sync-notice__text {
     color: var(--clinic-brand-dark)
 }
-/*  styles-features.css:8002  */
+/*  styles-features.css:8062  */
 :where(html.clinic-theme) .daily-log-sync-notice__retry {
     background: var(--clinic-brand)
 }
-/*  styles-features.css:8013  */
+/*  styles-features.css:8073  */
 :where(html.clinic-theme) .daily-log-sync-notice__retry:active {
     background: var(--clinic-brand)
 }
-/*  styles-features.css:8250  */
+/*  styles-features.css:8310  */
 :where(html.clinic-theme) .play-review-card {
     border: 1px solid var(--clinic-brand-pale)
 }
-/*  styles-features.css:8264  */
+/*  styles-features.css:8324  */
 :where(html.clinic-theme) .play-review-title {
     color: var(--clinic-brand-dark)
 }
-/*  styles-features.css:8276  */
+/*  styles-features.css:8336  */
 :where(html.clinic-theme) .play-review-open {
     background: var(--clinic-brand);
     border: 1px solid var(--clinic-brand)
 }
-/*  styles-features.css:8279  */
+/*  styles-features.css:8339  */
 :where(html.clinic-theme) .game-card {
     border: 1px solid var(--clinic-brand-pale)
 }
-/*  styles-features.css:8295  */
+/*  styles-features.css:8355  */
 :where(html.clinic-theme) .game-card-title {
     color: var(--clinic-brand-dark)
 }
-/*  styles-features.css:8314  */
+/*  styles-features.css:8374  */
 :where(html.clinic-theme) .game-card-open {
     background: var(--clinic-brand);
     border: 1px solid var(--clinic-brand)
 }
-/*  styles-features.css:8343  */
+/*  styles-features.css:8403  */
 :where(html.clinic-theme) .game-door-row.is-open {
     border: 1px solid var(--clinic-brand-light);
     background: var(--clinic-brand-wash);
     color: var(--clinic-brand-dark)
 }
-/*  styles-features.css:8369  */
+/*  styles-features.css:8429  */
 :where(html.clinic-theme) body.dark-mode .referral-friend-name {
     color: var(--clinic-brand-pale)
 }
-/*  styles-features.css:9000  */
+/*  styles-features.css:9060  */
 html:where(.clinic-theme).partner-cover .tab-btn.active {
     color: var(--clinic-brand);
     border-bottom-color: var(--clinic-brand)
 }
-/*  styles-features.css:9015  */
+/*  styles-features.css:9075  */
 :where(html.clinic-theme) .partner-cover-hero__kicker {
     color: var(--clinic-brand)
 }
-/*  styles-features.css:9017  */
+/*  styles-features.css:9077  */
 :where(html.clinic-theme) .partner-cover-hero__cta {
     background: var(--clinic-brand)
 }
-/*  styles-features.css:9032  */
+/*  styles-features.css:9092  */
 :where(html.clinic-theme) .running-mileage-main strong {
     color: var(--clinic-brand)
 }
-/*  styles-features.css:9033  */
+/*  styles-features.css:9093  */
 :where(html.clinic-theme) .running-mileage-main span {
     color: var(--clinic-brand)
 }
-/*  styles-features.css:9035  */
+/*  styles-features.css:9095  */
 :where(html.clinic-theme) .running-mileage-day-km {
     color: var(--clinic-brand)
 }
-/*  styles-features.css:9036  */
+/*  styles-features.css:9096  */
 :where(html.clinic-theme) .running-mileage-day.is-done .weekly-activity-day-dot {
     background: var(--clinic-brand)
 }
-/*  styles-features.css:9059  */
+/*  styles-features.css:9119  */
 :where(html.clinic-theme) .weekly-activity-tab.is-active {
     box-shadow: 0 2px 8px color-mix(in srgb, var(--clinic-brand) 25%, transparent)
 }
-/*  styles-features.css:9095  */
+/*  styles-features.css:9155  */
 :where(html.clinic-theme) .partner-intro__join {
     color: var(--clinic-brand)
 }
-/*  styles-features.css:9112  */
+/*  styles-features.css:9172  */
 :where(html.clinic-theme) .partner-intro__share {
     background: var(--clinic-brand)
 }
-/*  styles-features.css:9126  */
+/*  styles-features.css:9186  */
 :where(html.clinic-theme) .partner-intro__share-benefit strong {
     color: var(--clinic-brand)
 }
-/*  styles-features.css:9166  */
+/*  styles-features.css:9226  */
 :where(html.clinic-theme) .runbickers-login-points .invite-landing-title {
     color: var(--clinic-brand)
 }
-/*  styles-features.css:9192  */
+/*  styles-features.css:9252  */
 :where(html.clinic-theme) .habit-group-join-error {
     background: var(--clinic-brand-wash);
     border: 1px solid var(--clinic-brand-light);
     color: var(--clinic-brand-dark)
 }
-/*  styles-features.css:9296  */
+/*  styles-features.css:9356  */
 :where(html.clinic-theme) .weekly-slim-item .slim-score {
     color: var(--clinic-brand)
 }
-/*  styles-features.css:9301  */
+/*  styles-features.css:9361  */
 :where(html.clinic-theme) .weekly-slim-item .slim-chevron {
     color: var(--clinic-brand-soft)
 }
-/*  styles-features.css:9308  */
+/*  styles-features.css:9368  */
 :where(html.clinic-theme) body.dark-mode .weekly-slim-item .slim-score {
     color: var(--clinic-brand-light)
 }
-/*  styles-features.css:9309  */
+/*  styles-features.css:9369  */
 :where(html.clinic-theme) body.dark-mode .gallery-slim-box .slim-note {
     color: var(--clinic-brand-soft)
 }
-/*  styles-features.css:9312  */
+/*  styles-features.css:9372  */
 :where(html.clinic-theme) .hbt-conversion-band {
     background: var(--clinic-brand-wash);
     border: 1px solid color-mix(in srgb, var(--clinic-brand) 25%, transparent);
     color: var(--clinic-brand-dark)
 }
-/*  styles-features.css:9324  */
+/*  styles-features.css:9384  */
 :where(html.clinic-theme) .hbt-conversion-band-track {
     background: color-mix(in srgb, var(--clinic-brand) 18%, transparent)
 }
-/*  styles-features.css:9332  */
+/*  styles-features.css:9392  */
 :where(html.clinic-theme) .hbt-conversion-band-track i {
     background: var(--clinic-brand)
 }
-/*  styles-features.css:9343  */
+/*  styles-features.css:9403  */
 :where(html.clinic-theme) .hbt-conversion-band[data-phase="unconfirmed"] {
     background: var(--clinic-brand-wash);
     border-color: color-mix(in srgb, var(--clinic-brand) 35%, transparent)

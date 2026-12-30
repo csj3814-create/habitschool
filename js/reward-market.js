@@ -2,6 +2,7 @@ import { auth, db, functions, MILESTONES } from './firebase-config.js?v=665';
 import { doc, setDoc, getDoc } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 import { httpsCallable } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-functions.js';
 import { showToast, onRefreshFailure, getKstDateString } from './ui-helpers.js?v=665';
+import { askConfirm } from './ask-confirm.js?v=665';
 import { describeRewardGap } from './reward-pace.js?v=665';
 // 화면 문구는 사전(js/i18n-ko.js·i18n-en.js 의 market.*)에 있다(해외 3단계 E3-1).
 import { localizedServerText, serverErrorText, t } from './i18n.js?v=665';
@@ -1761,7 +1762,7 @@ window.deleteRewardCouponItem = async function (encodedRedemptionId = '') {
         return false;
     }
 
-    const confirmed = window.confirm(t('market.delete.confirm'));
+    const confirmed = await askConfirm({ text: t('market.delete.confirm'), okLabel: t('market.delete.ok') });
     if (!confirmed) return false;
 
     try {

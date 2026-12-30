@@ -24,6 +24,7 @@ import {
     ONE_TAP_SILENCE_LIMIT_MS
 } from './auth-login-helpers.js?v=665';
 import { getAllowedTabsForMode, getDefaultTabForMode, getAppModeFromPath, getRouteContext, normalizeTabForRoute, rememberLocaleChoice } from './app-mode.js?v=665';
+import { askConfirm } from './ask-confirm.js?v=665';
 import { trackProductEvent } from './product-events.js?v=665';
 import { getFirestoreDocViaRest } from './firestore-rest.js?v=665';
 import { currentAge } from './heart-zones.js?v=665';
@@ -1106,7 +1107,7 @@ async function unlinkClinic({ confirmFirst = true } = {}) {
 Scan the clinic QR again to reconnect.`
             : `${clinic.name} 연결을 끊고 기본 해빛스쿨로 돌아갈까요?
 병원 QR 을 다시 찍으면 다시 연결돼요.`;
-        if (!window.confirm(message)) return false;
+        if (!(await askConfirm({ text: message, okLabel: t('clinic.unlink.ok') }))) return false;
     }
     try {
         await setDoc(doc(db, 'users', user.uid), {
@@ -2226,7 +2227,9 @@ function showHeldAccountPrompt(user, purgeAtMillis) {
     });
 
     deleteBtn.addEventListener('click', async () => {
-        if (!confirm(t('profile.held.deleteNowConfirm'))) return;
+        if (!(await askConfirm({ text: t('profile.held.deleteNowConfirm'), okLabel: t('profile.held.deleteNowOk') }))) return;
+        // 묻는 동안 다른 창에서 계정이 바뀌었으면 엉뚱한 계정을 지우지 않는다.
+        if (auth.currentUser?.uid !== user.uid) { location.reload(); return; }
         setBusy(true);
         deleteBtn.textContent = t('profile.delete.inProgress');
         try {
@@ -3304,12 +3307,7 @@ window.grantSensitiveConsent = async function () {
 };
 
 window.revokeSensitiveConsent = async function () {
-    const revokeMsg = isEnglishLocale()
-        ? t('consent.revokeConfirm')
-        : '건강정보 동의를 철회하시겠습니까?\n\n체성분·약물·혈액검사 기능을 더 이상 사용할 수 없게 됩니다.\n이미 저장된 기록은 프로필에서 따로 삭제할 수 있습니다.';
-    if (!confirm(revokeMsg)) {
-        return;
-    }
+    if (!(await askConfirm({ text: t('consent.revokeConfirm'), okLabel: t('consent.revokeOk') }))) return;
     const ok = await writeSensitiveConsent(false);
     if (ok) showToast(isEnglishLocale() ? t('toast.sensitiveConsentRevoked') : '건강정보 동의를 철회했어요.');
 };

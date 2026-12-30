@@ -189,6 +189,7 @@ import { MEDITATION_HR_PARAM_KEYS, parseMeditationHrPayload, supportsMeditationH
 import { askPlayReviewAfterSave, buildPlayStoreIntentUrl, isQuietForPlayReview } from './play-review.js?v=665';
 import { maybeShowGameCard, renderGameDoor } from './game-card.js?v=665';
 import { initGardenLink, openGameWindow } from './garden-link.js?v=665';
+import { askConfirm } from './ask-confirm.js?v=665';
 import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=665';
 import { createSharedImportTimeline } from './shared-import-timing.js?v=665';
 import { applyMediaPatchToLog, applyMediaWriteToLog, buildExerciseMediaItem, buildPhotoRemovalPatch, buildPhotoSavePatch, describeMediaAutoSave, hasSavedRecordInTab, isExerciseMediaKind, listUnsavedRecordFields, mediaAutoSaveKey, mergeExerciseMediaItem, nextUploadRetryDelay, normalizeQueuedMediaEntry, patchSetsMediaUrl, savedMediaUrl } from './media-autosave.js?v=665';
@@ -8856,10 +8857,10 @@ async function removeFriendship(friendshipId, isPendingCancel = false) {
     const user = auth.currentUser;
     if (!user || !friendshipId) return;
 
-    const prompt = isPendingCancel
-        ? t('friends.confirmCancel')
-        : t('friends.confirmRemove');
-    if (!window.confirm(prompt)) return;
+    const confirmed = await askConfirm(isPendingCancel
+        ? { text: t('friends.confirmCancel'), okLabel: t('friends.cancelRequest') }
+        : { text: t('friends.confirmRemove'), okLabel: t('friends.confirmRemoveOk') });
+    if (!confirmed) return;
 
     try {
         const fn = httpsCallable(functions, 'removeFriendship');
@@ -30431,7 +30432,7 @@ window.deleteGalleryPost = async function (docId) {
         showToast(t('gallery.unshare.notMine'));
         return;
     }
-    if (!confirm(t('gallery.unshare.confirm'))) return;
+    if (!(await askConfirm({ text: t('gallery.unshare.confirm'), okLabel: t('gallery.unshare.ok') }))) return;
 
     try {
         const sourceLogId = String(item.data.sourceLogId || docId).trim();
@@ -31869,18 +31870,24 @@ window.deleteComment = async function (docId, commentIdx) {
     if (!item || !item.data.comments) return;
     const comment = item.data.comments[commentIdx];
     if (!comment || comment.userId !== user.uid) { showToast(t('gallery.comment.notMine')); return; }
-    if (!confirm(t('gallery.comment.deleteConfirm'))) return;
+    if (!(await askConfirm({ text: t('gallery.comment.deleteConfirm'), okLabel: t('gallery.comment.deleteOk') }))) return;
+    // 묻는 동안 새 댓글이 들어와 순서가 바뀌었을 수 있다. 지울 댓글의 자리를 다시 찾는다.
+    const isSameComment = (c) => comment.id
+        ? c.id === comment.id
+        : c.userId === comment.userId && c.text === comment.text && c.timestamp === comment.timestamp;
+    const currentIdx = (item.data.comments || []).findIndex(isSameComment);
+    if (currentIdx < 0) return;
 
     try {
         const deleteCommentFn = httpsCallable(functions, 'deleteGalleryComment');
         const response = await deleteCommentFn({
             postId: docId,
             commentId: comment.id || '',
-            commentIndex: commentIdx
+            commentIndex: currentIdx
         });
         item.data.comments = Array.isArray(response.data?.comments)
             ? response.data.comments
-            : item.data.comments.filter((_, index) => index !== commentIdx);
+            : item.data.comments.filter((c) => !isSameComment(c));
         renderCommentList(docId, item.data.comments);
         renderActivitySummary(user.uid);
     } catch (e) {
@@ -36426,7 +36433,11 @@ window.leaveHabitGroup = async function(groupId, forfeitFeePoints = 0) {
     if (!user || !group) return;
     // 2026-12-09 대표: 4주 중에 나가면 참가비를 돌려주지 않는다 — 한 번 묻는다. 4주 안에 다시 들어오면 이어서 센다(서버).
     const forfeit = Number(forfeitFeePoints) || 0;
-    if (forfeit > 0 && !window.confirm(t('habitGroup.leave.confirm', { n: forfeit.toLocaleString('ko-KR') }))) return;
+    if (forfeit > 0 && !(await askConfirm({
+        text: t('habitGroup.leave.confirm', { n: forfeit.toLocaleString('ko-KR') }),
+        okLabel: t('habitGroup.leaveBtn'),
+        keepLabel: t('habitGroup.leave.stay')
+    }))) return;
     try {
         const fn = httpsCallable(functions, 'leaveHabitGroup');
         await fn({ groupId: group.id });

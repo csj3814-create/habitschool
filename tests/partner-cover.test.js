@@ -742,16 +742,17 @@ describe('보상 전이면 소모임을 나갈 수 있다 (2026-12-09 대표)', 
         expect(list).not.toContain('isHabitGroupWindowOpen(progressSummary) ? (Number(progressSummary.entryFeePoints)');
         expect(list).toContain(`onclick="leaveHabitGroup('\${group.id}', \${leaveForfeitPoints})"`);
         const leave = appCore.slice(appCore.indexOf('window.leaveHabitGroup = async function'), appCore.indexOf('window.openHabitGroupReviewImage'));
-        expect(leave).toContain("if (forfeit > 0 && !window.confirm(t('habitGroup.leave.confirm', { n: forfeit.toLocaleString('ko-KR') }))) return;");
-        expect(leave.indexOf('window.confirm(')).toBeLessThan(leave.indexOf("httpsCallable(functions, 'leaveHabitGroup')"));
+        expect(leave).toContain('if (forfeit > 0 && !(await askConfirm({');
+        expect(leave).toContain("text: t('habitGroup.leave.confirm', { n: forfeit.toLocaleString('ko-KR') }),");
+        expect(leave.indexOf('askConfirm(')).toBeLessThan(leave.indexOf("httpsCallable(functions, 'leaveHabitGroup')"));
         // 모임 문서의 면제 표시를 화면도 읽는다.
         expect(appCore).toContain("entryFeeStatus: String(data.entryFeeStatus || '').trim(),");
         const ko = read('js/i18n-ko.js');
         const en = read('js/i18n-en.js');
-        expect(ko).toContain("'habitGroup.leave.confirm': '참가비 {n}P는 돌려드리지 않아요. 나갈까요?',");
+        expect(ko).toContain("'habitGroup.leave.confirm': '모임에서 나갈까요?\\n참가비 {n}P는 돌려드리지 않아요.',");
         expect(ko).toContain("'habitGroup.leaveLock.rewarded': '보상을 받은 4주는 끝날 때까지 나갈 수 없어요',");
         expect(ko).toContain("'habitGroup.leaveLock.partnerCover': '런비커스 첫 4주는 끝날 때까지 나갈 수 없어요',");
-        expect(en).toContain("'habitGroup.leave.confirm': 'Your {n}P entry fee won\\'t be refunded. Leave the group?',");
+        expect(en).toContain("'habitGroup.leave.confirm': 'Leave the group?\\nYour {n}P entry fee won\\'t be refunded.',");
         expect(en).toContain("'habitGroup.leaveLock.partnerCover':");
         expect(read('styles-features.css')).toContain('.habit-group-leave-lock-note {');
     });

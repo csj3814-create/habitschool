@@ -691,7 +691,8 @@ describe('leaving the clinic, back to regular Habit School (2026-11-18)', () => 
     const fn = AUTH.slice(AUTH.indexOf('async function unlinkClinic('), AUTH.indexOf('window.unlinkClinic ='));
 
     it('asks first, then deletes both clinic fields together (what the rules allow)', () => {
-        expect(fn.indexOf('window.confirm(message)')).toBeLessThan(fn.indexOf('setDoc('));
+        expect(fn).toContain('if (!(await askConfirm({ text: message');
+        expect(fn.indexOf('askConfirm(')).toBeLessThan(fn.indexOf('setDoc('));
         expect(fn).toContain('clinicId: deleteField(),\n            clinicLinkedAt: deleteField()');
         expect(fn).toContain('renderClinicBanner(null);');
         expect(fn).toContain("console.error('[clinic] 병원 연결 끊기 실패:'");
