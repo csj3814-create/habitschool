@@ -10,7 +10,7 @@
  * - 바깥을 누르거나 Esc, 뒤로 가기는 모두 「그대로 두기」 다.
  * - <dialog> 의 showModal 은 맨 위 층에 그려져 열려 있던 다른 창에 가리지 않는다.
  */
-import { t } from './i18n.js?v=665';
+import { t } from './i18n.js?v=666';
 
 /** 창을 띄운 손가락이 한 번 더 닿아도(두 번 누르기) 답으로 치지 않는 시간. */
 export const ASK_CONFIRM_GUARD_MS = 350;
