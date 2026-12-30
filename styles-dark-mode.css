@@ -612,8 +612,8 @@ body.dark-mode .submit-btn {
     box-shadow: 0 4px 14px rgba(230,138,0,0.25);
 }
 body.dark-mode .submit-btn.is-settled {
-    background: #1E2E1E;
-    color: #8BE0AE;
+    background: #33261A;
+    color: #FFBE7D;
     box-shadow: none;
 }
 

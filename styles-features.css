@@ -6665,8 +6665,8 @@ body.dark-mode .shared-import-option.is-suggested {
 
 /* 저장할 것이 남지 않았다. 눌러야 할 버튼처럼 보이지 않게 한다. */
 .submit-btn.is-settled {
-    background: #E8F5E9;
-    color: #1B5E20;
+    background: #FFF0DD;
+    color: #9A4300;
     box-shadow: none;
 }
 

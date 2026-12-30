@@ -108,7 +108,7 @@ describe('diet photo persistence', () => {
         expect(appSource).toContain('function hasLocalMediaDraftForInput');
         expect(appSource).toContain('const pendingSnapshot = inputId ? getPendingUploadSnapshot(inputId) : null;');
         expect(appSource).toContain('function hasLocalExerciseMediaDraft');
-        expect(appSource).toContain('if (!preserveLocalMediaUi && data.exercise)');
+        expect(appSource).toContain('if (!keepExerciseBlocks && data.exercise)');
         expect(appSource).toContain("previewEl.removeAttribute('data-local-draft');");
     });
 

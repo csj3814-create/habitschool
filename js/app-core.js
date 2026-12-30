@@ -9438,13 +9438,12 @@ window.removeExerciseBlock = function(block) {
     const mediaId = String(block.dataset.mediaId || '').trim();
     const hasPersistedMedia = !!String(block.getAttribute('data-url') || '').trim();
     const hasPendingMedia = !!getSelectedMediaFile(input);
-    // 저장된 것이면 한 번 묻고, 그 자리에서 기록과 갤러리에서도 지운다.
+    // 저장된 것이면 화면에서만 빼 두고 「저장하기」를 누를 때 지운다.
     const removal = planRecordMediaRemoval(input?.id);
-    if (!confirmRecordMediaRemoval(removal)) return;
     if (mediaId && (hasPersistedMedia || hasPendingMedia)) {
         _removedExerciseMediaIds[type].add(mediaId);
     }
-    removeRecordMedia(removal);
+    takeRecordMediaOffScreen(removal);
     if (input?.id) {
         _pendingUploads.delete(input.id);
         hideInlineUploadProgress(input.id);
@@ -10747,9 +10746,8 @@ window.previewStaticImage = function (input, previewId, btnId, skipExif = false)
 
 window.removeStaticImage = function (e, inputId, previewId, btnId, txtId) {
     e.preventDefault(); e.stopPropagation();
-    // 저장된 사진이면 한 번 묻고, 그 자리에서 기록과 갤러리에서도 지운다. 「저장」을 기다리지 않는다.
+    // 저장된 사진이면 화면에서만 빼 두고 「저장하기」를 누를 때 지운다.
     const removal = planRecordMediaRemoval(inputId);
-    if (!confirmRecordMediaRemoval(removal)) return;
     _pendingUploads.delete(inputId); // 진행 중인 pre-upload 폐기
     hideInlineUploadProgress(inputId);
     setThumbPendingState(inputId, { visible: false });
@@ -10820,7 +10818,7 @@ window.removeStaticImage = function (e, inputId, previewId, btnId, txtId) {
         }
     }
 
-    removeRecordMedia(removal);
+    takeRecordMediaOffScreen(removal);
     updateRecordFlowGuides(getVisibleTabName());
 };
 
@@ -12028,7 +12026,11 @@ async function writeExerciseListSnapshot({ user, docId, dateStr, type, incomingI
         const ref = doc(db, 'daily_logs', docId);
         const snap = await tx.get(ref);
         const data = snap.exists() ? (snap.data() || {}) : {};
-        const removedIds = new Set([..._removedExerciseMediaIds[type], removedMediaId].filter(Boolean));
+        // X 만 누르고 「저장하기」는 아직인 것은 다른 사진의 자동 저장에 딸려 지워지면 안 된다.
+        const removedIds = new Set([
+            ...[..._removedExerciseMediaIds[type]].filter((mediaId) => !isMediaRemovalPending(docId, { kind: type, mediaId })),
+            removedMediaId
+        ].filter(Boolean));
         const serverList = mergeExerciseItems(type, (data.exercise || {})[listKey] || [], [], removedIds);
         const incoming = incomingItem
             ? mergeExerciseMediaItem(type, serverList.find((item) => item.mediaId === incomingItem.mediaId), incomingItem)
@@ -12618,18 +12620,24 @@ async function loadDataForSelectedDate(dateStr) {
         }
 
         // 데이터 도착 후에 UI 초기화 (깜빡임 방지). 카메라/file picker 복귀 중 미저장 미디어는 보존한다.
+        // 사진을 고른 직후 새로고침하면 '고르는 중' 기억이 남아 여기로 온다. 운동 칸은 기록을 읽어야
+        // 생기므로, 화면에 칸이 하나도 없으면 지킬 것도 없다. 그리지 않으면 올릴 자리까지 사라진다.
+        const keepExerciseBlocks = preserveLocalMediaUi && !!document.querySelector('.exercise-block');
         clearInputs({ preserveMedia: preserveLocalMediaUi });
         _dailyLogScreenDateStr = selectedDateStr;
+        keepPendingMediaRemovals(docId);
 
         const loadedLog = pendingOutboxEntry
             ? mergePendingOutboxEntry(effectiveLogDoc.exists() ? effectiveLogDoc.data() : null, pendingOutboxEntry)
             : (effectiveLogDoc.exists() ? effectiveLogDoc.data() : null);
         // 읽는 사이에 저장하거나 지운 사진, 아직 서버에 못 보낸 사진과 지우기를 겹친다. 안 그러면 방금 저장한
         // 사진이 화면에서 사라지거나 지운 사진이 다시 나타나고, 「저장」이 그대로 적는다.
-        const data = overlayRecordMediaWrites(user.uid, docId, loadedLog, loadStartedAt);
+        const savedLog = overlayRecordMediaWrites(user.uid, docId, loadedLog, loadStartedAt);
+        // X 를 누르고 「저장하기」는 아직인 사진은 같은 날을 다시 그려도 화면에 되살리지 않는다. 기록에는 그대로 있다.
+        const data = hidePendingMediaRemovals(docId, savedLog);
         if (data) {
             clearDailyLogRetry(docId);
-            updateDailyLogCache(docId, data);
+            updateDailyLogCache(docId, savedLog);
             const awarded = data.awardedPoints || {};
             applyShareSettingsToControls(_accountShareSettings || data.shareSettings);
 
@@ -12660,7 +12668,7 @@ async function loadDataForSelectedDate(dateStr) {
                     document.getElementById('quest-diet').innerText = `+${dp}P`;
                 }
             }
-            if (!preserveLocalMediaUi && data.exercise) {
+            if (!keepExerciseBlocks && data.exercise) {
                 // 유산소: cardioList가 최우선 (legacy 필드 무시)
                 if (data.exercise.cardioList && data.exercise.cardioList.length > 0) {
                     data.exercise.cardioList.forEach(item => addExerciseBlock('cardio', item));
@@ -12680,7 +12688,7 @@ async function loadDataForSelectedDate(dateStr) {
                 } else {
                     addExerciseBlock('strength');
                 }
-            } else if (!preserveLocalMediaUi) { addCardioBlock(); addStrengthBlock(); }
+            } else if (!keepExerciseBlocks) { addCardioBlock(); addStrengthBlock(); }
 
             // 로컬 미디어 초안을 보존하더라도 점수는 항상 서버 확정값으로 다시 그린다.
             const exerciseQuestEl = document.getElementById('quest-exercise');
@@ -12777,7 +12785,7 @@ async function loadDataForSelectedDate(dateStr) {
             clearDailyLogRetry(docId);
             updateDailyLogCache(docId, { awardedPoints: {} });
             rememberSavedGratitude(docId);
-            if (!preserveLocalMediaUi) {
+            if (!keepExerciseBlocks) {
                 addExerciseBlock('cardio'); addExerciseBlock('strength');
             }
             applyMeditationLogToUi(null, { selectedDateStr });
@@ -18320,7 +18328,8 @@ function readSaveBarState(tabName = getVisibleTabName()) {
         meditationCompletedAt: _meditationUiState?.dateStr === dateStr && _meditationUiState.done ? _meditationUiState.completedAt : '',
         stepCount: getTypedManualSteps() || _stepData?.count,
         exerciseDetailLeft: !!document.querySelector('#exercise .exercise-block[data-save-failed]'),
-        mediaLeft: tickets.some((ticket) => isMediaAutoSaveCurrent(ticket) && (ticket.gaveUp || ticket.state === 'failed'))
+        mediaLeft: tickets.some((ticket) => isMediaAutoSaveCurrent(ticket) && (ticket.gaveUp || ticket.state === 'failed')),
+        mediaRemoved: _pendingMediaRemovals.docId === docId && _pendingMediaRemovals.slots.size > 0
     });
     const state = unsaved.length ? 'unsaved'
         : tickets.some(isMediaAutoSaveAlive) ? 'saving'
@@ -26418,6 +26427,8 @@ function openMediaAutoSave(inputId, { dateStr = '', file = null, retried = 0 } =
     };
     // 같은 사진을 다시 올리는 것은 바꾼 것이 아니다. 바꿨다고 적으면 보관함이 맡아 둔 사진을 옛것으로 보고 버린다.
     if (!retried) noteRecordMediaChanged(docId, job);
+    // 지운 칸에 새 사진을 골랐다. 새 사진이 저장되며 옛 사진을 덮으니 따로 지울 것이 없다.
+    dropPendingMediaRemoval(docId, job);
     _mediaAutoSaveTickets.set(key, ticket);
     return ticket;
 }
@@ -26435,6 +26446,7 @@ function isMediaAutoSaveAlive(ticket) {
 
 function isAutoSaveMediaOnScreen({ autoSave: ticket } = {}) {
     if (!isMediaAutoSaveCurrent(ticket) || isDailyLogScreenForOtherDate(ticket.dateStr)) return false;
+    if (isMediaRemovalPending(ticket.docId, ticket.job)) return false;
     const input = document.getElementById(ticket.inputId);
     if (!input) return false;
     if (!isExerciseMediaKind(ticket.job.kind)) return true;
@@ -26843,9 +26855,69 @@ function planRecordMediaRemoval(inputId) {
     return { uid, docId, dateStr, job, ticket, saved };
 }
 
-function confirmRecordMediaRemoval(removal) {
-    if (!removal?.saved) return true;
-    return confirm(t(removal.job.kind === 'strength' ? 'mediaAutoSave.confirmDeleteVideo' : 'mediaAutoSave.confirmDelete'));
+/**
+ * X 를 눌렀지만 「저장하기」는 아직인 사진·영상 (2026-12-30 대표: 저장 전에는 새로고침으로 되돌릴 수 있게).
+ * 메모리에만 둔다 — 새로고침하거나 다른 날로 옮기면 잊고, 기록에 그대로 있는 사진이 다시 나온다.
+ */
+let _pendingMediaRemovals = { docId: '', slots: new Map() };
+let _recordSaveRunning = false;
+
+function isMediaRemovalPending(docId, job) {
+    return _pendingMediaRemovals.docId === docId && _pendingMediaRemovals.slots.has(getRecordMediaSlotKey(job));
+}
+
+function dropPendingMediaRemoval(docId, job) {
+    if (_pendingMediaRemovals.docId === docId) _pendingMediaRemovals.slots.delete(getRecordMediaSlotKey(job));
+}
+
+function takeRecordMediaOffScreen(removal) {
+    if (!removal) return;
+    // 아직 저장되지 않은 사진은 그 자리에서 그만둔다. 「저장하기」가 도는 중에 누른 것은 그 저장이 함께 지운다.
+    if (!removal.saved || _recordSaveRunning) {
+        removeRecordMedia(removal);
+        return;
+    }
+    const { docId, job, ticket } = removal;
+    // 올리던 새 사진은 그만둔다. 저장이 시작된 사진은 끝까지 저장되게 둔다 — 멈추면 새로고침해도 돌아올 것이 없다.
+    if (ticket?.state === 'uploading') {
+        ticket.cancelled = true;
+        if (_mediaAutoSaveTickets.get(ticket.key) === ticket) _mediaAutoSaveTickets.delete(ticket.key);
+    }
+    if (_pendingMediaRemovals.docId !== docId) _pendingMediaRemovals = { docId, slots: new Map() };
+    _pendingMediaRemovals.slots.set(getRecordMediaSlotKey(job), removal);
+    showToast(t('mediaAutoSave.deleteOnSave'));
+}
+
+/** 「저장하기」를 눌렀다. 화면에서 뺀 것을 기록과 갤러리에서도 지운다. 저장은 이 지우기가 끝난 뒤에 이어진다. */
+function commitPendingMediaRemovals() {
+    const { docId, slots } = _pendingMediaRemovals;
+    if (docId !== `${auth.currentUser?.uid}_${getRecordScreenDateStr()}`) return;
+    _pendingMediaRemovals = { docId: '', slots: new Map() };
+    slots.forEach((removal) => {
+        const ticket = _mediaAutoSaveTickets.get(`${removal.uid}|${mediaAutoSaveKey(removal.dateStr, removal.job)}`) || removal.ticket;
+        removeRecordMedia({ ...removal, ticket, quiet: true });
+    });
+}
+
+/** 기록을 다시 그릴 때. 같은 날이면 뺀 표시를 다시 붙이고, 다른 날로 옮겼으면 잊는다. */
+function keepPendingMediaRemovals(docId) {
+    if (_pendingMediaRemovals.docId !== docId) {
+        _pendingMediaRemovals = { docId: '', slots: new Map() };
+        return;
+    }
+    _pendingMediaRemovals.slots.forEach(({ job }) => {
+        if (isExerciseMediaKind(job.kind)) _removedExerciseMediaIds[job.kind].add(job.mediaId);
+        else document.getElementById(job.kind === 'sleep' ? 'preview-sleep' : `preview-${job.slot}`)?.setAttribute('data-user-removed', 'true');
+    });
+}
+
+function hidePendingMediaRemovals(docId, log) {
+    if (!log || _pendingMediaRemovals.docId !== docId) return log;
+    return [..._pendingMediaRemovals.slots.values()].reduce((next, removal) => applyMediaWriteToLog(next, {
+        job: removal.job,
+        removed: true,
+        patch: buildPhotoRemovalPatch(removal) || {}
+    }), log);
 }
 
 function removeRecordMedia(removal) {
@@ -26879,7 +26951,7 @@ function removeRecordMedia(removal) {
     });
 }
 
-async function deleteRecordMedia({ uid, docId, dateStr, job }) {
+async function deleteRecordMedia({ uid, docId, dateStr, job, quiet = false }) {
     const user = auth.currentUser;
     if (user?.uid !== uid) return;
     const exerciseOp = isExerciseMediaKind(job.kind) ? { type: job.kind, removedMediaId: job.mediaId } : null;
@@ -26924,7 +26996,8 @@ async function deleteRecordMedia({ uid, docId, dateStr, job }) {
     }
     _dashboardCache.ts = 0;
     _assetCache.ts = 0;
-    showToast(t(queued ? 'mediaAutoSave.deleteQueued' : 'mediaAutoSave.deleted'));
+    // 「저장하기」가 지운 것이면 저장이 끝났다는 말 하나로 충분하다.
+    if (!quiet) showToast(t(queued ? 'mediaAutoSave.deleteQueued' : 'mediaAutoSave.deleted'));
     if (serverLog) {
         syncRecordMediaCheckins({ user, dateStr, docId, saveData: serverLog, announceRunning: false });
         refreshWeeklyActivityCard({ force: true });
@@ -28247,6 +28320,8 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
     if (getTypedManualSteps()) applyManualSteps(getTypedManualSteps());
     saveBtn.classList.remove('is-settled');
     saveBtn.innerText = isEnglishLocale() ? "Saving..." : "저장 중..."; saveBtn.disabled = true;
+    _recordSaveRunning = true;
+    commitPendingMediaRemovals();
     enablePendingUploadProgress();
     showToast(isEnglishLocale() ? "Saving. New media will keep uploading in the background if needed." : "저장 중입니다. 새 미디어는 필요하면 백그라운드에서 이어서 올릴게요.");
 
@@ -29006,7 +29081,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
             }
             showToast(`⚠️ ${errorMsg}`);
         }
-        finally { releaseRecordMediaWrites(); clearTimeout(saveButtonWatchdog); applySaveButtonLabel(saveBtn, getVisibleTabName()); saveBtn.disabled = false; scheduleSaveBarRefresh(); }
+        finally { _recordSaveRunning = false; releaseRecordMediaWrites(); clearTimeout(saveButtonWatchdog); applySaveButtonLabel(saveBtn, getVisibleTabName()); saveBtn.disabled = false; scheduleSaveBarRefresh(); }
     })();
 });
 

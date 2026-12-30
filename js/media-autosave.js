@@ -207,7 +207,7 @@ function isSameRecordValue(a, b) {
 
 /**
  * 화면에는 있는데 기록에는 아직 없는 것의 이름들(「저장」이 맡을 것). log 는 휴대폰에 든 그날 기록이다.
- * form: { metrics, sleepHours, gratitudeChanged, meditationCompletedAt, stepCount, mediaLeft, exerciseDetailLeft }
+ * form: { metrics, sleepHours, gratitudeChanged, meditationCompletedAt, stepCount, mediaLeft, mediaRemoved, exerciseDetailLeft }
  */
 export function listUnsavedRecordFields(log = {}, form = {}) {
     const mind = log?.sleepAndMind || {};
@@ -215,6 +215,7 @@ export function listUnsavedRecordFields(log = {}, form = {}) {
     const steps = Number(form.stepCount) || 0;
     return [
         form.mediaLeft && 'media',
+        form.mediaRemoved && 'removedMedia',
         form.exerciseDetailLeft && 'exerciseDetail',
         isMetricChanged('weight') && 'weight',
         isMetricChanged('glucose') && 'glucose',

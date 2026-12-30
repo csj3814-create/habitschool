@@ -102,10 +102,20 @@ describe('app-core 연결', () => {
         expect(calls.filter((args) => args.includes('autoSaveDateStr'))).toHaveLength(3);
         expect(calls.filter((args) => !args.includes('autoSaveDateStr'))).toHaveLength(3);
     });
-    it('저장된 사진은 화면을 비우기 전에 한 번 묻는다', () => {
+    it('X 는 묻지 않고 화면에서만 빼고, 서버에서는 저장하기를 누를 때 지운다', () => {
         const remove = APP.slice(APP.indexOf('window.removeStaticImage = function'), APP.indexOf('// 90° 시계방향 회전'));
-        expect(remove.indexOf('confirmRecordMediaRemoval(removal)')).toBeLessThan(remove.indexOf('_pendingUploads.delete'));
-        expect(remove).toContain('removeRecordMedia(removal)');
+        expect(APP).not.toContain('confirmRecordMediaRemoval');
+        expect(remove).toContain('takeRecordMediaOffScreen(removal)');
+        expect(remove).not.toContain('removeRecordMedia(removal)');
+        // 저장 흐름이 쓰기 줄을 잡기 전에 지우기를 먼저 넣는다.
+        const save = APP.slice(APP.indexOf('_recordSaveRunning = true;'));
+        expect(save.indexOf('commitPendingMediaRemovals()')).toBeGreaterThan(-1);
+        expect(save.indexOf('commitPendingMediaRemovals()')).toBeLessThan(save.indexOf('await holdRecordMediaWrites()'));
+    });
+    it('사진을 고른 직후 새로고침해도 운동 칸을 그린다', () => {
+        const load = APP.slice(APP.indexOf('async function loadDataForSelectedDate('));
+        expect(load).toContain("const keepExerciseBlocks = preserveLocalMediaUi && !!document.querySelector('.exercise-block');");
+        expect(load).toContain('if (!keepExerciseBlocks && data.exercise) {');
     });
     it('자동 저장은 화면을 다시 불러오지 않는다', () => {
         const block = APP.slice(APP.indexOf('// ── 사진·영상 자동 저장'), APP.indexOf('// ── 저장 버튼과 자동 저장이 같이 쓰는 뒷일'));
@@ -270,7 +280,7 @@ describe('저장 버튼이 쓰는 동안 끼어들지 않는다', () => {
     const save = APP.slice(APP.indexOf('const releaseRecordMediaWrites = await holdRecordMediaWrites();'));
     it('읽기 전에 줄을 잡고 finally 에서 푼다', () => {
         expect(save.indexOf('let oldData = getCachedDailyLog(docId)')).toBeGreaterThan(0);
-        expect(save).toContain('finally { releaseRecordMediaWrites();');
+        expect(save).toContain('finally { _recordSaveRunning = false; releaseRecordMediaWrites();');
     });
     it('사진을 지운 빈 운동 칸에 새 번호를 만들지 않는다', () => {
         for (const kind of ['cardio', 'strength']) {
@@ -307,8 +317,12 @@ describe('저장 버튼은 할 일이 남았을 때만 「저장하기」다 (20
             .toEqual(['media', 'steps', 'sleepHours', 'meditation', 'gratitude']);
     });
 
+    it('X 만 누르고 저장하지 않은 사진이 있으면 다 저장됐다고 하지 않는다', () => {
+        expect(listUnsavedRecordFields(log, { ...saved, mediaRemoved: true })).toEqual(['removedMedia']);
+    });
+
     it('짚는 이름마다 두 언어의 글이 있다', () => {
-        const all = ['media', 'weight', 'glucose', 'bloodPressure', 'steps', 'sleepHours', 'meditation', 'gratitude'];
+        const all = ['media', 'removedMedia', 'weight', 'glucose', 'bloodPressure', 'steps', 'sleepHours', 'meditation', 'gratitude'];
         for (const messages of [Object.values(ko)[0], Object.values(en)[0]]) {
             for (const key of [...all.map((name) => `record.saveBar.field.${name}`), 'record.saveBar.save', 'record.saveBar.saving', 'record.saveBar.allSaved', 'record.saveBar.unsaved', 'record.saveBar.savedHelper', 'steps.manual.done', 'steps.manual.donePoints', 'steps.manual.saveFailed']) {
                 expect(messages[key], key).toBeTruthy();

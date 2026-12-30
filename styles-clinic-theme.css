@@ -970,6 +970,11 @@ html:where(.clinic-theme).show-intro:not(.ko-landing):not(.clinic-entry):not(.pa
     color: var(--clinic-brand-dark);
     box-shadow: 0 8px 18px color-mix(in srgb, var(--clinic-brand) 28%, transparent)
 }
+/*  styles-features.css:6667  */
+:where(html.clinic-theme) .submit-btn.is-settled {
+    background: var(--clinic-brand-wash);
+    color: var(--clinic-brand-dark)
+}
 /*  styles-features.css:6673  */
 :where(html.clinic-theme) .submit-btn:active {
     box-shadow: 0 2px 6px color-mix(in srgb, var(--clinic-brand) 20%, transparent)
@@ -1872,6 +1877,10 @@ html:where(.clinic-theme).partner-cover .tab-btn.active {
 :where(html.clinic-theme) body.dark-mode .submit-btn {
     background: linear-gradient(135deg, var(--clinic-brand) 0%, var(--clinic-brand-dark) 100%);
     box-shadow: 0 4px 14px color-mix(in srgb, var(--clinic-brand) 25%, transparent)
+}
+/*  styles-dark-mode.css:614  */
+:where(html.clinic-theme) body.dark-mode .submit-btn.is-settled {
+    color: var(--clinic-brand-light)
 }
 /*  styles-dark-mode.css:645  */
 :where(html.clinic-theme) body.dark-mode .report-header {

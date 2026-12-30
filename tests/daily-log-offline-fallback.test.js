@@ -16,7 +16,7 @@ describe('daily log offline fallback', () => {
         expect(appSource).toContain('let effectiveLogDoc = myLogDoc;');
         // 보관함과, 아직 못 보낸 자동 저장·지우기까지 겹친 것을 그린다.
         expect(appSource).toContain('mergePendingOutboxEntry(effectiveLogDoc.exists() ? effectiveLogDoc.data() : null, pendingOutboxEntry)');
-        expect(appSource).toContain('const data = overlayRecordMediaWrites(user.uid, docId, loadedLog, loadStartedAt);');
+        expect(appSource).toContain('const savedLog = overlayRecordMediaWrites(user.uid, docId, loadedLog, loadStartedAt);');
         expect(appSource).not.toContain('getDoc(doc(db, "daily_logs", docId)).catch(() => _empty)');
     });
 

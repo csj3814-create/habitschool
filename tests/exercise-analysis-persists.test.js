@@ -85,9 +85,9 @@ describe('deleting the media takes the analysis with it', () => {
     it('cleans the server from both delete paths', () => {
         for (const start of ['window.removeExerciseBlock = function(block) {', 'window.removeStaticImage = function (']) {
             const fn = sliceFn(start, NL + '};');
-            expect(fn, start).toContain('removeRecordMedia(removal);');
+            expect(fn, start).toContain('takeRecordMediaOffScreen(removal);');
             // 화면을 비우기 전에 무엇을 지울지 정한다. 비운 뒤에는 mediaId 가 없다.
-            expect(fn.indexOf('planRecordMediaRemoval('), start).toBeLessThan(fn.indexOf('removeRecordMedia(removal)'));
+            expect(fn.indexOf('planRecordMediaRemoval('), start).toBeLessThan(fn.indexOf('takeRecordMediaOffScreen(removal)'));
         }
     });
 
@@ -118,7 +118,7 @@ describe('the merge keeps other videos intact', () => {
             set: (ref, value) => written.push(value),
         };
         const run = Function(
-            'db', 'doc', 'runTransaction', 'serverTimestamp', 'mergeExerciseItems', 'getExerciseListKey', '_removedExerciseMediaIds', 'mergeExerciseMediaItem',
+            'db', 'doc', 'runTransaction', 'serverTimestamp', 'mergeExerciseItems', 'getExerciseListKey', '_removedExerciseMediaIds', 'mergeExerciseMediaItem', 'isMediaRemovalPending',
             `${body}
             return writeExerciseListSnapshot;`
         )(
@@ -147,7 +147,8 @@ describe('the merge keeps other videos intact', () => {
             ),
             (type) => (type === 'cardio' ? 'cardioList' : 'strengthList'),
             { cardio: new Set(), strength: new Set() },
-            mergeExerciseMediaItem
+            mergeExerciseMediaItem,
+            () => false
         );
         return { run, written };
     };

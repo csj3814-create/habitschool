@@ -40,10 +40,10 @@ describe('an analysis lives and dies with the photo it read', () => {
         expect(fn).toContain('if (!target || !isPersistedStorageUrl(target)) return true;');
     });
 
-    // 2026-12-30: 사진이 저장 버튼 없이 바로 기록에 들어가게 되면서, 지우는 것도 그 자리에서 서버까지 간다.
+    // 2026-12-30: X 는 화면에서만 빼고, 저장하기를 누르면 사진과 분석이 같이 서버에서 지워진다.
     it('erases the record when the photo is deleted, analysis included', () => {
         const remove = app.split('window.removeStaticImage = function (')[1].split('\n};\n')[0];
-        expect(remove).toContain('removeRecordMedia(removal);');
+        expect(remove).toContain('takeRecordMediaOffScreen(removal);');
         // 수면 버튼의 분석 완료 표식도 같이 내린다.
         expect(remove).toContain("aiBtn.removeAttribute('data-analyzed');");
         const fn = app.split('async function deleteRecordMedia(')[1].split('\n}\n')[0];
