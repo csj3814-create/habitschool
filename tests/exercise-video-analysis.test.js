@@ -147,7 +147,7 @@ describe('a hyperlapse can say what, not how long', () => {
 
     it('lets go of the analysis when the video is replaced or removed', () => {
         // 유산소에서 고쳤던 것과 같은 구멍이 영상 교체 경로에 있었다.
-        const preview = app.split('window.previewDynamicVid = function (input) {')[1].split('\n};\n')[0];
+        const preview = app.split('window.previewDynamicVid = async function (input) {')[1].split('\n};\n')[0];
         expect(preview).toContain("currentBlock.removeAttribute('data-ai-analysis');");
         expect(preview).toContain('resetExerciseAiAnalysisUi(currentBlock, { visible: true });');
     });

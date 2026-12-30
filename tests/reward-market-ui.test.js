@@ -51,7 +51,7 @@ describe('reward market UI render wiring', () => {
         expect(rewardMarketSource).toContain('reward-coupon-remove');
         expect(rewardMarketSource).toContain('canMarkRewardCouponUsedItem');
         expect(rewardMarketSource).toContain('canDeleteRewardCouponItem');
-        expect(rewardMarketSource).toContain('window.confirm');
+        expect(rewardMarketSource).toContain('await askConfirm({');
         expect(rewardMarketStyles).toContain('.reward-coupon-remove.is-delete');
         expect(rewardMarketSource).toContain('reward-coupon-product-thumb');
     });

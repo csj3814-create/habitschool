@@ -114,9 +114,10 @@ export function initGardenLink({ env, call, go, isSignedIn, askLogin, toast, err
         if (event.target === event.currentTarget) closeModal();
     });
 
-    $('garden-link-end').addEventListener('click', (event) => {
-        if (!confirmEnd('해빛 정원과 연결을 끊을까요? 들어간 반에서도 나가게 돼요. 게임 속 내 화단은 그대로 있어요.')) return undefined;
-        return busy(event.currentTarget, async () => {
+    $('garden-link-end').addEventListener('click', async (event) => {
+        const button = event.currentTarget; // 기다린 뒤에는 비어 있다
+        if (!(await confirmEnd('해빛 정원과 연결을 끊을까요?\n들어간 반에서도 나가게 돼요. 게임 속 내 화단은 그대로 있어요.'))) return undefined;
+        return busy(button, async () => {
             await call('endGardenLink');
             linked = false;
             $('garden-link-code-box').hidden = true;

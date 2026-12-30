@@ -189,7 +189,7 @@ import { MEDITATION_HR_PARAM_KEYS, parseMeditationHrPayload, supportsMeditationH
 import { askPlayReviewAfterSave, buildPlayStoreIntentUrl, isQuietForPlayReview } from './play-review.js?v=666';
 import { maybeShowGameCard, renderGameDoor } from './game-card.js?v=666';
 import { initGardenLink, openGameWindow } from './garden-link.js?v=666';
-import { askConfirm } from './ask-confirm.js?v=666';
+import { askConfirm, askChoice, showNotice, isAskOpen } from './ask-confirm.js?v=666';
 import { SHARED_IMPORT_AUTO_ROUTE_CONFIDENCE, decideSharedImportAutoRoute, normalizeSharedImportClassification } from './shared-import-routing.js?v=666';
 import { createSharedImportTimeline } from './shared-import-timing.js?v=666';
 import { applyMediaPatchToLog, applyMediaWriteToLog, buildExerciseMediaItem, buildPhotoRemovalPatch, buildPhotoSavePatch, describeMediaAutoSave, hasSavedRecordInTab, isExerciseMediaKind, listUnsavedRecordFields, mediaAutoSaveKey, mergeExerciseMediaItem, nextUploadRetryDelay, normalizeQueuedMediaEntry, patchSetsMediaUrl, savedMediaUrl } from './media-autosave.js?v=666';
@@ -643,7 +643,7 @@ const openGarden = initGardenLink({
     askLogin: () => { document.getElementById('login-modal').style.display = 'flex'; },
     toast: showToast,
     errorText: serverErrorText,
-    confirmEnd: (text) => window.confirm(text),
+    confirmEnd: (text) => askConfirm({ text, okLabel: '연결 끊기' }),
 });
 window.copyChatbotLinkCode = copyChatbotLinkCode;
 window.cancelChatbotConnect = cancelChatbotConnect;
@@ -2576,8 +2576,10 @@ function setInputFiles(input, files = []) {
 
 function waitForStaticImagePreviewResult(inputId, previewId, timeoutMs = 1200) {
     return new Promise((resolve) => {
-        const startedAt = Date.now();
+        let startedAt = Date.now();
         const check = () => {
+            // 날짜가 달라 올릴지 묻는 창이 떠 있으면 읽는 시간은 세지 않는다.
+            if (isAskOpen()) startedAt = Date.now();
             const input = document.getElementById(inputId);
             const preview = document.getElementById(previewId);
             const hasPreview = !!preview?.src && preview.style.display !== 'none';
@@ -4304,17 +4306,18 @@ function isBodyCompositionShareSource(shareFrom = '') {
  */
 async function ensureBodyCompositionConsent() {
     if (window.hasSensitiveDataConsent?.()) return true;
-    const agreed = window.confirm(isEnglishLocale()
-        ? 'Body composition is health data, so it needs separate consent.\n\n'
+    const text = isEnglishLocale()
+        ? 'Agree and import?\n'
+            + 'Body composition is health data, so it needs separate consent.\n\n'
             + 'If you agree, we read the shared result screen to fill in and save your body composition. '
-            + 'Food, exercise and mind logs work without it, and you can withdraw consent at any time.\n\n'
-            + 'Agree and import?'
-        : '체성분은 건강정보(민감정보)라 따로 동의가 필요해요.\n\n'
+            + 'Food, exercise and mind logs work without it, and you can withdraw consent at any time.'
+        : '동의하고 불러올까요?\n'
+            + '체성분은 건강정보(민감정보)라 따로 동의가 필요해요.\n\n'
             + '동의하면 공유한 결과 화면을 읽어 체성분 칸을 채우고 저장할 수 있어요. '
-            + '동의하지 않아도 식단·운동·마음 기록은 그대로 쓸 수 있고, 프로필에서 언제든 철회할 수 있어요.\n\n'
-            + '동의하고 불러올까요?'
-    );
-    if (!agreed) return false;
+            + '동의하지 않아도 식단·운동·마음 기록은 그대로 쓸 수 있고, 프로필에서 언제든 철회할 수 있어요.';
+    const uid = auth.currentUser?.uid;
+    const okLabel = isEnglishLocale() ? 'Agree and import' : '동의하고 불러오기';
+    if (!(await askConfirm({ text, okLabel, tone: 'go' })) || auth.currentUser?.uid !== uid) return false;
     const ok = await window.grantSensitiveConsent?.();
     return ok === true && window.hasSensitiveDataConsent?.() === true;
 }
@@ -9541,7 +9544,7 @@ async function applyExerciseMediaFileToBlock(block, type, file) {
     if (!input || !assignSingleFileToExerciseInput(input, file)) return false;
 
     if (type === 'strength') {
-        window.previewDynamicVid(input);
+        await window.previewDynamicVid(input);
         return getSelectedMediaFile(input) === file;
     }
 
@@ -10192,7 +10195,32 @@ window.addStrengthBlockWithFile = function(event) {
     }
 };
 
-window.previewDynamicVid = function (input) {
+// 날짜가 달라도 올리겠다고 답한 사진·영상. 여러 장을 한 번에 물은 뒤 칸마다 또 묻지 않는다.
+const _mediaDateAccepted = new Set();
+// 지금 묻고 있는 날짜 물음. 같은 날 찍은 다른 사진이 이어서 오면 그 답을 같이 쓴다.
+const _mediaDateAsking = new Map();
+const getMediaDateKey = (file, recordDate) => [file.name, file.size, file.lastModified, recordDate].join('|');
+
+/** 파일 날짜가 기록 날짜와 다를 때 올릴지 묻는다. */
+async function confirmMediaDateMismatch(file, fileDate, recordDate) {
+    const key = getMediaDateKey(file, recordDate);
+    if (_mediaDateAccepted.has(key)) return true;
+    const dates = `${fileDate}|${recordDate}`;
+    let answer = _mediaDateAsking.get(dates);
+    if (!answer) {
+        answer = askConfirm({
+            text: t('photoDate.mismatchConfirm', { date: fileDate, logDate: recordDate }),
+            okLabel: t('photoDate.mismatchOk'),
+            tone: 'go'
+        }).finally(() => _mediaDateAsking.delete(dates));
+        _mediaDateAsking.set(dates, answer);
+    }
+    const ok = await answer;
+    if (ok) _mediaDateAccepted.add(key);
+    return ok;
+}
+
+window.previewDynamicVid = async function (input) {
     const file = getSelectedMediaFile(input);
     if (!file) return;
     // 위 선택 경로와 같은 기준을 쓴다. 한쪽만 넓히면 어디로 골랐느냐에 따라
@@ -10200,7 +10228,7 @@ window.previewDynamicVid = function (input) {
     const previewSizeLimit = canCompressVideoInBrowser() ? MAX_VID_SIZE_WITH_COMPRESSION : MAX_VID_SIZE;
     if (file.size > previewSizeLimit) {
         clearSelectedMediaFile(input);
-        alert(isEnglishLocale() ? `Files must be ${Math.round(previewSizeLimit / (1024 * 1024))}MB or smaller.` : `${Math.round(previewSizeLimit / (1024 * 1024))}MB 이하만 가능!`);
+        showNotice({ text: isEnglishLocale() ? `Files must be ${Math.round(previewSizeLimit / (1024 * 1024))}MB or smaller.` : `${Math.round(previewSizeLimit / (1024 * 1024))}MB 이하만 올릴 수 있어요.` });
         input.value = "";
         return;
     }
@@ -10211,14 +10239,16 @@ window.previewDynamicVid = function (input) {
     const selectedDateStr = document.getElementById('selected-date').value;
 
     if (fileDateStr !== selectedDateStr) {
-        const mismatchMsg = isEnglishLocale()
-            ? t('photoDate.mismatchConfirm', { date: fileDateStr, logDate: selectedDateStr })
-            : `⚠️ 파일 날짜(${fileDateStr})가 기록 날짜(${selectedDateStr})와 달라요.\n그래도 올릴까요?`;
-        if (!confirm(mismatchMsg)) {
+        const accepted = await confirmMediaDateMismatch(file, fileDateStr, selectedDateStr);
+        // 묻는 사이 칸이 사라졌거나 다른 파일로 바뀌었으면 손대지 않는다.
+        if (!input.isConnected || getSelectedMediaFile(input) !== file) return;
+        if (!accepted) {
             input.value = "";
             clearSelectedMediaFile(input);
             return;
         }
+        // 자정을 넘겨 기록 날짜가 바뀌었으면 새 날짜로 다시 본다.
+        if (document.getElementById('selected-date').value !== selectedDateStr) return window.previewDynamicVid(input);
     }
 
     rememberSelectedMediaFile(input, file);
@@ -10553,7 +10583,7 @@ window.previewStaticImage = function (input, previewId, btnId, skipExif = false)
     if (selectedFile) {
         const file = selectedFile;
         if (file.size > MAX_IMG_SIZE) clearSelectedMediaFile(input);
-        if (file.size > MAX_IMG_SIZE) { rememberFirstPhotoRejected('too_big'); alert(isEnglishLocale() ? "Files must be 20MB or smaller." : "20MB 이하만 가능합니다."); input.value = ""; return; }
+        if (file.size > MAX_IMG_SIZE) { rememberFirstPhotoRejected('too_big'); showNotice({ text: isEnglishLocale() ? "Files must be 20MB or smaller." : "20MB 이하만 올릴 수 있어요." }); input.value = ""; return; }
         const resetRejectedUpload = (reason = '', photoDate = '') => {
             rememberFirstPhotoRejected(reason, photoDate);
             trackFirstRecordStep('first_record_photo_rejected', { tab: input.closest('.content-section')?.id });
@@ -10687,6 +10717,24 @@ window.previewStaticImage = function (input, previewId, btnId, skipExif = false)
             }
         };
 
+        /** 날짜가 달라도 올릴지 묻는다. 이 사진을 그대로 그려도 될 때만 true. */
+        const confirmOtherDate = async (photoDate) => {
+            const recordDate = dateInput.value;
+            const accepted = await confirmMediaDateMismatch(file, photoDate, recordDate);
+            // 묻는 사이 다른 사진으로 바뀌었으면 손대지 않는다.
+            if (getSelectedMediaFile(input) !== file) return false;
+            if (!accepted) {
+                resetRejectedUpload('declined', photoDate);
+                return false;
+            }
+            // 자정을 넘겨 기록 날짜가 바뀌었으면 새 날짜로 다시 본다.
+            if (dateInput.value !== recordDate) {
+                window.previewStaticImage(input, previewId, btnId);
+                return false;
+            }
+            return true;
+        };
+
         if (!skipExif) {
             fitFirstRecordDateToPhotos(input, [file])
                 .then(() => waitForRecordScreenOfSelectedDate(input))
@@ -10700,11 +10748,11 @@ window.previewStaticImage = function (input, previewId, btnId, skipExif = false)
                     }
                     return resolvePhotoDateValidation(file, dateInput.value);
                 })
-                .then((validation) => {
+                .then(async (validation) => {
                     if (!validation) return;
                     if (validation.source === 'exif' && !validation.matches && isFirstDietRecordInput(input)
                         && validation.date < addDaysFromKstDateString(getKstDateString(), -1)) {
-                        alert(t('firstRecord.photoTooOld', { date: validation.date }));
+                        showNotice({ text: t('firstRecord.photoTooOld', { date: validation.date }) });
                         resetRejectedUpload('too_old', validation.date);
                         return;
                     }
@@ -10713,32 +10761,19 @@ window.previewStaticImage = function (input, previewId, btnId, skipExif = false)
                         const kstNote = validation.kstDate && validation.kstDate !== validation.date
                             ? (isEnglishLocale() ? `\n(${validation.kstDate} in Korea time)` : `\n(한국시간 기준 ${validation.kstDate})`)
                             : '';
-                        alert(isEnglishLocale()
+                        showNotice({ text: isEnglishLocale()
                             ? t('photoDate.mismatchAlert', { date: validation.date, logDate: dateInput.value })
-                            : `⚠️ 이 사진은 ${validation.date}에 찍은 사진이에요.${kstNote}\n${dateInput.value} 기록에는 그날 찍은 사진만 올릴 수 있어요.`);
+                            : `이 사진은 ${validation.date}에 찍은 사진이에요.${kstNote}\n${dateInput.value} 기록에는 그날 찍은 사진만 올릴 수 있어요.` });
                         resetRejectedUpload('other_date', validation.date);
                         return;
                     }
-                    if (validation.source !== 'exif' && !validation.matches) {
-                        if (!confirm(isEnglishLocale()
-                            ? t('photoDate.mismatchConfirm', { date: validation.date, logDate: dateInput.value })
-                            : `⚠️ 파일 날짜(${validation.date})가 기록 날짜(${dateInput.value})와 달라요.\n그래도 올릴까요?`)) {
-                            resetRejectedUpload('declined', validation.date);
-                            return;
-                        }
-                    }
+                    if (validation.source !== 'exif' && !validation.matches
+                        && !(await confirmOtherDate(validation.date))) return;
                     render();
                 })
-                .catch(() => {
+                .catch(async () => {
                     const fallback = getDietFileFallbackDateTime(file);
-                    if (fallback.date !== dateInput.value) {
-                        if (!confirm(isEnglishLocale()
-                                ? t('photoDate.mismatchConfirm', { date: fallback.date, logDate: dateInput.value })
-                                : `⚠️ 파일 날짜(${fallback.date})가 기록 날짜(${dateInput.value})와 달라요.\n그래도 올릴까요?`)) {
-                            resetRejectedUpload('declined', fallback.date);
-                            return;
-                        }
-                    }
+                    if (fallback.date !== dateInput.value && !(await confirmOtherDate(fallback.date))) return;
                     render();
                 });
         } else { render(); }
@@ -11371,11 +11406,12 @@ window.showKstBasisInfo = async function () {
     const deviceTimeZone = getDeviceTimeZone();
     const uid = auth.currentUser?.uid;
     if (!uid || !deviceTimeZone || !isDeviceOutsideMemberTime()) {
-        alert(info);
+        showNotice({ text: info });
         return;
     }
     const question = t('tz.switchConfirm', { device: `${deviceTimeZone} (${formatTimeZoneShortName(deviceTimeZone)})` });
-    if (!confirm(`${info}\n\n${question}`)) return;
+    if (!(await askConfirm({ text: `${question}\n\n${info}`, okLabel: t('tz.switchOk'), tone: 'go' }))) return;
+    if (auth.currentUser?.uid !== uid) return;
     try {
         const { data } = await setMemberTimeZoneFn({ timeZone: deviceTimeZone });
         window.applyMemberTimeZone(uid, data?.timeZone || deviceTimeZone);
@@ -11383,11 +11419,11 @@ window.showKstBasisInfo = async function () {
     } catch (error) {
         const nextAllowedAt = Number(error?.details?.nextAllowedAt);
         if (error?.details?.reason === 'cooldown' && Number.isFinite(nextAllowedAt)) {
-            alert(t('tz.cooldown', { date: getDateStringInZone(nextAllowedAt, getActiveMemberTimeZone()) }));
+            showNotice({ text: t('tz.cooldown', { date: getDateStringInZone(nextAllowedAt, getActiveMemberTimeZone()) }) });
             return;
         }
         console.error('[member-time] 시간대 변경 실패:', error);
-        alert(t('tz.failed'));
+        showNotice({ text: t('tz.failed') });
     }
 };
 // 로그인 직후(auth.js)와 언어 전환 후 다시 그린다.
@@ -11628,7 +11664,7 @@ async function importDietFilesIntoEmptySlots(files, { source = 'share' } = {}) {
 
     for (const file of files) {
         if (file.size > MAX_IMG_SIZE) {
-            alert(isEnglishLocale() ? "Files must be 20MB or smaller." : "20MB 이하만 가능합니다.");
+            showNotice({ text: isEnglishLocale() ? "Files must be 20MB or smaller." : "20MB 이하만 올릴 수 있어요." });
             return 0;
         }
     }
@@ -11641,25 +11677,30 @@ async function importDietFilesIntoEmptySlots(files, { source = 'share' } = {}) {
     });
     const validDate = dateInput?.value;
     if (!validDate) {
-        alert(isEnglishLocale() ? "⚠️ Please choose the log date first." : "⚠️ 기록 날짜를 먼저 선택해 주세요.");
+        showNotice({ text: isEnglishLocale() ? "Please choose the log date first." : "기록 날짜를 먼저 선택해 주세요." });
         return 0;
     }
 
     const { entries, skippedExifCount, fallbackMismatchEntries } = await buildDietAutoUploadEntries(files, validDate);
     if (skippedExifCount > 0) {
-        alert(isEnglishLocale() ? `⚠️ ${skippedExifCount} photo(s) taken on a different date than ${validDate} were left out.` : `⚠️ 다른 날 찍은 사진 ${skippedExifCount}장은 뺐어요.\n${validDate} 기록에는 그날 찍은 사진만 올릴 수 있어요.`);
+        await showNotice({ text: isEnglishLocale() ? `${skippedExifCount} photo(s) taken on a different date than ${validDate} were left out.` : `다른 날 찍은 사진 ${skippedExifCount}장은 뺐어요.\n${validDate} 기록에는 그날 찍은 사진만 올릴 수 있어요.` });
     }
     if (fallbackMismatchEntries.length > 0) {
-        const shouldIncludeFallbackMismatch = confirm(
-            isEnglishLocale() ? `⚠️ ${fallbackMismatchEntries.length} photo(s) have no capture date or a different file date.\nAdd them to ${validDate} anyway?` : `⚠️ 사진 ${fallbackMismatchEntries.length}장은 찍은 날짜를 알 수 없거나 날짜가 달라요.\n그래도 ${validDate} 기록에 넣을까요?`
-        );
+        const shouldIncludeFallbackMismatch = await askConfirm({
+            text: isEnglishLocale() ? `Add ${fallbackMismatchEntries.length} photo(s) to ${validDate}?\nThey have no capture date or a different file date.` : `사진 ${fallbackMismatchEntries.length}장을 ${validDate} 기록에 넣을까요?\n찍은 날짜를 알 수 없거나 날짜가 다른 사진이에요.`,
+            okLabel: isEnglishLocale() ? 'Add' : '넣기',
+            tone: 'go'
+        });
         if (shouldIncludeFallbackMismatch) {
+            fallbackMismatchEntries.forEach((entry) => _mediaDateAccepted.add(getMediaDateKey(entry.file, validDate)));
             entries.push(...fallbackMismatchEntries);
         }
     }
     if (entries.length === 0) {
         return 0;
     }
+    // 창을 읽는 사이 자정을 넘겨 기록 날짜가 바뀌었으면 새 날짜로 다시 본다.
+    if (dateInput.value !== validDate) return importDietFilesIntoEmptySlots(files, { source });
 
     entries.sort((a, b) => a.time.localeCompare(b.time));
 
@@ -11670,7 +11711,7 @@ async function importDietFilesIntoEmptySlots(files, { source = 'share' } = {}) {
     });
 
     if (emptySlots.length === 0) {
-        alert(isEnglishLocale() ? "⚠️ There are no free meal slots, so the photos were not added." : "⚠️ 등록 가능한 식사 칸이 없어 사진을 저장하지 못했습니다.");
+        showNotice({ text: isEnglishLocale() ? "There are no free meal slots, so the photos were not added." : "빈 식사 칸이 없어 사진을 넣지 못했어요." });
         return 0;
     }
 
@@ -11678,7 +11719,7 @@ async function importDietFilesIntoEmptySlots(files, { source = 'share' } = {}) {
     const assignedCategories = [];
     for (let i = 0; i < entries.length; i++) {
         if (i >= emptySlots.length) {
-            alert(isEnglishLocale() ? "⚠️ Not enough free meal slots, so only some photos were added." : "⚠️ 등록 가능한 식사 칸이 모자라 일부 사진만 업로드되었습니다.");
+            showNotice({ text: isEnglishLocale() ? "Not enough free meal slots, so only some photos were added." : "빈 식사 칸이 모자라 사진을 일부만 넣었어요." });
             break;
         }
         const cat = emptySlots[i];
@@ -11729,7 +11770,7 @@ window.smartUpload = async function (input) {
         return await importDietFilesIntoEmptySlots(files);
     } catch (err) {
         console.error(err);
-        alert(isEnglishLocale() ? "⚠️ Something went wrong during the automatic upload." : "⚠️ 자동 업로드 중 오류가 발생했습니다.");
+        showNotice({ text: isEnglishLocale() ? "Something went wrong during the automatic upload." : "사진을 올리지 못했어요. 다시 시도해 주세요." });
         return 0;
     } finally {
         if (input) input.value = "";
@@ -19882,7 +19923,7 @@ async function importSharedBodyCompositionCsv(file) {
     }
 
     const rows = parsed.rows.slice(-BODY_COMPOSITION_IMPORT_MAX_ROWS);
-    if (!confirmBodyCompositionImport(parsed, rows)) return 0;
+    if (!(await confirmBodyCompositionImport(parsed, rows))) return 0;
 
     try {
         await writeBodyCompositionRows(user.uid, rows);
@@ -19929,7 +19970,7 @@ function confirmBodyCompositionImport(parsed, rows) {
     }
     lines.push('', t('profile.csv.overwrite'));
 
-    return confirm(lines.join('\n'));
+    return askConfirm({ text: lines.join('\n'), okLabel: t('profile.csv.ok'), tone: 'go' });
 }
 
 /** 날짜별로 한 문서씩 쓴다. 문서 ID 가 날짜라 다시 들여와도 쌓이지 않는다. */
@@ -21227,7 +21268,12 @@ window.claimFeatureBadge = async function (badgeId) {
     if (!user || !badge || !badge.eligible || _featureBadgeClaiming) return;
     const { name, features } = describeFeatureBadge(badge);
     // 쿠폰이 며칠 늦어지는지는 적지 않는다(2026-11-08 대표). 값과 열리는 기능만 묻는다.
-    if (badge.cost > 0 && !window.confirm(t('unlock.badges.confirm', { name, n: badge.cost, features }))) return;
+    if (badge.cost > 0 && !(await askConfirm({
+        text: t('unlock.badges.confirm', { name, n: badge.cost, features }),
+        okLabel: t('unlock.badges.ok', { n: badge.cost }),
+        tone: 'go'
+    }))) return;
+    if (_featureBadgeClaiming || auth.currentUser?.uid !== user.uid) return;
     _featureBadgeClaiming = true;
     const button = document.querySelector(`.feature-badge-claim[data-badge="${badgeId}"]`);
     if (button) button.disabled = true;
@@ -22852,7 +22898,7 @@ async function saveWeeklyMissions() {
         missions = missions.concat(pendingCustomMissions);
 
         if (missions.length === 0) {
-            alert(t('mission.save.pickOne'));
+            showNotice({ text: t('mission.save.pickOne') });
             return;
         }
 
@@ -22912,7 +22958,7 @@ window.saveWeeklyMissions = saveWeeklyMissions;
 window.resetWeeklyMissions = async function() {
     const user = auth.currentUser;
     if (!user) return;
-    if (!confirm(t('mission.reset.confirm'))) return;
+    if (!(await askConfirm({ text: t('mission.reset.confirm'), okLabel: t('mission.reset.ok'), tone: 'go' }))) return;
 
     try {
         await setDoc(doc(db, "users", user.uid), {
@@ -30360,17 +30406,23 @@ function upsertGalleryCacheItem(docId, data) {
 window.reportPost = async function (docId, targetUserId) {
     const user = auth.currentUser;
     if (!user) return;
-    const reason = prompt(t('gallery.report.prompt'));
+    // 관제탑이 읽는 사유는 한국어로 남긴다(검토하는 사람이 한국어로 본다).
+    const reason = await askChoice({
+        text: t('gallery.report.prompt'),
+        choices: [
+            { label: t('gallery.report.reason.content'), value: '부적절한 콘텐츠' },
+            { label: t('gallery.report.reason.spam'), value: '스팸/광고' },
+            { label: t('gallery.report.reason.hate'), value: '혐오 발언' },
+            { label: t('gallery.report.reason.other'), value: '기타' }
+        ]
+    });
     if (!reason) return;
-    // 관제탑이 읽는 사유는 한국어로 남긴다(검토하는 사람이 한국어로 본다). 번호가 아니면 쓴 글 그대로.
-    const reasons = { '1': '부적절한 콘텐츠', '2': '스팸/광고', '3': '혐오 발언', '4': '기타' };
-    const reasonText = reasons[reason] || reason;
     try {
         await setDoc(doc(db, 'reports', `${user.uid}_${docId}`), {
             reporterUid: user.uid,
             targetDocId: docId,
             targetUserId: targetUserId,
-            reason: reasonText,
+            reason,
             type: 'post',
             createdAt: new Date().toISOString()
         });
@@ -30385,7 +30437,7 @@ window.reportPost = async function (docId, targetUserId) {
 window.blockUser = async function (targetUserId, targetName) {
     const user = auth.currentUser;
     if (!user) return;
-    if (!confirm(t('gallery.block.confirm', { name: targetName }))) return;
+    if (!(await askConfirm({ text: t('gallery.block.confirm', { name: targetName }), okLabel: t('gallery.block.ok') }))) return;
     try {
         const userRef = doc(db, 'users', user.uid);
         const userSnap = await getDoc(userRef);
@@ -30408,7 +30460,7 @@ window.blockUser = async function (targetUserId, targetName) {
 window.reportComment = async function (docId, commentIdx) {
     const user = auth.currentUser;
     if (!user) return;
-    if (!confirm(t('gallery.reportComment.confirm'))) return;
+    if (!(await askConfirm({ text: t('gallery.reportComment.confirm'), okLabel: t('gallery.reportComment.ok') }))) return;
     try {
         await setDoc(doc(db, 'reports', `${user.uid}_${docId}_c${commentIdx}`), {
             reporterUid: user.uid,
@@ -36347,10 +36399,11 @@ window.joinHabitGroup = async function(groupId, { specialInvite = false } = {}) 
     if (!user || !group) return;
     // 병원 건강수첩과 런비커스 앱은 한 번에 하나만(2026-11-22). 병원 연결 중이면 끊고 바꿀지 먼저 묻는다.
     if (specialInvite && window.isClinicMember?.()) {
-        const message = isEnglishLocale()
-            ? 'You are linked to a clinic. Leave the clinic and switch to the Runbickers app?'
-            : '지금 병원 건강수첩을 쓰고 있어요. 병원 연결을 끊고 런비커스 앱으로 바꿀까요?';
-        if (!window.confirm(message)) return;
+        const text = isEnglishLocale()
+            ? 'Switch to the Runbickers app?\nYou are linked to a clinic. Switching ends that link.'
+            : '런비커스 앱으로 바꿀까요?\n지금 병원 건강수첩을 쓰고 있어요. 바꾸면 병원 연결이 끊겨요.';
+        if (!(await askConfirm({ text, okLabel: isEnglishLocale() ? 'Switch' : '바꾸기', tone: 'go' }))) return;
+        if (auth.currentUser?.uid !== user.uid) return;
         if (!(await window.unlinkClinic?.({ confirmFirst: false }))) return;
     }
     try {
@@ -36476,7 +36529,7 @@ window.reviewHabitGroupCheckin = async function(groupId, targetUid, dateStr, rev
         ? 'rejected'
         : '';
     if (!user || !group || !targetUid || !dateStr || !nextStatus) return;
-    if (nextStatus === 'rejected' && !window.confirm(t('habitGroup.review.rejectConfirm'))) return;
+    if (nextStatus === 'rejected' && !(await askConfirm({ text: t('habitGroup.review.rejectConfirm'), okLabel: t('habitGroup.review.reject') }))) return;
 
     // 콜러블이 돌아오기 전까지 화면이 조용하면 실패로 읽힌다. 누른 자리에서 바로 말한다.
     setHabitGroupReviewRowBusy(groupId, targetUid, dateStr, true,

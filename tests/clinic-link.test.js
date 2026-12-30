@@ -364,7 +364,7 @@ describe('wiring', () => {
         const body = AUTH.slice(start, AUTH.indexOf('/** 앱 위쪽 병원 띠.', start));
         expect(body).toContain("clinicId: pendingSlug,\n            clinicLinkedAt: serverTimestamp()");
         expect(body).toContain("console.error('[clinic] 병원 연결 저장 실패");
-        expect(body).toContain('window.confirm(message)');
+        expect(body).toContain('await askConfirm({ text: message,');
         expect(body).not.toMatch(/\.catch\(\(\) => \{\s*\}\)/);
     });
 

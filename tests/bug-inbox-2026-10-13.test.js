@@ -18,7 +18,7 @@ describe('importing shared diet photos reports how many were placed', () => {
         const el = (id) => (elements[id] ||= { id, style: { display: 'none' }, src: '', files: null, dispatchEvent() {} });
         el('selected-date').value = '2026-10-11';
         const fn = new Function(
-            'document', 'window', 'DataTransfer', 'Event', 'location', 'alert', 'confirm', 'showToast',
+            'document', 'window', 'DataTransfer', 'Event', 'location', 'showNotice', 'askConfirm', 'showToast',
             'isEnglishLocale', 'syncSelectedRecordDateToToday', 'buildDietAutoUploadEntries', 'renderDietShareImportBanner', 'MAX_IMG_SIZE',
             `let _lastDietAutoImportResult = null;
             const DIET_SLOTS = Object.freeze(['breakfast', 'lunch', 'dinner', 'snack', 'meal5', 'meal6']);
@@ -30,7 +30,7 @@ describe('importing shared diet photos reports how many were placed', () => {
             class { constructor() { const list = []; this.items = { add: (f) => list.push(f) }; this.files = list; } },
             class { constructor(type) { this.type = type; } },
             { host: 'habitschool.web.app' },
-            () => {}, () => true, () => {},
+            async () => {}, async () => true, () => {},
             () => false, () => ({}),
             async (list) => ({ entries: list.map((file, i) => ({ file, time: `0${i}:00` })), skippedExifCount: 0, fallbackMismatchEntries: [] }),
             () => {},

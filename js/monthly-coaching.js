@@ -11,6 +11,7 @@ import { httpsCallable } from 'https://www.gstatic.com/firebasejs/12.19.0/fireba
 import { collection, getDocs, limit, orderBy, query } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 import { showToast } from './ui-helpers.js?v=666';
 import { isEnglishLocale } from './i18n.js?v=666';
+import { askConfirm } from './ask-confirm.js?v=666';
 import { getActiveMemberToday } from './member-time.js?v=666';
 import { trackProductEvent } from './product-events.js?v=666';
 import {
@@ -165,10 +166,14 @@ function serverMessage(error) {
 async function buy() {
     if (busy) return;
     const price = Number(document.querySelector(`#${CARD_ID} [data-coaching-buy]`)?.dataset.price) || MONTHLY_COACHING_FIRST_COST;
-    if (!window.confirm(copy(
+    const uid = auth.currentUser?.uid;
+    const text = copy(
         `${price}P로 최근 4주 해빛 코칭을 받을까요?\n해빛코치 편지는 바로 오고, 해빛닥터 최석재의 한마디는 3일 안에 와요.`,
         `Spend ${price}P on coaching for your last 4 weeks?\nThe coach letter comes now; Dr. Choi's note within 3 days.`
-    ))) return;
+    );
+    const okLabel = copy(`${price}P로 받기`, `Get for ${price}P`);
+    if (!(await askConfirm({ text, okLabel, tone: 'go' }))) return;
+    if (busy || auth.currentUser?.uid !== uid) return;
     busy = true;
     const button = document.querySelector(`#${CARD_ID} [data-coaching-buy]`);
     if (button) {

@@ -154,7 +154,7 @@ describe('체성분 앱에서 온 공유는 한 번에 채운다', () => {
         // 공유 사진은 서버에서 받아 가는 즉시 지워진다. 프로필로 보내면 다시 공유해야 한다.
         expect(flow).toContain('if (!(await ensureBodyCompositionConsent()))');
         const ensure = APP.split('async function ensureBodyCompositionConsent()')[1].split('\n}\n')[0];
-        expect(ensure).toContain('window.confirm(');
+        expect(ensure).toContain('await askConfirm({');
         expect(ensure).toContain('await window.grantSensitiveConsent?.()');
         // 동의 결과를 돌려줘야 이어서 읽을지 정할 수 있다.
         const grant = AUTH.split('window.grantSensitiveConsent = async function () {')[1].split('\n};')[0];

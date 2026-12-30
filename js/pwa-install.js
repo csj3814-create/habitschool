@@ -487,7 +487,14 @@ async function handleInstallCtaAction() {
         return;
     }
 
-    window.alert(getManualInstallInstructions());
+    const instructions = getManualInstallInstructions();
+    try {
+        const { showNotice } = await import('./ask-confirm.js?v=666');
+        await showNotice({ text: instructions });
+    } catch (error) {
+        console.warn('설치 안내 창을 불러오지 못해 기본 창으로 보여 줍니다:', error);
+        window.alert(instructions);
+    }
     notifyInstallCtaStateChanged();
 }
 

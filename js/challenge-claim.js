@@ -18,6 +18,7 @@ import { httpsCallable } from 'https://www.gstatic.com/firebasejs/12.19.0/fireba
 import { showToast, hideToast, onRefreshFailure } from './ui-helpers.js?v=666';
 // 화면 문구는 사전(challenge.*)에 있다(해외 3단계 E3-1).
 import { t, getLocale, serverErrorText } from './i18n.js?v=666';
+import { askConfirm } from './ask-confirm.js?v=666';
 
 let claimChallengeFunction = null;
 const _claimInFlight = new Set();
@@ -338,7 +339,8 @@ export async function forfeitChallenge(tier) {
         const msg = staked > 0
             ? t('hbt.forfeit.confirmStaked', { hbt: staked })
             : t('hbt.forfeit.confirm');
-        if (!confirm(msg)) return false;
+        if (!(await askConfirm({ text: msg, okLabel: t('hbt.forfeit.ok') }))) return false;
+        if (auth.currentUser?.uid !== currentUser.uid) return false;
 
         const forfeitFn = httpsCallable(functions, 'settleChallengeFailure');
         const forfeitResult = await forfeitFn({ tier, forceForfeit: true });

@@ -24,7 +24,7 @@ import {
     ONE_TAP_SILENCE_LIMIT_MS
 } from './auth-login-helpers.js?v=666';
 import { getAllowedTabsForMode, getDefaultTabForMode, getAppModeFromPath, getRouteContext, normalizeTabForRoute, rememberLocaleChoice } from './app-mode.js?v=666';
-import { askConfirm } from './ask-confirm.js?v=666';
+import { askConfirm, showNotice } from './ask-confirm.js?v=666';
 import { trackProductEvent } from './product-events.js?v=666';
 import { getFirestoreDocViaRest } from './firestore-rest.js?v=666';
 import { currentAge } from './heart-zones.js?v=666';
@@ -741,6 +741,7 @@ function getInviteLinkErrorMessage(rawCode) {
 }
 
 async function maybePromptExistingMemberInviteFriendship(code) {
+    const uid = auth.currentUser?.uid;
     const fn = httpsCallable(functions, 'acceptInviteLinkFriendship');
 
     try {
@@ -770,7 +771,13 @@ async function maybePromptExistingMemberInviteFriendship(code) {
                 ? `Connect with ${inviterName} as friends?\nThe invite link connects you right away.`
                 : `${inviterName}님과 친구로 연결할까요?\n초대 링크로 바로 친구 연결이 완료됩니다.`);
 
-        const confirmed = window.confirm(confirmMessage);
+        const confirmed = await askConfirm({
+            text: confirmMessage,
+            okLabel: isEnglishLocale() ? 'Connect' : '친구로 연결',
+            tone: 'go'
+        });
+        // 창을 보는 사이 다른 계정으로 바뀌었으면 연결하지 않는다.
+        if (auth.currentUser?.uid !== uid) return false;
         if (!confirmed) {
             clearPendingInviteRef();
             clearInviteRefFromUrl();
@@ -994,17 +1001,19 @@ async function releasePartnerCover() {
         if (lockDate) {
             const [, m, d] = lockDate.split('-');
             const day = `${Number(m)}.${Number(d)}`;
-            window.alert(isEnglishLocale()
-                ? `The Runbickers 4-week group runs until ${day}. Keep running with us — you can switch to the full Habit School app after it ends (or as soon as you complete 14 check-ins).`
+            await showNotice({ text: isEnglishLocale()
+                ? `The Runbickers 4-week group runs until ${day}.\nKeep running with us — you can switch to the full Habit School app after it ends (or as soon as you complete 14 check-ins).`
                 : `런비커스 4주 모임이 ${day}까지 진행 중이에요.
-모임을 마친 뒤(또는 14번을 채우면 바로) 기본 해빛스쿨로 바꿀 수 있어요.`);
+모임을 마친 뒤(또는 14번을 채우면 바로) 기본 해빛스쿨로 바꿀 수 있어요.` });
             return false;
         }
     }
     const question = isEnglishLocale()
-        ? 'Switch from the Runbickers app to the full Habit School app (meals, mind and assets tabs)? Your running group continues.'
-        : '런비커스 앱을 닫고 해빛스쿨 전체 앱(식단·마음·자산 탭)으로 바꿀까요? 달리기 모임은 그대로 이어져요.';
-    if (!window.confirm(question)) return false;
+        ? 'Switch to the full Habit School app?\nYou get the meals, mind and assets tabs. Your running group continues.'
+        : '해빛스쿨 전체 앱으로 바꿀까요?\n식단·마음·자산 탭도 보여요. 달리기 모임은 그대로 이어져요.';
+    const uid = auth.currentUser?.uid;
+    if (!(await askConfirm({ text: question, okLabel: isEnglishLocale() ? 'Switch' : '바꾸기', tone: 'go' }))) return false;
+    if (auth.currentUser?.uid !== uid) return false;
     return (await decidePartnerCover('release')) === 'released';
 }
 /**
@@ -1030,9 +1039,11 @@ async function runEnterPartnerCover(coverId = RUNBICKERS_COVER_ID, { ask = true 
     if (!auth.currentUser) return false;
     if (ask) {
         const question = isEnglishLocale()
-            ? 'Switch to the Runbickers app? It shows only the records, exercise and gallery tabs. You can switch back anytime.'
-            : '런비커스 앱으로 바꿀까요? 내 기록·운동·갤러리 탭만 보여요. 언제든 기본 해빛스쿨로 돌아올 수 있어요.';
-        if (!window.confirm(question)) return false;
+            ? 'Switch to the Runbickers app?\nIt shows only the records, exercise and gallery tabs. You can switch back anytime.'
+            : '런비커스 앱으로 바꿀까요?\n내 기록·운동·갤러리 탭만 보여요. 언제든 기본 해빛스쿨로 돌아올 수 있어요.';
+        const askedUid = auth.currentUser.uid;
+        if (!(await askConfirm({ text: question, okLabel: isEnglishLocale() ? 'Switch' : '바꾸기', tone: 'go' }))) return false;
+        if (auth.currentUser?.uid !== askedUid) return false;
     }
     try {
         const response = await httpsCallable(functions, 'decidePartnerCover')({ choice: 'enter', partnerCover: coverId });
@@ -1219,13 +1230,9 @@ async function maybeHandleClinicLinkAfterAuth(user, userData = {}) {
         const currentClinic = await readClinicDoc(currentClinicId).catch(() => null);
         const currentName = String(currentClinic?.name || currentClinicId);
         const message = isEnglishLocale()
-            ? `You are linked to ${currentName}.
-Switch to ${clinic.name}?`
-            : `지금 연결된 병원: ${currentName}
-새 병원: ${clinic.name}
-
-${clinic.name} 링크로 바꿀까요?`;
-        if (!window.confirm(message)) {
+            ? `Switch to ${clinic.name}?\nYou are linked to ${currentName} now.`
+            : `${clinic.name}(으)로 바꿀까요?\n지금 연결된 병원은 ${currentName}이에요.`;
+        if (!(await askConfirm({ text: message, okLabel: isEnglishLocale() ? 'Switch' : '바꾸기', tone: 'go' }))) {
             finishPending();
             return currentClinicId;
         }
@@ -1234,12 +1241,13 @@ ${clinic.name} 링크로 바꿀까요?`;
     // 런비커스 앱을 쓰고 있으면 병원 건강수첩으로 바꿀지 먼저 묻는다(한 번에 하나만, 2026-11-22).
     if (getActivePartnerCover()) {
         const message = isEnglishLocale()
-            ? `You are using the Runbickers app.\nSwitch to the ${clinic.name} Health Notebook? Your running group continues.`
-            : `지금 런비커스 앱을 쓰고 있어요.\n${clinic.name} 건강수첩으로 바꿀까요? 런비커스 모임은 그대로 이어져요.`;
-        if (!window.confirm(message)) {
+            ? `Switch to the ${clinic.name} Health Notebook?\nYou are using the Runbickers app now. Your running group continues.`
+            : `${clinic.name} 건강수첩으로 바꿀까요?\n지금은 런비커스 앱을 쓰고 있어요. 런비커스 모임은 그대로 이어져요.`;
+        if (!(await askConfirm({ text: message, okLabel: isEnglishLocale() ? 'Switch' : '바꾸기', tone: 'go' }))) {
             finishPending();
             return currentClinicId;
         }
+        if (auth.currentUser?.uid !== user.uid) return currentClinicId;
         if ((await decidePartnerCover('release', { silent: true })) !== 'released') return currentClinicId;
     }
 

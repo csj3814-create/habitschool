@@ -1709,7 +1709,7 @@ window.resendRewardCouponItem = async function (encodedRedemptionId = '') {
         return false;
     }
     const maskedPhone = rewardMarketState.settings.maskedRecipientPhone || t('market.phone.savedFallback');
-    if (!window.confirm(t('market.resendConfirm', { phone: maskedPhone }))) return false;
+    if (!(await askConfirm({ text: t('market.resendConfirm', { phone: maskedPhone }), okLabel: t('market.resendOk'), tone: 'go' }))) return false;
 
     try {
         await ensureRewardMarketFunctions();

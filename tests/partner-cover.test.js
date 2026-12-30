@@ -596,7 +596,7 @@ describe('병원 건강수첩과 런비커스 앱은 한 번에 하나만 (2026-
     it('런비커스 앱을 쓰다가 병원 링크를 열면 바꿀지 묻고, 바꾸면 커버를 끈 뒤 병원에 잇는다', () => {
         const fn = auth.slice(auth.indexOf('async function maybeHandleClinicLinkAfterAuth'), auth.indexOf("clinicId: pendingSlug,"));
         expect(fn).toContain('if (getActivePartnerCover()) {');
-        expect(fn).toContain("건강수첩으로 바꿀까요? 런비커스 모임은 그대로 이어져요.");
+        expect(fn).toContain("건강수첩으로 바꿀까요?\\n지금은 런비커스 앱을 쓰고 있어요. 런비커스 모임은 그대로 이어져요.");
         expect(fn).toContain("await decidePartnerCover('release', { silent: true })");
     });
     it('병원 연결 중에 런비커스 0P 참여를 누르면 병원 연결을 끊고 바꿀지 묻는다', () => {

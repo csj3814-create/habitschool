@@ -7172,6 +7172,27 @@ body.gallery-user-filtered #weekly-best-container {
     font-size: 15px;
 }
 
+/* 여러 개 중 하나를 고르는 창(신고 이유): 단추를 세로로 쌓는다. */
+.ask-confirm.is-stacked .wallet-modal-actions {
+    flex-direction: column;
+}
+
+.ask-confirm.is-stacked .wallet-modal-btn {
+    flex: none;
+}
+
+.wallet-modal-btn.choice {
+    border: 1px solid #e0e0e0;
+    background: #fff;
+    color: #333;
+}
+
+body.dark-mode .wallet-modal-btn.choice {
+    border-color: #555;
+    background: #2f2f2f;
+    color: #eee;
+}
+
 body.dark-mode .ask-confirm-title { color: #eee; }
 
 body.dark-mode .ask-confirm-body { color: #ccc; }
