@@ -148,6 +148,8 @@ const {
     selectHabitReminderRecipients,
     selectFirstRecordReminders,
     selectStreakAlertRecipients,
+    ROUTINE_REMINDER_LAST_DAY,
+    shouldSendRoutineReminder,
     pickLatestPushDevicePerUser,
     isPushTokenEnabled,
 } = require("./notification-utils");
@@ -187,6 +189,8 @@ const { buildBloodTestProfilePatch, withBloodTestClinicNote } = require("./blood
 // 회원별 시간대 (2026-10-16). 시간대가 없는 회원은 한국 시간 — 바꾸기 전과 같다.
 const {
     DEFAULT_TIME_ZONE,
+    addDaysToDateString,
+    getDateStringInZone,
     getHourInZone,
     getMemberMinutesOfDay,
     getMemberTimeZone,
@@ -694,6 +698,7 @@ function addPushTarget(targetMap, {
     token,
     uid,
     locale = "ko",
+    lastSeenMs = 0,
     tokenDocRef = null,
     legacyUserRef = null
 }) {
@@ -705,12 +710,14 @@ function addPushTarget(targetMap, {
         uid,
         locale: normalizeLocale(locale),
         userIds: new Set(),
+        lastSeenMs: 0,
         tokenDocRefs: [],
         legacyUserRefs: []
     };
 
     existing.locale = normalizeLocale(locale || existing.locale);
     existing.userIds.add(uid);
+    existing.lastSeenMs = Math.max(existing.lastSeenMs, Number(lastSeenMs) || 0);
     if (tokenDocRef) existing.tokenDocRefs.push(tokenDocRef);
     if (legacyUserRef) existing.legacyUserRefs.push(legacyUserRef);
     targetMap.set(normalizedToken, existing);
@@ -721,6 +728,8 @@ function finalizePushTargets(targetMap) {
         token: target.token,
         uid: target.uid,
         userIds: Array.from(target.userIds),
+        // 이 기기에서 마지막으로 앱을 연 때. 0 은 모름(옛 users.fcmToken).
+        lastSeenMs: target.lastSeenMs,
         tokenDocRefs: target.tokenDocRefs,
         legacyUserRefs: target.legacyUserRefs
     }));
@@ -802,6 +811,7 @@ function addLatestPushDevices(targetMap, devices, localeById = new Map()) {
             token: device.token,
             uid: device.uid,
             locale: localeById.get(device.uid),
+            lastSeenMs: device.updatedAtMs,
             tokenDocRef: device.tokenDocRef
         });
     });
@@ -10653,6 +10663,46 @@ async function reserveNotificationDeliveriesByMemberDate(targets = [], todayByUi
     return reserved;
 }
 
+/** 회원이 최근 28일 안에 마지막으로 기록한 날. 없으면 "". 읽지 못하면 오늘 — 모를 때는 줄이지 않는다. */
+async function getLastRecordedDate(uid, today) {
+    try {
+        const snapshot = await db.collection("daily_logs")
+            .where("userId", "==", uid)
+            .where("date", ">=", addDaysToDateString(today, -ROUTINE_REMINDER_LAST_DAY))
+            .orderBy("date", "desc")
+            .select("date", "awardedPoints", "awarded")
+            .get();
+        const latest = snapshot.docs.map((docSnap) => docSnap.data() || {}).find(isActiveLog);
+        return latest?.date || "";
+    } catch (error) {
+        console.warn(`[routineReminder] 마지막 기록 조회 실패 (${uid}):`, error?.message || error);
+        return today;
+    }
+}
+
+/**
+ * 매일 가는 알림에서 오래 앱을 열지 않은 회원을 뺀다(shouldSendRoutineReminder).
+ * 앱을 연 날은 기기 문서의 updatedAt 이다 — 앱을 열 때마다 다시 적힌다(auth.js registerFCMToken).
+ * settings.lastAppOpenDate 는 플레이 앱에서만 적혀 웹 회원이 빠지므로 쓰지 않는다.
+ * 알림 연결이 실패해 그 날짜가 멈춘 회원이 있어(12월 72명 중 2명), 빼기 전에 마지막 기록을 한 번 더 본다.
+ * 장부를 잡기 전에 불러야 한다. 나중에 거르면 보내지 않은 회원이 보낸 것으로 남는다.
+ */
+async function dropQuietMembers(targets = [], { todayByUid = new Map(), memberByUid = new Map(), label = "" } = {}) {
+    const decisions = await Promise.all((targets || []).map(async (target) => {
+        const member = memberByUid.get(target.uid) || {};
+        const today = todayByUid.get(target.uid) || getMemberToday(member);
+        const seenDate = target.lastSeenMs > 0 ? getDateStringInZone(target.lastSeenMs, getMemberTimeZone(member)) : "";
+        if (shouldSendRoutineReminder(seenDate, today)) return true;
+        const recordedDate = await getLastRecordedDate(target.uid, today);
+        return recordedDate > seenDate && shouldSendRoutineReminder(recordedDate, today);
+    }));
+    const kept = (targets || []).filter((_, index) => decisions[index]);
+    if (kept.length < decisions.length) {
+        console.log(`[routineReminder] ${label}: 오래 열지 않은 ${decisions.length - kept.length}명 쉼 / ${decisions.length}명 중`);
+    }
+    return kept;
+}
+
 async function reserveNotificationDeliveries(targets = [], {
     dateStr = getTodayKST(),
     kind = "habit-reminder",
@@ -10830,6 +10880,7 @@ async function getDietReminderEligibleUsers() {
 async function sendDietProgramReminder({
     userIds = [],
     todayByUid = new Map(),
+    memberByUid = new Map(),
     slot = "",
     title = "",
     titleEn = "",
@@ -10871,9 +10922,10 @@ async function sendDietProgramReminder({
         return 0;
     }
 
+    targets = await dropQuietMembers(targets, { todayByUid, memberByUid, label: tag });
     targets = await reserveNotificationDeliveriesByMemberDate(targets, todayByUid, `diet-program-${tag}`);
     if (targets.length === 0) {
-        console.log(`${tag}: already reserved today`);
+        console.log(`${tag}: nobody left (already reserved today or quiet)`);
         return 0;
     }
 
@@ -13122,6 +13174,7 @@ exports.sendDailyReminder = onSchedule(
         const loggedDatesByUid = await getLoggedDatesByUid(dueNow.map(({ today }) => today));
         const reminderUsers = selectHabitReminderRecipients(enabledUsers, { now, loggedDatesByUid });
         const todayByUid = new Map(reminderUsers.map(({ uid, today }) => [uid, today]));
+        const memberByUid = new Map(enabledUsers.map(({ uid, data }) => [uid, data]));
         let sentTargetCount = 0;
 
         for (const category of ["diet", "exercise", "sleep"]) {
@@ -13130,6 +13183,7 @@ exports.sendDailyReminder = onSchedule(
                 .map(({ uid }) => uid);
             if (userIds.length === 0) continue;
             let targets = await collectPushTargetsForUsers(userIds);
+            targets = await dropQuietMembers(targets, { todayByUid, memberByUid, label: `habit-reminder/${category}` });
             targets = await reserveNotificationDeliveriesByMemberDate(targets, todayByUid, "habit-reminder");
             if (targets.length === 0) continue;
             await sendLocalizedMulticast(targets, (locale) => buildPersonalizedReminderPayload(locale, category));
@@ -13369,6 +13423,7 @@ exports.sendDietProgramWindowReminders = onSchedule(
             return;
         }
 
+        const memberByUid = new Map(eligibleUsers.map(({ uid, member }) => [uid, member]));
         const startUsers = [];
         const closeUsers = [];
         const todayByUid = new Map();
@@ -13404,6 +13459,7 @@ exports.sendDietProgramWindowReminders = onSchedule(
             await sendDietProgramReminder({
                 userIds: uids,
                 todayByUid,
+                memberByUid,
                 title: "식사 시간이 열렸어요",
                 titleEn: "Your eating window is open",
                 body: `${startLabel}부터 ${endLabel}까지 식사할 수 있어요. 첫 식사는 단백질과 채소부터 시작해보세요.`,
@@ -13418,6 +13474,7 @@ exports.sendDietProgramWindowReminders = onSchedule(
             await sendDietProgramReminder({
                 userIds: uids,
                 todayByUid,
+                memberByUid,
                 slot: "dinner",
                 title: "오늘 식사 마감이 가까워졌어요",
                 titleEn: "Your eating window is closing soon",

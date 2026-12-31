@@ -126,6 +126,22 @@ function selectStreakAlertRecipients({
     return recipients;
 }
 
+// 매일 가는 알림(습관 알림·식사 시간 알림)을 오래 앱을 열지 않은 회원에게는 줄인다(대표 결정 2026-12-31).
+// 7~12월 습관 알림 3,922건을 세어 보니, 기록 없이 여덟 번째부터 받은 2,517건에 그날 기록은 9건(0.4%)이었다.
+// 7일까지 매일, 14·21·28일째 한 번씩, 그 뒤로는 멈춘다. 앱을 열면 그날부터 다시 매일이다 — 설정은 끄지 않는다.
+const ROUTINE_REMINDER_DAILY_DAYS = 7;
+const ROUTINE_REMINDER_LAST_DAY = 28;
+
+/**
+ * 오늘 매일 알림을 보낼지. 날짜는 둘 다 회원 날짜(YYYY-MM-DD)다.
+ * 마지막으로 앱을 연 날을 모르면 보낸다 — 줄일 근거가 없는 회원은 바꾸기 전과 같다.
+ */
+function shouldSendRoutineReminder(lastSeenDate, today) {
+    const quietDays = Math.round((Date.parse(today) - Date.parse(lastSeenDate)) / (24 * 60 * 60 * 1000));
+    if (!Number.isFinite(quietDays) || quietDays <= ROUTINE_REMINDER_DAILY_DAYS) return true;
+    return quietDays <= ROUTINE_REMINDER_LAST_DAY && quietDays % 7 === 0;
+}
+
 function normalizeLedgerPart(value = "") {
     return String(value || "")
         .trim()
@@ -190,6 +206,8 @@ module.exports = {
     FIRST_RECORD_REMINDER_DAYS,
     selectFirstRecordReminders,
     selectStreakAlertRecipients,
+    ROUTINE_REMINDER_LAST_DAY,
+    shouldSendRoutineReminder,
     getKstHour,
     buildNotificationLedgerId,
     getReminderTarget,
