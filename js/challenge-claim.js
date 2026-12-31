@@ -11,14 +11,14 @@
  * blockchain-manager 는 이 함수를 그대로 부른다(구현이 두 벌이 되지 않게).
  */
 
-import { auth, db, functions, noteFirestoreConnectivityFailure } from './firebase-config.js?v=667';
+import { auth, db, functions, noteFirestoreConnectivityFailure } from './firebase-config.js?v=668';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
-import { CHALLENGES, CHALLENGE_ID_MAP, formatChallengeQualificationLabel } from './blockchain-config.js?v=667';
+import { CHALLENGES, CHALLENGE_ID_MAP, formatChallengeQualificationLabel } from './blockchain-config.js?v=668';
 import { httpsCallable } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-functions.js';
-import { showToast, hideToast, onRefreshFailure } from './ui-helpers.js?v=667';
+import { showToast, hideToast, onRefreshFailure } from './ui-helpers.js?v=668';
 // 화면 문구는 사전(challenge.*)에 있다(해외 3단계 E3-1).
-import { t, getLocale, serverErrorText } from './i18n.js?v=667';
-import { askConfirm } from './ask-confirm.js?v=667';
+import { t, getLocale, serverErrorText } from './i18n.js?v=668';
+import { askConfirm } from './ask-confirm.js?v=668';
 
 let claimChallengeFunction = null;
 const _claimInFlight = new Set();
