@@ -247,7 +247,7 @@ export async function startFreeChallenge(challengeId) {
         showToast((serverMsg && (code === 'failed-precondition' || code === 'resource-exhausted'))
             ? `❌ ${serverMsg}`
             : code === 'unauthenticated'
-            ? '❌ 로그인이 필요합니다.'
+            ? '❌ 로그인이 필요해요.'
             : t('challenge.start.failed', { reason: code || serverMsg || t('challenge.unknownError') }));
         return false;
     } finally {

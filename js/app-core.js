@@ -612,8 +612,8 @@ window.sendBugReport = async function () {
         if (result) {
             // 첨부만 실패한 경우를 조용히 넘기면 사용자는 사진이 갔다고 믿는다.
             showToast(result.screenshotError
-                ? (isEnglishLocale() ? 'Report received. Only the screenshot could not be attached.' : '제보는 접수됐어요. 스크린샷만 첨부되지 않았습니다.')
-                : (isEnglishLocale() ? 'Thanks for the report. We will look into it and fix it.' : '제보해 주셔서 고맙습니다. 확인하고 고치겠습니다.'));
+                ? (isEnglishLocale() ? 'Report received. Only the screenshot could not be attached.' : '제보는 접수됐어요. 스크린샷만 첨부되지 않았어요.')
+                : (isEnglishLocale() ? 'Thanks for the report. We will look into it and fix it.' : '제보해 주셔서 고맙습니다. 확인하고 고칠게요.'));
             window.closeBugReportModal();
         }
     } catch (error) {
@@ -2123,12 +2123,12 @@ window.handleCoachMessageToggle = async function (wantsMessages) {
         }, { merge: true });
         showToast(isEnglishLocale()
             ? t(wantsMessages ? 'toast.coachMessageOn' : 'toast.coachMessageOff')
-            : (wantsMessages ? '코치 메시지를 받습니다.' : '코치 메시지를 받지 않습니다.'));
+            : (wantsMessages ? '이제 코치 메시지를 받아요.' : '이제 코치 메시지를 받지 않아요.'));
     } catch (error) {
         // 실패를 삼키면 껐다고 믿은 회원에게 다음 주에 메시지가 간다.
         console.error('[코치 메시지] 수신 설정 저장 실패:', error);
         if (el) el.checked = !wantsMessages;
-        showToast(isEnglishLocale() ? t('toast.coachMessageSaveError') : '설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        showToast(isEnglishLocale() ? t('toast.coachMessageSaveError') : '설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
 };
 
@@ -2497,12 +2497,12 @@ function syncSharedImportOptionSuggestion(classification = null) {
 
     if (!subtitle) return;
     if (!classification || classification.category === 'unknown') {
-        subtitle.textContent = isEnglishLocale() ? 'AI is still sorting this, or is not sure. You can pick one now.' : 'AI가 분류 중이거나 확신이 낮아요. 바로 눌러도 됩니다.';
+        subtitle.textContent = isEnglishLocale() ? 'AI is still sorting this, or is not sure. You can pick one now.' : 'AI가 분류 중이거나 확신이 낮아요. 바로 눌러도 돼요.';
         return;
     }
     subtitle.textContent = isEnglishLocale()
         ? `AI thinks this is ${getSharedImportCategoryLabel(classification.category)}. You can pick one now.`
-        : `AI가 ${SHARED_IMPORT_CATEGORY_LABELS[classification.category] || classification.category}로 보고 있어요. 바로 눌러도 됩니다.`;
+        : `AI가 ${SHARED_IMPORT_CATEGORY_LABELS[classification.category] || classification.category}로 보고 있어요. 바로 눌러도 돼요.`;
 }
 
 function releaseSharedImportPreviewUrls(session = _sharedImportSession) {
@@ -3915,7 +3915,7 @@ function syncSelectedRecordDateToToday({
  */
 function noteRecordDateRolledOver(rolledOver, savedDateStr) {
     if (!rolledOver) return;
-    showToast(isEnglishLocale() ? `🌙 It passed midnight, so this was saved to ${savedDateStr}. Moving to today.` : `🌙 자정이 지나 ${savedDateStr} 기록으로 저장했어요. 오늘 날짜로 넘어갑니다.`);
+    showToast(isEnglishLocale() ? `🌙 It passed midnight, so this was saved to ${savedDateStr}. Moving to today.` : `🌙 자정이 지나 ${savedDateStr} 기록으로 저장했어요. 오늘 날짜로 넘어가요.`);
     setTimeout(() => {
         syncSelectedRecordDateToToday({ reloadData: true, reason: 'post-save-rollover' });
     }, 1200);
@@ -4409,7 +4409,7 @@ async function handleSharedUploadDeepLink({ sharedUploads = '', shareFrom = '' }
         return await openSharedImportSheetFlow({ manifest, files, dailyLogReady, serverClassification });
     })().catch((error) => {
         console.warn('[handleSharedUploadDeepLink] shared import failed:', error?.message || error);
-        showToast(isEnglishLocale() ? '⚠️ Could not prepare the shared photo.' : '⚠️ 공유한 사진을 준비하지 못했습니다.');
+        showToast(isEnglishLocale() ? '⚠️ Could not prepare the shared photo.' : '⚠️ 공유한 사진을 준비하지 못했어요.');
         return 0;
     }).then((importedCount) => {
         // 시트로 칸에 넣었으면 저장까지 이어 잰다. 그 밖의 길(체성분 CSV·체성분 앱·실패)은 여기서 끝이다.
@@ -4923,7 +4923,7 @@ function renderStepImportBanner() {
             <div class="step-import-banner-title">${stepCount.toLocaleString('en-US')} steps from ${providerLabel}</div>
             <div class="step-import-banner-body">Synced from ${surfaceLabel}${syncTimeLabel ? ` · as of ${syncTimeLabel}` : ''}.</div>` : `
             <div class="step-import-banner-title">${providerLabel} ${stepCount.toLocaleString()}보 반영됨</div>
-            <div class="step-import-banner-body">${surfaceLabel}에서 동기화한 걸음수입니다${syncTimeLabel ? ` · ${syncTimeLabel} 기준` : ''}.</div>`}
+            <div class="step-import-banner-body">${surfaceLabel}에서 동기화한 걸음수예요${syncTimeLabel ? ` · ${syncTimeLabel} 기준` : ''}.</div>`}
         </div>
     `;
     banner.style.display = 'flex';
@@ -8135,7 +8135,7 @@ function openChatbotConnectModal(info) {
     titleEl.textContent = kakaoName
         ? `카카오 계정 "${kakaoName}"와 연결할까요?`
         : '현재 카카오 1:1 계정과 연결할까요?';
-    copyEl.textContent = '현재 로그인한 해빛스쿨 계정과 연결됩니다. 확인하면 카카오 1:1 채팅과 바로 이어집니다.';
+    copyEl.textContent = '현재 로그인한 해빛스쿨 계정과 연결돼요. 확인하면 카카오 1:1 채팅과 바로 이어져요.';
     kakaoNameEl.textContent = kakaoIdentityLabel;
     appAccountEl.textContent = appAccount;
     expiryEl.textContent = formatDateTimeForUi(info?.expiresAt);
@@ -11330,7 +11330,7 @@ window.clickNextEmptyDietSlot = function (source = 'library') {
             return;
         }
     }
-    showToast(isEnglishLocale() ? 'All meal slots are already filled.' : '모든 식단 칸이 채워져 있습니다.');
+    showToast(isEnglishLocale() ? 'All meal slots are already filled.' : '모든 식단 칸이 채워져 있어요.');
 };
 
 // 시각 → 회원 시간대(없으면 한국)의 날짜·시각. 이름은 한국 시간만 쓰던 때의 것이다.
@@ -11756,7 +11756,7 @@ async function importDietFilesIntoEmptySlots(files, { source = 'share' } = {}) {
     renderDietShareImportBanner();
 
     if (assigned > 0) {
-        showToast(isEnglishLocale() ? `✨ ${assigned} photo(s) were placed in order of time.` : `✨ ${assigned}개의 사진이 시간순으로 자동 배치되었습니다.`);
+        showToast(isEnglishLocale() ? `✨ ${assigned} photo(s) were placed in order of time.` : `✨ ${assigned}개의 사진이 시간순으로 자동 배치됐어요.`);
     }
 
     return assigned;
@@ -12861,7 +12861,7 @@ async function loadDataForSelectedDate(dateStr) {
         if (thisGeneration !== _loadDataGeneration) return;
         console.error('데이터 로드 오류:', error);
         setDailyLogSyncState(selectedDateStr, 'loading');
-        showToast(isEnglishLocale() ? '⚠️ Something went wrong loading your data.' : '⚠️ 데이터를 불러오는 중 오류가 발생했습니다.');
+        showToast(isEnglishLocale() ? '⚠️ Something went wrong loading your data.' : '⚠️ 데이터를 불러오는 중 오류가 발생했어요.');
         if (isDailyLogScreenForOtherDate(selectedDateStr)) {
             clearInputs();
             _dailyLogScreenDateStr = selectedDateStr;
@@ -13888,8 +13888,8 @@ function renderAssetHistorySection(kind, title, caption, items, pageIndex, isDef
     const emptyText = getLocale() !== 'ko'
         ? t(isDeferred ? 'assets.history.sectionChecking' : 'assets.history.sectionEmpty', { title })
         : isDeferred
-            ? `${withJosa(title, '을를')} 확인하는 중입니다.`
-            : `아직 ${withJosa(title, '이가')} 없습니다.`;
+            ? `${withJosa(title, '을를')} 확인하는 중이에요.`
+            : `아직 ${withJosa(title, '이가')} 없어요.`;
 
     const pagerHtml = items.length > ASSET_HISTORY_PAGE_SIZE ? `
         <div class="wallet-history-pager">
@@ -18257,7 +18257,7 @@ function _getRecordGuideStates() {
         ].filter(Boolean);
         mindHelper = extraPieces.length > 0
             ? `${extraPieces.join(' · ')}도 함께 저장할 수 있어요.`
-            : '저장하면 오늘 마음 기록 포인트가 반영됩니다.';
+            : '저장하면 오늘 마음 기록 포인트가 반영돼요.';
     } else if (mindReadyCount > 0) {
         const pieces = [
             sleepReady ? '수면 캡처' : null,
@@ -18486,7 +18486,7 @@ function updateContextualSaveBar(tabName = getVisibleTabName(), guideStates = nu
     if (tabName === 'diet') {
         helperEl.style.display = 'block';
         helperEl.textContent = rewardPolicy.isRetroNoPoint
-            ? (isEnglishLocale() ? 'Past-date edits are saved, but points are not added.' : '2일 이상 지난 날짜는 저장해도 포인트는 올라가지 않습니다.')
+            ? (isEnglishLocale() ? 'Past-date edits are saved, but points are not added.' : '2일 이상 지난 날짜는 저장해도 포인트는 올라가지 않아요.')
             : getSaveBarHelper(saveBar, states.diet.helper);
         if (!saveBtn.disabled) applySaveButtonLabel(saveBtn, 'diet', saveBar);
         return;
@@ -18495,7 +18495,7 @@ function updateContextualSaveBar(tabName = getVisibleTabName(), guideStates = nu
     if (tabName === 'exercise') {
         helperEl.style.display = 'block';
         helperEl.textContent = rewardPolicy.isRetroNoPoint
-            ? (isEnglishLocale() ? 'Past-date edits are saved, but points are not added.' : '2일 이상 지난 날짜는 저장해도 포인트는 올라가지 않습니다.')
+            ? (isEnglishLocale() ? 'Past-date edits are saved, but points are not added.' : '2일 이상 지난 날짜는 저장해도 포인트는 올라가지 않아요.')
             : getSaveBarHelper(saveBar, states.exercise.helper);
         if (!saveBtn.disabled) applySaveButtonLabel(saveBtn, 'exercise', saveBar);
         return;
@@ -18504,7 +18504,7 @@ function updateContextualSaveBar(tabName = getVisibleTabName(), guideStates = nu
     if (tabName === 'sleep') {
         helperEl.style.display = 'block';
         helperEl.textContent = rewardPolicy.isRetroNoPoint
-            ? (isEnglishLocale() ? 'Past-date edits are saved, but points are not added.' : '2일 이상 지난 날짜는 저장해도 포인트는 올라가지 않습니다.')
+            ? (isEnglishLocale() ? 'Past-date edits are saved, but points are not added.' : '2일 이상 지난 날짜는 저장해도 포인트는 올라가지 않아요.')
             : getSaveBarHelper(saveBar, states.sleep.helper);
         if (!saveBtn.disabled) applySaveButtonLabel(saveBtn, 'sleep', saveBar);
         return;
@@ -19884,7 +19884,7 @@ const BODY_COMPOSITION_IMPORT_MAX_BYTES = 2 * 1024 * 1024;
  */
 async function importSharedBodyCompositionCsv(file) {
     const user = auth.currentUser;
-    if (!user) { showToast(isEnglishLocale() ? `⚠️ ${t('auth.loginRequired')}` : '⚠️ 로그인이 필요합니다.'); return 0; }
+    if (!user) { showToast(isEnglishLocale() ? `⚠️ ${t('auth.loginRequired')}` : '⚠️ 로그인이 필요해요.'); return 0; }
 
     // 체성분은 민감정보다. 파일을 읽기 전에 동의부터 본다.
     if (!window.hasSensitiveDataConsent?.()) {
@@ -20351,7 +20351,7 @@ async function analyzeBodyCompositionFile(file, { origin = 'profile' } = {}) {
     if (!file) return 0;
 
     const user = auth.currentUser;
-    if (!user) { showToast(isEnglishLocale() ? `⚠️ ${t('auth.loginRequired')}` : '⚠️ 로그인이 필요합니다.'); return 0; }
+    if (!user) { showToast(isEnglishLocale() ? `⚠️ ${t('auth.loginRequired')}` : '⚠️ 로그인이 필요해요.'); return 0; }
 
     // 체성분도 민감정보다. 업로드도 판독도 동의 없이는 시작하지 않는다.
     if (!window.hasSensitiveDataConsent?.()) {
@@ -20361,7 +20361,7 @@ async function analyzeBodyCompositionFile(file, { origin = 'profile' } = {}) {
     }
 
     if (!isValidFileType(file, ['image/jpeg', 'image/png', 'image/webp', 'image/heic'])) {
-        showToast(isEnglishLocale() ? '⚠️ Only image files can be uploaded.' : '⚠️ 이미지 파일만 업로드할 수 있습니다.');
+        showToast(isEnglishLocale() ? '⚠️ Only image files can be uploaded.' : '⚠️ 이미지 파일만 업로드할 수 있어요.');
         return 0;
     }
 
@@ -20629,7 +20629,7 @@ async function uploadBloodTestPhoto(inputEl) {
     if (files.length === 0) return;
 
     const user = auth.currentUser;
-    if (!user) { showToast(isEnglishLocale() ? `⚠️ ${t('auth.loginRequired')}` : '⚠️ 로그인이 필요합니다.'); return; }
+    if (!user) { showToast(isEnglishLocale() ? `⚠️ ${t('auth.loginRequired')}` : '⚠️ 로그인이 필요해요.'); return; }
 
     // 혈액검사 결과지는 민감정보다. 업로드도 AI 판독도 동의 없이는 시작하지 않는다.
     if (!window.hasSensitiveDataConsent?.()) {
@@ -20676,7 +20676,7 @@ async function analyzeBloodTestFiles(files, fileKind) {
 
     const resultContainer = document.getElementById('blood-test-result');
     if (resultContainer) {
-        resultContainer.innerHTML = '<div class="loading-dots" style="padding:20px; text-align:center;"><span></span><span></span><span></span></div><div style="text-align:center; font-size:13px; color:#888;">' + (isEnglishLocale() ? 'AI is reading your blood test results...' : 'AI가 혈액검사 결과를 분석하고 있습니다...') + '</div>';
+        resultContainer.innerHTML = '<div class="loading-dots" style="padding:20px; text-align:center;"><span></span><span></span><span></span></div><div style="text-align:center; font-size:13px; color:#888;">' + (isEnglishLocale() ? 'AI is reading your blood test results...' : 'AI가 혈액검사 결과를 분석하고 있어요...') + '</div>';
         resultContainer.style.display = 'block';
     }
 
@@ -20763,7 +20763,7 @@ async function analyzeBloodTestFiles(files, fileKind) {
             const dateEl = document.getElementById('blood-test-date');
             if (dateEl) dateEl.textContent = isEnglishLocale() ? `Analyzed: ${dateStr}` : `분석일: ${dateStr}`;
 
-            showToast(isEnglishLocale() ? '🩸 Blood test analysis is done!' : '🩸 혈액검사 분석이 완료되었습니다!');
+            showToast(isEnglishLocale() ? '🩸 Blood test analysis is done!' : '🩸 혈액검사 분석이 완료됐어요!');
 
             // 대사건강 점수 자동 갱신 (혈당/중성지방 반영)
             updateMetabolicScoreUI();
@@ -20772,12 +20772,12 @@ async function analyzeBloodTestFiles(files, fileKind) {
             loadBloodTestHistory();
             return true;
         } else if (resultContainer) {
-            resultContainer.innerHTML = '<div style="text-align:center; padding:15px; color:#C62828;">' + (isEnglishLocale() ? '⚠️ Analysis failed. Check that the photo is sharp and the file has test values in it.' : '⚠️ 분석에 실패했습니다. 사진이 선명한지, 파일에 검사 수치가 들어 있는지 확인해주세요.') + '</div>';
+            resultContainer.innerHTML = '<div style="text-align:center; padding:15px; color:#C62828;">' + (isEnglishLocale() ? '⚠️ Analysis failed. Check that the photo is sharp and the file has test values in it.' : '⚠️ 분석에 실패했어요. 사진이 선명한지, 파일에 검사 수치가 들어 있는지 확인해주세요.') + '</div>';
         }
     } catch (e) {
         console.error('혈액검사 업로드 오류:', e);
         if (resultContainer) {
-            resultContainer.innerHTML = '<div style="text-align:center; padding:15px; color:#C62828;">' + (isEnglishLocale() ? '⚠️ Something went wrong while uploading.' : '⚠️ 업로드 중 오류가 발생했습니다.') + '</div>';
+            resultContainer.innerHTML = '<div style="text-align:center; padding:15px; color:#C62828;">' + (isEnglishLocale() ? '⚠️ Something went wrong while uploading.' : '⚠️ 업로드 중 오류가 발생했어요.') + '</div>';
         }
     }
     return false;
@@ -23260,7 +23260,7 @@ function reportValueOrDash(value, suffix = '') {
 // 새로 세운 뒤의 읽기는 느린 휴대폰 망에서도 끝나도록 넉넉히 준다.
 const REPORT_FIRST_READ_TIMEOUT_MS = 4000;
 const REPORT_SERVER_READ_TIMEOUT_MS = 10000;
-const REPORT_READ_TIMEOUT_MESSAGE = '30일 결과지 기록을 불러오는 시간이 너무 오래 걸립니다.';
+const REPORT_READ_TIMEOUT_MESSAGE = '30일 결과지 기록을 불러오는 시간이 너무 오래 걸려요.';
 
 // SDK 의 실시간 연결이 멈춘 브라우저에서도 읽히도록, 보통 요청 한 번으로 읽는다
 // (js/firestore-rest.js 머리말). 2026-09-30 운영 PC 에서 SDK 읽기는 4·10·10초를
@@ -24699,7 +24699,7 @@ async function uploadFileAndGetUrl(file, folderName, userId, options = {}) {
     const onProgressHook = typeof options?.onProgress === 'function' ? options.onProgress : null;
 
     if (!isValidFileType(file) && !(isExerciseVideoFolder && isVideoUpload)) {
-        showToast(isEnglishLocale() ? '⚠️ Unsupported file type. (Images or videos only)' : '⚠️ 지원하지 않는 파일 형식입니다. (이미지 또는 동영상만 가능)');
+        showToast(isEnglishLocale() ? '⚠️ Unsupported file type. (Images or videos only)' : '⚠️ 지원하지 않는 파일 형식이에요. (이미지 또는 동영상만 가능)');
         return null;
     }
     if (!Number.isFinite(originalSize) || originalSize <= 0) {
@@ -24754,10 +24754,10 @@ async function uploadFileAndGetUrl(file, folderName, userId, options = {}) {
         // 여기까지 큰 채로 왔다면 재인코딩이 안 됐거나 실패한 것이다. 선택 시점에는
         // 더 큰 파일도 받아 줬으므로, 용량만 말하면 왜 갑자기 거절됐는지 알 수 없다.
         if (isVideo && Number(file.size || 0) > maxBytes) {
-            showToast(isEnglishLocale() ? `⚠️ This video could not be compressed on your phone and is too large to upload as is.\n(Max ${maxLabel}MB, this one is ${fileSizeMB.toFixed(1)}MB) Please trim it and try again.` : `⚠️ 이 영상은 폰에서 줄이지 못해 그대로 올려야 하는데, 너무 큽니다.\n(최대 ${maxLabel}MB, 현재 ${fileSizeMB.toFixed(1)}MB) 짧게 잘라서 올려 주세요.`);
+            showToast(isEnglishLocale() ? `⚠️ This video could not be compressed on your phone and is too large to upload as is.\n(Max ${maxLabel}MB, this one is ${fileSizeMB.toFixed(1)}MB) Please trim it and try again.` : `⚠️ 이 영상은 폰에서 줄이지 못해 그대로 올려야 하는데, 너무 커요.\n(최대 ${maxLabel}MB, 현재 ${fileSizeMB.toFixed(1)}MB) 짧게 잘라서 올려 주세요.`);
             return null;
         }
-        showToast(isEnglishLocale() ? `⚠️ The file is too large. (Max ${maxLabel}MB, this one is ${fileSizeMB.toFixed(1)}MB)` : `⚠️ 파일이 너무 큽니다. (최대 ${maxLabel}MB, 현재 ${fileSizeMB.toFixed(1)}MB)`);
+        showToast(isEnglishLocale() ? `⚠️ The file is too large. (Max ${maxLabel}MB, this one is ${fileSizeMB.toFixed(1)}MB)` : `⚠️ 파일이 너무 커요. (최대 ${maxLabel}MB, 현재 ${fileSizeMB.toFixed(1)}MB)`);
         return null;
     }
 
@@ -24801,11 +24801,11 @@ async function uploadFileAndGetUrl(file, folderName, userId, options = {}) {
             } catch (error) {
                 console.error(`파일 업로드 오류 (시도 ${attempt + 1}):`, error.code || '', error.message);
                 if (error.code === 'storage/unauthorized') {
-                    showToast(isEnglishLocale() ? '⚠️ You do not have permission to upload.' : '⚠️ 업로드 권한이 없습니다.');
+                    showToast(isEnglishLocale() ? '⚠️ You do not have permission to upload.' : '⚠️ 업로드 권한이 없어요.');
                     return null;
                 }
                 if (error.code === 'storage/quota-exceeded') {
-                    showToast(isEnglishLocale() ? '⚠️ Not enough storage space.' : '⚠️ 저장 공간이 부족합니다.');
+                    showToast(isEnglishLocale() ? '⚠️ Not enough storage space.' : '⚠️ 저장 공간이 부족해요.');
                     return null;
                 }
 
@@ -27270,7 +27270,7 @@ function runBackgroundMediaSyncJobs({
                 const uploadResult = await resolveBackgroundMediaUploadWithRetries({ userId, job });
                 result = uploadResult.result;
                 const pendingSnapshot = uploadResult.pendingSnapshot;
-                if (!result?.url) throw new Error('업로드 결과 URL이 없습니다.');
+                if (!result?.url) throw new Error('업로드 결과 URL이 없어요.');
                 updateBackgroundUploadProgressTracker(job.inputId, {
                     transferPct: 100,
                     syncPct: 42,
@@ -27450,7 +27450,7 @@ function runBackgroundMediaSyncJobs({
         } else if (failed === 0) {
             showToast(isEnglishLocale() ? '✅ All background uploads are done.' : '✅ 백그라운드 업로드가 모두 끝났어요.');
         } else {
-            showToast(isEnglishLocale() ? `⚠️ ${terminalFailed} background upload(s) failed.` : `⚠️ 백그라운드 업로드 중 ${terminalFailed}건이 실패했습니다.`);
+            showToast(isEnglishLocale() ? `⚠️ ${terminalFailed} background upload(s) failed.` : `⚠️ 백그라운드 업로드 중 ${terminalFailed}건이 실패했어요.`);
         }
 
         try {
@@ -28373,7 +28373,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
     _recordSaveRunning = true;
     commitPendingMediaRemovals();
     enablePendingUploadProgress();
-    showToast(isEnglishLocale() ? "Saving. New media will keep uploading in the background if needed." : "저장 중입니다. 새 미디어는 필요하면 백그라운드에서 이어서 올릴게요.");
+    showToast(isEnglishLocale() ? "Saving. New media will keep uploading in the background if needed." : "저장 중이에요. 새 미디어는 필요하면 백그라운드에서 이어서 올릴게요.");
 
     // 실패 안전장치: 어떤 후처리가 예기치 않게 멈춰도 저장 버튼이 '저장 중...'에
     // 영구히 갇히지 않게 한다. 정상 완료 시 finally에서 해제된다(오탐 없음).
@@ -28434,7 +28434,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
             // 미래 날짜 저장 방지
             const { todayStr: saveToday } = getDatesInfo();
             if (selectedDateStr > saveToday) {
-                showToast(isEnglishLocale() ? '⚠️ You cannot save to a future date.' : '⚠️ 미래 날짜에는 저장할 수 없습니다.');
+                showToast(isEnglishLocale() ? '⚠️ You cannot save to a future date.' : '⚠️ 미래 날짜에는 저장할 수 없어요.');
                 applySaveButtonLabel(saveBtn, getVisibleTabName()); saveBtn.disabled = false;
                 return;
             }
@@ -28914,7 +28914,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
 
             let firstRecordResultShown = false;
             if (uploadFailures.length > 0) {
-                showToast(isEnglishLocale() ? `⚠️ Some photos failed to upload. Everything else was saved. Please choose the photos again and save.` : `⚠️ 일부 사진 업로드에 실패했습니다. 나머지 데이터는 저장되었습니다. 사진을 다시 선택 후 저장해주세요.`);
+                showToast(isEnglishLocale() ? `⚠️ Some photos failed to upload. Everything else was saved. Please choose the photos again and save.` : `⚠️ 일부 사진 업로드에 실패했어요. 나머지 데이터는 저장됐어요. 사진을 다시 선택 후 저장해주세요.`);
             } else if (pointsToGive > 0) {
                 firstRecordResultShown = await maybeShowFirstRecordResult({
                     user,
@@ -28928,7 +28928,7 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                             ? `🎉 Saved! ${uploadsLeft} upload(s) continue in the background.`
                             : '🎉 Saved!')
                         : (uploadsLeft > 0
-                            ? `🎉 저장 완료! ${pointsToGive}P 반영, 업로드 ${uploadsLeft}건은 백그라운드에서 이어갑니다.`
+                            ? `🎉 저장 완료! ${pointsToGive}P 반영, 업로드 ${uploadsLeft}건은 백그라운드에서 이어가요.`
                             : `🎉 저장 완료! 새롭게 ${pointsToGive}P 획득!`));
                 }
             } else if (rewardPolicy.isRetroNoPoint) {
@@ -28937,16 +28937,16 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                         ? `🎉 Saved! ${uploadsLeft} upload(s) continue in the background.`
                         : '🎉 Saved!')
                     : (uploadsLeft > 0
-                        ? `🎉 저장 완료! 업로드 ${uploadsLeft}건은 백그라운드에서 이어가고, 2일 이상 지난 기록이라 포인트는 올라가지 않습니다.`
-                        : `🎉 저장 완료! 2일 이상 지난 기록이라 포인트는 올라가지 않습니다.`));
+                        ? `🎉 저장 완료! 업로드 ${uploadsLeft}건은 백그라운드에서 이어가고, 2일 이상 지난 기록이라 포인트는 올라가지 않아요.`
+                        : `🎉 저장 완료! 2일 이상 지난 기록이라 포인트는 올라가지 않아요.`));
             } else {
                 showToast(isEnglishLocale()
                     ? (uploadsLeft > 0
                         ? `🎉 Saved! ${uploadsLeft} upload(s) continue in the background.`
                         : '🎉 Your log was updated.')
                     : (uploadsLeft > 0
-                        ? `🎉 저장 완료! 업로드 ${uploadsLeft}건은 백그라운드에서 이어갑니다.`
-                        : `🎉 데이터가 업데이트되었습니다.`));
+                        ? `🎉 저장 완료! 업로드 ${uploadsLeft}건은 백그라운드에서 이어가요.`
+                        : `🎉 데이터가 업데이트됐어요.`));
             }
 
             // 아침 지표(체중·혈당·혈압)가 바뀌었으면 건강 점수를 다시 매겨, 달라졌을 때만 알린다.
@@ -29123,9 +29123,9 @@ document.getElementById('saveDataBtn').addEventListener('click', () => {
                     ? 'permission_denied'
                     : (e.code === 'unavailable' || e.code === 'failed-precondition' ? 'network' : 'unknown')
             });
-            let errorMsg = isEnglishLocale() ? 'Something went wrong while saving. Please try again.' : '저장 중 오류가 발생했습니다. 다시 시도해주세요.';
+            let errorMsg = isEnglishLocale() ? 'Something went wrong while saving. Please try again.' : '저장 중 오류가 발생했어요. 다시 시도해주세요.';
             if (e.code === 'permission-denied') {
-                errorMsg = isEnglishLocale() ? 'You do not have permission to save. Please check that you are signed in.' : '저장 권한이 없습니다. 로그인을 확인해주세요.';
+                errorMsg = isEnglishLocale() ? 'You do not have permission to save. Please check that you are signed in.' : '저장 권한이 없어요. 로그인을 확인해주세요.';
             } else if (e.code === 'unavailable' || e.code === 'failed-precondition') {
                 errorMsg = isEnglishLocale() ? 'Please check your network connection and try again.' : '네트워크 연결을 확인 후 다시 시도해주세요.';
             }
@@ -29600,7 +29600,7 @@ function getShareTargetDisplayHost() {
 }
 
 function buildShareCaption() {
-    return isEnglishLocale() ? 'My healthy habits today on Habit School! Join me 💪' : '오늘의 해빛스쿨 건강 습관 인증입니다! 함께해요 💪';
+    return isEnglishLocale() ? 'My healthy habits today on Habit School! Join me 💪' : '오늘의 해빛스쿨 건강 습관 인증이에요! 함께해요 💪';
 }
 
 function buildShareCopyText() {
@@ -29612,7 +29612,7 @@ function buildShareCopyText() {
             ? '👇 Start with this link to connect with me and get a sign-up bonus\n(you can look around without signing up)'
             : '👇 Take a look (no sign-up needed)')
         : (hasInvite
-            ? '👇 이 링크로 시작하면 저와 친구로 이어지고 가입 보너스도 받아요\n(가입 없이 구경만 해도 됩니다)'
+            ? '👇 이 링크로 시작하면 저와 친구로 이어지고 가입 보너스도 받아요\n(가입 없이 구경만 해도 돼요)'
             : '👇 갤러리 구경가기 (가입 없이 가능)');
     return `${buildShareCaption()}\n\n${invitation}\n${getShareTargetUrl()}`;
 }
@@ -30039,7 +30039,7 @@ window.shareMyCard = async function () {
         }
 
         if (!latestShareBlob) {
-            throw new Error('공유 이미지를 만들지 못했습니다.');
+            throw new Error('공유 이미지를 만들지 못했어요.');
         }
 
         // 공유 미리보기 썸네일 설정
@@ -30077,7 +30077,7 @@ window.shareMyCard = async function () {
         openSharePlatformModal();
     } catch (err) {
         console.error('공유 카드 생성 오류:', err);
-        showToast(isEnglishLocale() ? '⚠️ Could not make the card. Please try again.' : '⚠️ 카드 생성에 실패했습니다. 다시 시도해주세요.');
+        showToast(isEnglishLocale() ? '⚠️ Could not make the card. Please try again.' : '⚠️ 카드 생성에 실패했어요. 다시 시도해주세요.');
     } finally {
         btn.innerHTML = originalText;
         btn.disabled = false;
@@ -30112,7 +30112,7 @@ window.shareViaSystem = async function () {
                 closeSharePlatformModal();
             } else {
                 trackShareCardSent('unavailable', 'unavailable', 'share_modal');
-                showToast(isEnglishLocale() ? 'This browser does not support system sharing.\nPlease save the image or copy the link instead.' : '이 브라우저는 시스템 공유를 지원하지 않습니다.\n이미지 저장 또는 링크 복사를 이용해주세요.');
+                showToast(isEnglishLocale() ? 'This browser does not support system sharing.\nPlease save the image or copy the link instead.' : '이 브라우저는 시스템 공유를 지원하지 않아요.\n이미지 저장 또는 링크 복사를 이용해주세요.');
             }
         }
     } catch (_) { }
@@ -30132,11 +30132,11 @@ window.downloadShareImage = function (silent = false) {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
     if (!silent) {
-        showToast(isEnglishLocale() ? '✅ The image was saved to your downloads.' : '✅ 이미지가 다운로드 폴더에 저장되었습니다.');
+        showToast(isEnglishLocale() ? '✅ The image was saved to your downloads.' : '✅ 이미지가 다운로드 폴더에 저장됐어요.');
     }
 };
 
-function fallbackCopyToClipboard(text, successMessage = (isEnglishLocale() ? '✅ Copied!' : '✅ 복사되었습니다!'), showMessage = true) {
+function fallbackCopyToClipboard(text, successMessage = (isEnglishLocale() ? '✅ Copied!' : '✅ 복사됐어요!'), showMessage = true) {
     const ta = document.createElement('textarea');
     ta.value = text;
     ta.style.position = 'fixed';
@@ -30144,11 +30144,11 @@ function fallbackCopyToClipboard(text, successMessage = (isEnglishLocale() ? '�
     document.body.appendChild(ta);
     ta.select();
     try { document.execCommand('copy'); if (showMessage) showToast(successMessage); }
-    catch (_) { showToast(isEnglishLocale() ? '⚠️ Could not copy. Please copy the address yourself.' : '⚠️ 복사에 실패했습니다. 직접 주소를 복사해주세요.'); }
+    catch (_) { showToast(isEnglishLocale() ? '⚠️ Could not copy. Please copy the address yourself.' : '⚠️ 복사에 실패했어요. 직접 주소를 복사해주세요.'); }
     document.body.removeChild(ta);
 }
 
-async function copyTextToClipboard(text, successMessage = (isEnglishLocale() ? '✅ Copied!' : '✅ 복사되었습니다!'), showMessage = true) {
+async function copyTextToClipboard(text, successMessage = (isEnglishLocale() ? '✅ Copied!' : '✅ 복사됐어요!'), showMessage = true) {
     if (!text) return false;
     if (navigator.clipboard && navigator.clipboard.writeText) {
         try {
@@ -30167,14 +30167,14 @@ async function copyTextToClipboard(text, successMessage = (isEnglishLocale() ? '
 window.copyShareCaption = function () {
     const text = latestShareText || buildShareCopyText();
     trackShareCardSent('clipboard', 'success', 'share_modal');
-    copyTextToClipboard(text, (isEnglishLocale() ? '✅ Caption copied!' : '✅ 캡션이 복사되었습니다!'));
+    copyTextToClipboard(text, (isEnglishLocale() ? '✅ Caption copied!' : '✅ 캡션이 복사됐어요!'));
 };
 
 window.copyShareLink = function () {
     trackShareCardSent('clipboard', 'success', 'share_modal');
     // 링크만 보내는 경우에도 미리보기가 붙어야 한다.
     publishShareCardForPreview().finally(() => {
-        copyTextToClipboard(getShareTargetUrl(), (isEnglishLocale() ? '✅ Link copied!' : '✅ 링크가 복사되었습니다!'));
+        copyTextToClipboard(getShareTargetUrl(), (isEnglishLocale() ? '✅ Link copied!' : '✅ 링크가 복사됐어요!'));
     });
 };
 
@@ -30198,7 +30198,7 @@ async function shareFileToAppsOrFallback(platform) {
     // PC에서는 이미지 저장 + 캡션 복사 + 플랫폼 열기
     trackShareCardSent('download', 'success', 'share_modal');
     window.downloadShareImage(true);
-    await copyTextToClipboard(latestShareText || buildShareCopyText(), (isEnglishLocale() ? '✅ Caption copied!' : '✅ 캡션이 복사되었습니다!'), false);
+    await copyTextToClipboard(latestShareText || buildShareCopyText(), (isEnglishLocale() ? '✅ Caption copied!' : '✅ 캡션이 복사됐어요!'), false);
 
     const shareUrl = getShareTargetUrl();
     const pageUrl = encodeURIComponent(shareUrl);
@@ -30211,7 +30211,7 @@ async function shareFileToAppsOrFallback(platform) {
         showToast(isEnglishLocale() ? '📥 Image saved and caption copied!\nPaste them into Instagram to post.' : '📥 이미지 저장 + 캡션 복사 완료!\n인스타그램에 이미지와 캡션을 붙여넣어 올려주세요.');
     } else if (platform === 'facebook') {
         window.open(`https://www.facebook.com/sharer/sharer.php?u=${pageUrl}&quote=${encodedCaption}`, '_blank', 'noopener');
-        showToast(isEnglishLocale() ? '📥 Image saved and caption copied!\nJust add the image in the Facebook window.' : '📥 이미지 저장 + 캡션 복사 완료!\n페이스북 창에서 이미지 추가만 하면 됩니다.');
+        showToast(isEnglishLocale() ? '📥 Image saved and caption copied!\nJust add the image in the Facebook window.' : '📥 이미지 저장 + 캡션 복사 완료!\n페이스북 창에서 이미지 추가만 하면 돼요.');
     } else if (platform === 'x') {
         window.open(`https://x.com/intent/tweet?text=${encodedCaption}&url=${pageUrl}`, '_blank', 'noopener');
         showToast(isEnglishLocale() ? '📥 Image saved and caption copied!\nUpload the image in the X window and post.' : '📥 이미지 저장 + 캡션 복사 완료!\nX 창에서 이미지 업로드 후 바로 올릴 수 있어요.');
@@ -30251,7 +30251,7 @@ window.shareToPlatform = async function (platform) {
         await shareFileToAppsOrFallback(platform);
     } catch (err) {
         console.error('공유 실패:', err);
-        showToast(isEnglishLocale() ? 'Something went wrong while sharing. Please try again.' : '공유 중 오류가 발생했습니다. 다시 시도해주세요.');
+        showToast(isEnglishLocale() ? 'Something went wrong while sharing. Please try again.' : '공유 중 오류가 발생했어요. 다시 시도해주세요.');
     }
 };
 
@@ -32959,7 +32959,7 @@ async function analyzeMealPhoto(meal, { auto = false, reanalyze = false, correct
     // 앞에 두면 작은 사진을 분석하고 그 주소를 원본 자리에 저장한다.
     const pending = _pendingUploads.get(`diet-img-${meal}`);
     if (pending && !pending.done) {
-        if (!auto) showToast(isEnglishLocale() ? '⏳ The photo is still uploading. Please try again shortly.' : '⏳ 사진 업로드 중입니다. 잠시 후 다시 시도해주세요.');
+        if (!auto) showToast(isEnglishLocale() ? '⏳ The photo is still uploading. Please try again shortly.' : '⏳ 사진 업로드 중이에요. 잠시 후 다시 시도해주세요.');
         return;
     }
     const imageUrl = [pending?.result?.url, previewImg.getAttribute('data-saved-url'), previewImg.src]
@@ -33023,7 +33023,7 @@ async function analyzeMealPhoto(meal, { auto = false, reanalyze = false, correct
         }
     } catch (e) {
         console.error('식단 분석 오류:', e);
-        showToast(isEnglishLocale() ? '⚠️ Something went wrong during the food analysis.' : '⚠️ 식단 분석 중 오류가 발생했습니다.');
+        showToast(isEnglishLocale() ? '⚠️ Something went wrong during the food analysis.' : '⚠️ 식단 분석 중 오류가 발생했어요.');
     } finally {
         endAnalysis();
         if (btn && btn.textContent === (isEnglishLocale() ? '🤖 Analyzing...' : '🤖 AI 분석 중...')) {
@@ -33342,7 +33342,7 @@ async function completeOnboarding({ openRecord = true, choice = '' } = {}) {
     } catch (e) {
         console.warn('온보딩 저장 실패:', e.message);
         trackFirstRecordStep('first_record_onboarding_fail', { error_kind: e.message === 'onboarding_save_timeout' ? 'timeout' : 'unknown' });
-        showToast(isEnglishLocale() ? 'Could not save your starting choice. Please try again shortly.' : '시작 설정을 저장하지 못했습니다. 잠시 후 다시 시도해주세요.');
+        showToast(isEnglishLocale() ? 'Could not save your starting choice. Please try again shortly.' : '시작 설정을 저장하지 못했어요. 잠시 후 다시 시도해주세요.');
         renderOnboardingPhotoChoices();
         return;
     }
@@ -33620,7 +33620,7 @@ function describeScoreRefresh(before = {}, after = null) {
 // 끝나지도 실패하지도 않았고, 점수 칸은 숨은 채로 남았다. 30일 결과지(v470)와 같게,
 // SDK 가 4초 안에 답하지 않으면 보통 요청 한 번으로 서버에서 직접 읽는다.
 const SCORE_READ_TIMEOUT_MS = 4000;
-const SCORE_READ_TIMEOUT_MESSAGE = '건강 점수 기록을 불러오는 시간이 너무 오래 걸립니다.';
+const SCORE_READ_TIMEOUT_MESSAGE = '건강 점수 기록을 불러오는 시간이 너무 오래 걸려요.';
 
 async function readScoreInputsViaSdk(uid) {
     const userSnap = await getDoc(doc(db, "users", uid));
@@ -33909,7 +33909,7 @@ function renderWeeklyActivityUnknown(container) {
     const start = weeklyActivityChosenPage(auth.currentUser?.uid)
         || (_weeklyActivityPagesHtml ? _weeklyActivityPage : (globalThis.isPartnerCoverMember?.() ? 'running' : 'activity'));
     const retry = `
-        <p class="weekly-activity-note">${weeklyActivityText('이번 주 기록을 불러오지 못했어요. 기록이 사라진 것은 아닙니다.', 'Couldn’t load this week’s logs. Your records are not lost.')}</p>
+        <p class="weekly-activity-note">${weeklyActivityText('이번 주 기록을 불러오지 못했어요. 기록이 사라진 것은 아니에요.', 'Couldn’t load this week’s logs. Your records are not lost.')}</p>
         <button type="button" class="weekly-activity-retry" onclick="refreshWeeklyActivityCard({ force: true })">${weeklyActivityText('다시 시도', 'Try again')}</button>`;
     drawWeeklyActivityBox(container, {
         activity: `
@@ -34036,7 +34036,7 @@ function renderWeeklyActivityCard(summary) {
     // 보채는 말은 끝까지 쓰지 않는다. 150분은 이미 채운 목표이고 300분은 덤이다 —
     // "아직 멀었다" 로 읽히면 채운 사람을 못 채운 사람으로 만든다.
     const guide = stretchMet
-        ? weeklyActivityText('권장 상한까지 채우셨어요. 이 주는 더할 나위 없습니다 🏅', 'You reached the upper recommendation. A perfect week 🏅')
+        ? weeklyActivityText('권장 상한까지 채우셨어요. 이 주는 더할 나위 없어요 🏅', 'You reached the upper recommendation. A perfect week 🏅')
         : met
             ? weeklyActivityText(`최소 ${targetMinutes}분을 채우셨어요 🎉 여기서 ${stretchRemaining}분을 더 하면 권장 상한이에요`, `You hit the ${targetMinutes}-minute minimum 🎉 ${stretchRemaining} more minutes reaches the upper recommendation`)
             : daysLeft > 0
@@ -34069,7 +34069,7 @@ function renderWeeklyActivityCard(summary) {
         </div>
         ${stretchBar}
         <div class="weekly-activity-days">${dots}</div>
-        <p class="weekly-activity-note">${weeklyActivityText(`세계보건기구는 주 ${targetMinutes}~${stretchMinutes}분 중강도를 권합니다. 걸음은 가벼운 활동으로 보고 절반만 세고, 운동 기록은 강도에 맞춰 계산해요.`, `The WHO recommends ${targetMinutes}–${stretchMinutes} minutes of moderate activity a week. Steps count as light activity, at half time; workouts count by intensity.`)}</p>`;
+        <p class="weekly-activity-note">${weeklyActivityText(`세계보건기구는 주 ${targetMinutes}~${stretchMinutes}분 중강도를 권해요. 걸음은 가벼운 활동으로 보고 절반만 세고, 운동 기록은 강도에 맞춰 계산해요.`, `The WHO recommends ${targetMinutes}–${stretchMinutes} minutes of moderate activity a week. Steps count as light activity, at half time; workouts count by intensity.`)}</p>`;
 }
 
 // ===== 러닝 마일리지 (2026-11-21 대표) =====
@@ -34216,7 +34216,7 @@ window.analyzeExercisePhoto = async function (target, { auto = false, reanalyze 
     const inputId = block.querySelector('.exer-file')?.id || '';
     const pending = _pendingUploads.get(inputId);
     if (pending && !pending.done) {
-        if (!auto) showToast(isEnglishLocale() ? '⏳ The photo is still uploading. Please try again shortly.' : '⏳ 사진 업로드 중입니다. 잠시 후 다시 시도해주세요.');
+        if (!auto) showToast(isEnglishLocale() ? '⏳ The photo is still uploading. Please try again shortly.' : '⏳ 사진 업로드 중이에요. 잠시 후 다시 시도해주세요.');
         return;
     }
 
@@ -34269,7 +34269,7 @@ window.analyzeExercisePhoto = async function (target, { auto = false, reanalyze 
         if (!auto) showToast(isEnglishLocale() ? '✅ AI exercise analysis complete!' : '✅ AI 운동 분석 완료!');
     } catch (e) {
         console.error('운동 분석 오류:', e);
-        if (!auto) showToast(isEnglishLocale() ? '⚠️ Something went wrong during the exercise analysis.' : '⚠️ 운동 분석 중 오류가 발생했습니다.');
+        if (!auto) showToast(isEnglishLocale() ? '⚠️ Something went wrong during the exercise analysis.' : '⚠️ 운동 분석 중 오류가 발생했어요.');
     } finally {
         endAnalysis();
         btn.classList.remove('loading');
@@ -34305,7 +34305,7 @@ window.analyzeExerciseVideo = async function (target, { auto = false, reanalyze 
     const inputId = block.querySelector('.exer-file')?.id || '';
     const pending = _pendingUploads.get(inputId);
     if (pending && !pending.done) {
-        if (!auto) showToast(isEnglishLocale() ? '⏳ The video is still uploading. Please try again shortly.' : '⏳ 영상 업로드 중입니다. 잠시 후 다시 시도해주세요.');
+        if (!auto) showToast(isEnglishLocale() ? '⏳ The video is still uploading. Please try again shortly.' : '⏳ 영상 업로드 중이에요. 잠시 후 다시 시도해주세요.');
         return;
     }
 
@@ -34366,7 +34366,7 @@ window.analyzeExerciseVideo = async function (target, { auto = false, reanalyze 
         if (!auto) showToast(isEnglishLocale() ? '✅ AI workout video analysis complete!' : '✅ AI 운동 영상 분석 완료!');
     } catch (e) {
         console.error('운동 영상 분석 오류:', e);
-        if (!auto) showToast(isEnglishLocale() ? '⚠️ Something went wrong during the workout video analysis.' : '⚠️ 운동 영상 분석 중 오류가 발생했습니다.');
+        if (!auto) showToast(isEnglishLocale() ? '⚠️ Something went wrong during the workout video analysis.' : '⚠️ 운동 영상 분석 중 오류가 발생했어요.');
     } finally {
         window.clearTimeout(slowNoticeTimer);
         endAnalysis();
@@ -34488,11 +34488,11 @@ window.analyzeSleepData = async function({ auto = false, reanalyze = false, corr
                 });
             }
         } else {
-            showSleepAnalysisFailure(resultBox, (isEnglishLocale() ? 'No analysis result came back.' : '분석 결과를 받지 못했습니다.'), auto);
+            showSleepAnalysisFailure(resultBox, (isEnglishLocale() ? 'No analysis result came back.' : '분석 결과를 받지 못했어요.'), auto);
         }
     } catch (e) {
         console.error(e);
-        showSleepAnalysisFailure(resultBox, (isEnglishLocale() ? 'Something went wrong during analysis.' : '분석 중 오류가 발생했습니다.'), auto);
+        showSleepAnalysisFailure(resultBox, (isEnglishLocale() ? 'Something went wrong during analysis.' : '분석 중 오류가 발생했어요.'), auto);
     } finally {
         endAnalysis();
         if (aiBtn) {
@@ -34663,7 +34663,7 @@ function saveManualStepsNow() {
     if (!user) { showToast(t('steps.shot.loginRequired')); return; }
     const dateStr = getRecordScreenDateStr();
     if (dateStr > getKstDateString()) {
-        showToast(isEnglishLocale() ? '⚠️ You cannot save to a future date.' : '⚠️ 미래 날짜에는 저장할 수 없습니다.');
+        showToast(isEnglishLocale() ? '⚠️ You cannot save to a future date.' : '⚠️ 미래 날짜에는 저장할 수 없어요.');
         return;
     }
     const docId = `${user.uid}_${dateStr}`;

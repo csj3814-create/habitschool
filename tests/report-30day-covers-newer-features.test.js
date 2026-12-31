@@ -151,7 +151,7 @@ describe('the new sections are wired into the report', () => {
     it('names the WHO range rather than inventing a target', () => {
         // 2026-10-22 (해외 3단계 E5-3): 문장은 사전 report.activity.who 에 있다.
         expect(report).toContain('{ min: ex.targetMinutes, max: ex.stretchMinutes }');
-        expect(report).toContain('세계보건기구 권장은 주 {min}~{max}분입니다');
+        expect(report).toContain('세계보건기구 권장은 주 {min}~{max}분이에요');
     });
 
     it('writes a dash, not a zero, for something never recorded', () => {

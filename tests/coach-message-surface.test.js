@@ -114,8 +114,8 @@ describe('past messages can be read again', () => {
     });
 
     it('tells an empty archive apart from a failed one', () => {
-        expect(fn).toContain('아직 받은 메시지가 없습니다');
-        expect(fn).toContain('메시지를 불러오지 못했습니다');
+        expect(fn).toContain('아직 받은 메시지가 없어요');
+        expect(fn).toContain('메시지를 불러오지 못했어요');
         expect(fn).toContain('console.error(');
     });
 

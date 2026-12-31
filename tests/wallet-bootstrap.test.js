@@ -82,7 +82,7 @@ describe('app wallet bootstrap', () => {
         expect(walletPrepare).toBeGreaterThan(-1);
         expect(callable).toBeGreaterThan(walletPrepare);
         expect(conversion).toContain('if (!walletAddress) {');
-        expect(conversion).toContain('HBT 지갑을 준비하지 못했습니다');
+        expect(conversion).toContain('HBT 지갑을 준비하지 못했어요');
     });
 
     it('classifies persisted wallet ownership before a candidate may be written', () => {

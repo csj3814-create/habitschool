@@ -45,7 +45,7 @@ describe('a member can turn coach messages off', () => {
         const fn = APP.split('window.handleCoachMessageToggle = async function (wantsMessages) {')[1].split('\n};')[0];
         expect(fn).toContain('console.error(');
         expect(fn).toContain('el.checked = !wantsMessages');
-        expect(fn).toContain('저장하지 못했습니다');
+        expect(fn).toContain('저장하지 못했어요');
     });
 });
 

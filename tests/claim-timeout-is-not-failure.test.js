@@ -32,7 +32,7 @@ describe('a client-side timeout is never reported as a failure', () => {
     it('is handled before the generic failure message', () => {
         const handler = CLAIM.split('} catch (error) {')[1];
         const deadlineAt = handler.indexOf("code === 'deadline-exceeded'");
-        const failMsgAt = handler.indexOf('보상 수령에 실패했습니다');
+        const failMsgAt = handler.indexOf('보상 수령에 실패했어요');
         expect(deadlineAt).toBeGreaterThan(-1);
         expect(failMsgAt).toBeGreaterThan(-1);
         expect(deadlineAt).toBeLessThan(failMsgAt);
@@ -79,6 +79,6 @@ describe('the waiting message stays honest as it drags on', () => {
         expect(CLAIM).toContain('const body = elapsed <= 90');
         expect(CLAIM).toContain('블록체인이 붐벼 조금 더 걸리고 있어요');
         // 오래 걸릴 때 정말로 필요한 정보는 "나가도 보상은 들어온다"는 것이다.
-        expect(CLAIM).toContain('창을 닫아도 보상은 들어옵니다');
+        expect(CLAIM).toContain('창을 닫아도 보상은 들어와요');
     });
 });

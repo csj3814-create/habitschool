@@ -94,7 +94,7 @@ describe('the card celebrates before it asks for more', () => {
     });
 
     it('tells the truth about the guideline in the footnote', () => {
-        expect(renderer).toContain('주 ${targetMinutes}~${stretchMinutes}분 중강도를 권합니다');
+        expect(renderer).toContain('주 ${targetMinutes}~${stretchMinutes}분 중강도를 권해요');
     });
 
     it('has a look in both themes', () => {

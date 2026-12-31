@@ -90,7 +90,7 @@ describe('공복 그래프 코드', () => {
         expect(KO_MESSAGES['diet.fastingGraph.latestGlucose']).toBe('최근: {value}mg/dL');
         expect(KO_MESSAGES['diet.fastingGraph.latestBp']).toBe('최근: {systolic}/{diastolic}mmHg');
         expect(KO_MESSAGES['diet.fastingGraph.notEnough']).toBe('데이터 부족');
-        expect(KO_MESSAGES['diet.fastingGraph.needTwo']).toBe('기록이 2개 이상 필요합니다');
+        expect(KO_MESSAGES['diet.fastingGraph.needTwo']).toBe('기록이 2개 이상 필요해요');
     });
 });
 
@@ -105,11 +105,11 @@ describe('걸음수 입력과 걸음 캡처 읽기', () => {
 
     it('한국어 문장은 예전과 글자까지 같다', () => {
         expect(KO_MESSAGES['steps.manual.invalid']).toBe('⚠️ 올바른 걸음수를 입력하세요.');
-        expect(KO_MESSAGES['steps.manual.tooLarge']).toBe('⚠️ 걸음수가 너무 큽니다.');
+        expect(KO_MESSAGES['steps.manual.tooLarge']).toBe('⚠️ 걸음수가 너무 많아요.');
         expect(KO_MESSAGES['steps.manual.done']).toBe('👟 {count}보 저장됐어요.');
         expect(KO_MESSAGES['steps.shot.recognized']).toBe('👟 {count}보 인식 완료!');
-        expect(KO_MESSAGES['steps.shot.duplicate']).toBe('⚠️ 이미 등록된 캡처입니다. 다른 캡처를 올려주세요.');
-        expect(KO_MESSAGES['steps.shot.loginRequired']).toBe('⚠️ 로그인이 필요합니다.');
+        expect(KO_MESSAGES['steps.shot.duplicate']).toBe('⚠️ 이미 등록된 캡처예요. 다른 캡처를 올려주세요.');
+        expect(KO_MESSAGES['steps.shot.loginRequired']).toBe('⚠️ 로그인이 필요해요.');
     });
 
     it('영어 숫자는 영어 쉼표로 쓴다', () => {

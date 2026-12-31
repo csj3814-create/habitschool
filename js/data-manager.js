@@ -126,13 +126,13 @@ export async function uploadFileAndGetUrl(file, folderName, userId, maxRetries =
 
             const uploadPromise = uploadBytes(storageRef, fileToUpload);
             const timeoutPromise = new Promise((_, reject) =>
-                setTimeout(() => reject(new Error('업로드 시간이 초과되었습니다. 네트워크를 확인해주세요.')), timeoutMs)
+                setTimeout(() => reject(new Error('업로드 시간이 초과됐어요. 네트워크를 확인해주세요.')), timeoutMs)
             );
             await Promise.race([uploadPromise, timeoutPromise]);
 
             const urlPromise = getDownloadURL(storageRef);
             const urlTimeoutPromise = new Promise((_, reject) =>
-                setTimeout(() => reject(new Error('URL 가져오기 시간이 초과되었습니다.')), 10000)
+                setTimeout(() => reject(new Error('URL 가져오기 시간이 초과됐어요.')), 10000)
             );
             const url = await Promise.race([urlPromise, urlTimeoutPromise]);
 
@@ -141,7 +141,7 @@ export async function uploadFileAndGetUrl(file, folderName, userId, maxRetries =
         } catch (error) {
             console.error(`파일 업로드 오류 (시도 ${attempt + 1}):`, error);
             if (error.code === 'storage/unauthorized') {
-                throw new Error('저장소 접근 권한이 없습니다. 로그인 상태를 확인해주세요.');
+                throw new Error('저장소 접근 권한이 없어요. 로그인 상태를 확인해주세요.');
             }
             if (attempt === maxRetries) {
                 throw error;

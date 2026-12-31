@@ -84,7 +84,7 @@ describe('a week we could not read is not reported as zero', () => {
         state.snapshot = { fromCache: true, docs: [] };
         await run();
         expect(container.innerHTML).toContain('불러오지 못했어요');
-        expect(container.innerHTML).toContain('기록이 사라진 것은 아닙니다');
+        expect(container.innerHTML).toContain('기록이 사라진 것은 아니에요');
         expect(container.innerHTML).toContain('다시 시도');
         expect(container.innerHTML).toContain('refreshWeeklyActivityCard({ force: true })');
     });

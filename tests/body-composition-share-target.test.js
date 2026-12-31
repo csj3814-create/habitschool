@@ -92,7 +92,7 @@ describe('들여오기 전에 사람에게 묻는다', () => {
     });
 
     it('덮어쓴다는 것을 미리 말한다', () => {
-        expect(fn).toContain('덮어씁니다');
+        expect(fn).toContain('덮어써요');
     });
 });
 

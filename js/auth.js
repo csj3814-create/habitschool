@@ -766,10 +766,10 @@ async function maybePromptExistingMemberInviteFriendship(code) {
         const confirmMessage = previewData.status === 'pending_to_active'
             ? (isEnglishLocale()
                 ? `Connect with ${inviterName} as friends now?\nAny pending request will be turned into a connection.`
-                : `${inviterName}님과 바로 친구로 연결할까요?\n기존 요청이 있으면 바로 연결로 바뀝니다.`)
+                : `${inviterName}님과 바로 친구로 연결할까요?\n기존 요청이 있으면 바로 연결로 바뀌어요.`)
             : (isEnglishLocale()
                 ? `Connect with ${inviterName} as friends?\nThe invite link connects you right away.`
-                : `${inviterName}님과 친구로 연결할까요?\n초대 링크로 바로 친구 연결이 완료됩니다.`);
+                : `${inviterName}님과 친구로 연결할까요?\n초대 링크로 바로 친구 연결이 완료돼요.`);
 
         const confirmed = await askConfirm({
             text: confirmMessage,
@@ -1618,7 +1618,7 @@ export function initAuth() {
             if (copyLinkBtn) {
                 copyLinkBtn.addEventListener('click', () => {
                     navigator.clipboard.writeText(window.location.href).then(() => {
-                        showToast(isEnglishLocale() ? 'Link copied. Paste it into your browser!' : '링크가 복사되었습니다. 브라우저에 붙여넣기 해주세요!');
+                        showToast(isEnglishLocale() ? 'Link copied. Paste it into your browser!' : '링크가 복사됐어요. 브라우저에 붙여넣기 해주세요!');
                     }).catch(() => {
                         // clipboard API ?ㅽ뙣 ???대갚
                         const textArea = document.createElement('textarea');
@@ -1627,7 +1627,7 @@ export function initAuth() {
                         textArea.select();
                         document.execCommand('copy');
                         document.body.removeChild(textArea);
-                        showToast(isEnglishLocale() ? 'Link copied. Paste it into your browser!' : '링크가 복사되었습니다. 브라우저에 붙여넣기 해주세요!');
+                        showToast(isEnglishLocale() ? 'Link copied. Paste it into your browser!' : '링크가 복사됐어요. 브라우저에 붙여넣기 해주세요!');
                     });
                 });
             }
@@ -1722,11 +1722,11 @@ export function initAuth() {
                 setGoogleLoginPendingUi(loginBtn, false);
                 window.handleGuestAuthenticationFailure?.();
 
-                let errorMsg = isEnglishLocale() ? 'Sign-in failed.' : '로그인에 실패했습니다.';
+                let errorMsg = isEnglishLocale() ? 'Sign-in failed.' : '로그인에 실패했어요.';
                 if (error.code === 'auth/network-request-failed') {
-                    errorMsg = isEnglishLocale() ? 'Network error. Please check your internet connection.' : '네트워크 오류가 발생했습니다. 인터넷 연결을 확인해주세요.';
+                    errorMsg = isEnglishLocale() ? 'Network error. Please check your internet connection.' : '네트워크 오류가 발생했어요. 인터넷 연결을 확인해주세요.';
                 } else if (error.code === 'auth/unauthorized-domain') {
-                    errorMsg = isEnglishLocale() ? 'This domain is not authorized. Please contact support.' : '이 도메인은 승인되지 않았습니다. 관리자에게 문의하세요.';
+                    errorMsg = isEnglishLocale() ? 'This domain is not authorized. Please contact support.' : '이 도메인은 승인되지 않았어요. 관리자에게 문의하세요.';
                 }
                 showToast(isEnglishLocale() ? `Error: ${errorMsg} [${error.code || 'unknown'}]` : `오류: ${errorMsg} [${error.code || 'unknown'}]`);
             });
@@ -1768,13 +1768,13 @@ export function initAuth() {
             setGoogleLoginPendingUi(loginBtn, false);
             window.handleGuestAuthenticationFailure?.();
 
-            let errorMsg = isEnglishLocale() ? 'Sign-in failed.' : '로그인에 실패했습니다.';
+            let errorMsg = isEnglishLocale() ? 'Sign-in failed.' : '로그인에 실패했어요.';
             if (error.code === 'auth/popup-blocked') {
-                errorMsg = isEnglishLocale() ? 'The pop-up was blocked. Please allow pop-ups in your browser settings.' : '팝업이 차단되었습니다. 브라우저 설정에서 팝업을 허용해주세요.';
+                errorMsg = isEnglishLocale() ? 'The pop-up was blocked. Please allow pop-ups in your browser settings.' : '팝업이 차단됐어요. 브라우저 설정에서 팝업을 허용해주세요.';
             } else if (error.code === 'auth/network-request-failed') {
-                errorMsg = isEnglishLocale() ? 'Network error. Please check your internet connection.' : '네트워크 오류가 발생했습니다. 인터넷 연결을 확인해주세요.';
+                errorMsg = isEnglishLocale() ? 'Network error. Please check your internet connection.' : '네트워크 오류가 발생했어요. 인터넷 연결을 확인해주세요.';
             } else if (error.code === 'auth/unauthorized-domain') {
-                errorMsg = isEnglishLocale() ? 'This domain is not authorized. Please contact support.' : '이 도메인은 승인되지 않았습니다. 관리자에게 문의하세요.';
+                errorMsg = isEnglishLocale() ? 'This domain is not authorized. Please contact support.' : '이 도메인은 승인되지 않았어요. 관리자에게 문의하세요.';
             }
             showToast(isEnglishLocale() ? `Error: ${errorMsg} [${error.code || 'unknown'}]` : `오류: ${errorMsg} [${error.code || 'unknown'}]`);
         });
@@ -1796,7 +1796,7 @@ function showWebViewWarning() {
         if (copyLinkBtn) {
             copyLinkBtn.addEventListener('click', () => {
                 navigator.clipboard.writeText(window.location.href).then(() => {
-                    showToast(isEnglishLocale() ? 'Link copied.' : '링크가 복사되었습니다.');
+                    showToast(isEnglishLocale() ? 'Link copied.' : '링크가 복사됐어요.');
                 }).catch(() => {
                     const ta = document.createElement('textarea');
                     ta.value = window.location.href;
@@ -1804,7 +1804,7 @@ function showWebViewWarning() {
                     ta.select();
                     document.execCommand('copy');
                     document.body.removeChild(ta);
-                    showToast(isEnglishLocale() ? 'Link copied.' : '링크가 복사되었습니다.');
+                    showToast(isEnglishLocale() ? 'Link copied.' : '링크가 복사됐어요.');
                 });
             });
         }
@@ -1962,11 +1962,11 @@ async function handleGoogleRedirectLoginResult(loginBtn) {
             clearPendingGoogleLoginResetTimer();
             rememberPopupLoginFallback();
             clearPendingGoogleLoginState();
-            let errorMsg = isEnglishLocale() ? 'Sign-in failed.' : '로그인에 실패했습니다.';
+            let errorMsg = isEnglishLocale() ? 'Sign-in failed.' : '로그인에 실패했어요.';
             if (error.code === 'auth/network-request-failed') {
-                errorMsg = isEnglishLocale() ? 'Network error. Please check your internet connection.' : '네트워크 오류가 발생했습니다. 인터넷 연결을 확인해주세요.';
+                errorMsg = isEnglishLocale() ? 'Network error. Please check your internet connection.' : '네트워크 오류가 발생했어요. 인터넷 연결을 확인해주세요.';
             } else if (error.code === 'auth/unauthorized-domain') {
-                errorMsg = isEnglishLocale() ? 'This domain is not authorized. Please contact support.' : '이 도메인은 승인되지 않았습니다. 관리자에게 문의하세요.';
+                errorMsg = isEnglishLocale() ? 'This domain is not authorized. Please contact support.' : '이 도메인은 승인되지 않았어요. 관리자에게 문의하세요.';
             }
             window._isPopupLogin = false;
             setGoogleLoginPendingUi(loginBtn, false);
@@ -2631,7 +2631,7 @@ export function setupAuthListener(callbacks) {
                         const ac = snap.data()?.activeChallenges || {};
                         const claimable = Object.keys(ac).filter(t => ac[t]?.status === 'claimable');
                         if (claimable.length > 0) {
-                            showToast(isEnglishLocale() ? 'You have a completed challenge. Claim the reward in the Korean app.' : '완료된 챌린지가 있습니다. 내 지갑에서 보상을 수령해 주세요.');
+                            showToast(isEnglishLocale() ? 'You have a completed challenge. Claim the reward in the Korean app.' : '완료된 챌린지가 있어요. 내 지갑에서 보상을 수령해 주세요.');
                         }
                     }).catch(() => {});
                 }).catch(() => {});
@@ -3278,7 +3278,7 @@ window.revealSensitiveField = function (el) {
 async function writeSensitiveConsent(agreed) {
     const user = auth.currentUser;
     if (!user) {
-        showToast('로그인이 필요합니다.');
+        showToast('로그인이 필요해요.');
         return false;
     }
     try {
@@ -3402,7 +3402,7 @@ async function fillDeleteWalletSummary() {
 window.deleteAccountAndData = async function () {
     const user = auth.currentUser;
     if (!user) {
-        showToast('로그인이 필요합니다.');
+        showToast('로그인이 필요해요.');
         return;
     }
 
@@ -3513,7 +3513,7 @@ function getNotificationGuideProfile() {
         return {
             badge: 'iPhone / iPad 안내',
             title: '설정 앱에서 해빛스쿨 알림을 다시 켜요',
-            copy: 'iPhone과 iPad는 설치된 앱 권한을 설정 앱에서 바꾸면 됩니다.',
+            copy: 'iPhone과 iPad는 설치된 앱 권한을 설정 앱에서 바꾸면 돼요.',
             note: '기기마다 문구가 조금 달라도 보통 설정 앱의 알림 메뉴 안에 있어요.',
             panels: [
                 {
@@ -3585,7 +3585,7 @@ function getNotificationGuideProfile() {
                 {
                     step: 'STEP 1',
                     title: '주소창 왼쪽 아이콘을 눌러요',
-                    copy: '사이트 정보 패널을 여는 버튼입니다.',
+                    copy: '사이트 정보 패널을 여는 버튼이에요.',
                     variant: 'android-address'
                 },
                 {
@@ -3638,7 +3638,7 @@ function getNotificationGuideProfile() {
         badge: '브라우저 안내',
         title: '사이트 설정에서 알림을 다시 켜요',
         copy: '브라우저마다 모양은 조금 달라도 보통 주소창 주변의 사이트 설정에서 바꿀 수 있어요.',
-        note: '`권한`, `사이트 설정`, `알림` 같은 이름을 찾으면 됩니다.',
+        note: '`권한`, `사이트 설정`, `알림` 같은 이름을 찾으면 돼요.',
         panels: [
             {
                 step: 'STEP 1',
@@ -3655,7 +3655,7 @@ function getNotificationGuideProfile() {
             {
                 step: 'STEP 3',
                 title: '알림을 허용으로 바꿔요',
-                copy: '허용으로 바꾼 뒤 해빛스쿨로 돌아와 다시 켜면 됩니다.',
+                copy: '허용으로 바꾼 뒤 해빛스쿨로 돌아와 다시 켜면 돼요.',
                 variant: 'generic-allow'
             }
         ]

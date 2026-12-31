@@ -85,7 +85,7 @@ if (document.readyState === 'loading') {
 }
 
 // ========== 블록체인 모듈 — 지갑 탭 열 때만 로드 (초기 로딩 차단 방지) ==========
-window.convertPointsToHBT = () => { showNotice({ text: '블록체인 모듈 로딩 중입니다.\n잠시 후 다시 시도해주세요.' }); };
+window.convertPointsToHBT = () => { showNotice({ text: '블록체인 모듈 로딩 중이에요.\n잠시 후 다시 시도해주세요.' }); };
 // 무료 3일 미니 챌린지는 온체인을 타지 않으므로 블록체인 모듈이 없어도 시작된다.
 // 라이트 모드는 그 모듈을 영영 안 싣기 때문에, 여기서 자리표시자로 두면
 // '잠시 후 다시 시도'라는 오지 않을 안내만 남는다. 유료 티어는 라이트에서
@@ -93,7 +93,7 @@ window.convertPointsToHBT = () => { showNotice({ text: '블록체인 모듈 로�
 window.startChallenge30D = (challengeId) => import('./challenge-claim.js?v=667')
     .then(mod => {
         if (mod.isFreeChallenge(challengeId)) return mod.startFreeChallenge(challengeId);
-        showNotice({ text: '블록체인 모듈 로딩 중입니다.\n잠시 후 다시 시도해주세요.' });
+        showNotice({ text: '블록체인 모듈 로딩 중이에요.\n잠시 후 다시 시도해주세요.' });
         return false;
     })
     .catch(error => {
@@ -103,8 +103,8 @@ window.startChallenge30D = (challengeId) => import('./challenge-claim.js?v=667')
 window.fetchOnchainBalance = async () => null;
 window.fetchTokenStats = async () => null;
 window.redeemRewardCouponOnchain = async () => ({ success: false });
-window.disconnectWallet = () => { showNotice({ text: '블록체인 모듈 로딩 중입니다.\n잠시 후 다시 시도해 주세요.' }); };
-window.openLegacyWalletExportModal = () => { showNotice({ text: '블록체인 모듈 로딩 중입니다.\n잠시 후 다시 시도해 주세요.' }); };
+window.disconnectWallet = () => { showNotice({ text: '블록체인 모듈 로딩 중이에요.\n잠시 후 다시 시도해 주세요.' }); };
+window.openLegacyWalletExportModal = () => { showNotice({ text: '블록체인 모듈 로딩 중이에요.\n잠시 후 다시 시도해 주세요.' }); };
 window.closeLegacyWalletExportModal = () => {};
 window.revealLegacyWalletPrivateKey = async () => null;
 window.copyLegacyWalletPrivateKey = async () => null;
@@ -199,7 +199,7 @@ window._loadBlockchainModule = function() {
         }).catch(() => {});
     }).catch(e => {
         console.warn('⚠️ 블록체인 모듈 로드 실패:', e.message);
-        if (typeof showToast === 'function') showToast('⚠️ 지갑 기능을 로드할 수 없습니다. 네트워크를 확인해주세요.');
+        if (typeof showToast === 'function') showToast('⚠️ 지갑 기능을 로드할 수 없어요. 네트워크를 확인해주세요.');
     });
 };
 
@@ -228,7 +228,7 @@ window.toggleChallengeSelection = async function() {
 window.copyWalletAddress = function() {
     const addr = window.getWalletAddress?.();
     if (!addr) {
-        showNotice({ text: '지갑 주소가 아직 생성되지 않았습니다.' });
+        showNotice({ text: '지갑 주소가 아직 생성되지 않았어요.' });
         return;
     }
     navigator.clipboard.writeText(addr).then(() => {
@@ -241,7 +241,7 @@ window.copyWalletAddress = function() {
     }).catch(() => {
         // document.execCommand('copy')는 deprecated — 대신 사용자에게 직접 복사 안내
         if (typeof showToast === 'function') {
-            showToast('❌ 클립보드 복사에 실패했습니다. 주소를 직접 복사해주세요:\n' + addr);
+            showToast('❌ 클립보드 복사에 실패했어요. 주소를 직접 복사해주세요:\n' + addr);
         } else {
             showNotice({ text: '주소를 직접 복사해주세요:\n' + addr });
         }
@@ -252,13 +252,13 @@ window.copyWalletAddress = function() {
 window.openWalletExplorer = function() {
     const addr = window.getWalletAddress?.();
     if (!addr) {
-        showNotice({ text: '지갑 주소가 아직 생성되지 않았습니다.' });
+        showNotice({ text: '지갑 주소가 아직 생성되지 않았어요.' });
         return;
     }
     const tokenAddr = getActiveHbtTokenAddress(APP_ENV);
     const network = getActiveBscNetwork(APP_ENV);
     if (!tokenAddr || tokenAddr === '0x0000000000000000000000000000000000000000') {
-        showNotice({ text: '현재 활성 체인의 HBT 주소가 아직 설정되지 않았습니다.' });
+        showNotice({ text: '현재 활성 체인의 HBT 주소가 아직 설정되지 않았어요.' });
         return;
     }
     window.open(`${network.explorer}/token/${tokenAddr}?a=${addr}`, '_blank');
@@ -335,7 +335,7 @@ window.executeConversion = async function() {
         } catch (_) {}
     }
     if (!(rate > 0)) {
-        showNotice({ text: '현재 전환 비율을 아직 불러오지 못했습니다.\n잠시 후 다시 시도해주세요.' });
+        showNotice({ text: '현재 전환 비율을 아직 불러오지 못했어요.\n잠시 후 다시 시도해주세요.' });
         return;
     }
     const hbt = Math.floor(amount * rate / RATE_SCALE);
@@ -446,7 +446,7 @@ window._resetStakeTier = function(tier) {
 window.addStakePct = function(tier, pct) {
     const hbtText = document.getElementById('asset-hbt-display')?.textContent || '0';
     const balance = parseFloat(hbtText) || 0;
-    if (balance <= 0) { showNotice({ text: '❌ 보유 HBT가 없습니다.' }); return; }
+    if (balance <= 0) { showNotice({ text: '❌ 보유 HBT가 없어요.' }); return; }
 
     if (pct >= 50) {
         window._stakePctAccum[tier] = pct;

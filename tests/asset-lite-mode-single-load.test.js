@@ -97,7 +97,7 @@ describe('플레이 앱의 자산 화면은 없는 온체인 값을 기다리지
 
     it('기록이 하나도 없는 새 회원에게 HBT 변환 단추나 HBT 문구를 내지 않는다', () => {
         const html = renderHistory(true, { hbtDeferred: false, pointDeferred: false });
-        expect(html).toContain('아직 거래 기록이 없습니다');
+        expect(html).toContain('아직 거래 기록이 없어요');
         expect(html).toContain('기록을 남기면 포인트 적립 내역이 여기에 쌓여요');
         expect(html).not.toContain('HBT');
         expect(html).not.toContain('<button');

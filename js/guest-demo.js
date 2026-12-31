@@ -864,7 +864,7 @@ export function renderGuestDemoTab(tab, session, options = {}) {
         <section class="guest-demo-surface${shouldShowCoach ? ' guest-demo-coach-active' : ''}" data-guest-demo-tab="${normalizedTab}" aria-label="HabitSchool 체험 모드">
             <div class="guest-demo-notice" role="status">
                 <strong>체험 모드</strong>
-                <span>모든 기록과 반응은 사용법을 위한 예시입니다</span>
+                <span>모든 기록과 반응은 사용법을 위한 예시예요</span>
             </div>
             ${renderStepGuide(normalizedSession, normalizedTab)}
             ${shouldShowCoach ? renderCoach(normalizedTab) : ''}

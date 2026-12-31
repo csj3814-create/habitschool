@@ -204,6 +204,6 @@ describe('그래프를 실제로 그린다', () => {
     });
 
     it('기록이 하나뿐이면 멈추지 않고 안내를 쓴다', () => {
-        expect(draw('weight', '30', rows.slice(0, 1), day(0)).texts).toEqual(['기록이 2개 이상 필요합니다']);
+        expect(draw('weight', '30', rows.slice(0, 1), day(0)).texts).toEqual(['기록이 2개 이상 필요해요']);
     });
 });

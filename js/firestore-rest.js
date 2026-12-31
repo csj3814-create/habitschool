@@ -45,7 +45,7 @@ export async function runFirestoreQueryViaRest({
     timeoutMs = 10000,
     fetchImpl = globalThis.fetch
 }) {
-    if (!projectId || !idToken) throw new Error('REST 조회에 필요한 값이 없습니다.');
+    if (!projectId || !idToken) throw new Error('REST 조회에 필요한 값이 없어요.');
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
     try {
@@ -80,7 +80,7 @@ export async function getFirestoreDocViaRest({
     timeoutMs = 10000,
     fetchImpl = globalThis.fetch
 }) {
-    if (!projectId || !idToken || !path) throw new Error('REST 조회에 필요한 값이 없습니다.');
+    if (!projectId || !idToken || !path) throw new Error('REST 조회에 필요한 값이 없어요.');
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
     try {

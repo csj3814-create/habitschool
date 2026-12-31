@@ -35,7 +35,7 @@ function withCorrection(payload, correction) {
 
 function requireSignedIn(messageKey = 'auth.loginRequired') {
     if (auth.currentUser) return true;
-    showToast(isEnglishLocale() ? t(messageKey) : '로그인이 필요합니다.');
+    showToast(isEnglishLocale() ? t(messageKey) : '로그인이 필요해요.');
     return false;
 }
 
@@ -110,7 +110,7 @@ export async function requestSleepMindAnalysis(imageUrl, textData, analysisType,
         console.error('Sleep/mind analysis error:', error);
         showToast(analysisFailureMessage(
             error,
-            isEnglishLocale() ? t('toast.analysisFailed') : '수면/마음 분석 중 오류가 발생했습니다.'
+            isEnglishLocale() ? t('toast.analysisFailed') : '수면/마음 분석 중 오류가 발생했어요.'
         ));
         return null;
     }
@@ -144,7 +144,7 @@ export async function requestDietAnalysis(imageUrl, { correction = '' } = {}) {
         console.error('Diet analysis error:', error);
         showToast(analysisFailureMessage(
             error,
-            isEnglishLocale() ? t('toast.aiFailed') : 'AI 분석에 실패했습니다. 다시 시도해 주세요.'
+            isEnglishLocale() ? t('toast.aiFailed') : 'AI 분석에 실패했어요. 다시 시도해 주세요.'
         ));
         return null;
     }
@@ -161,7 +161,7 @@ export async function requestExerciseAnalysis(imageUrl, { correction = '' } = {}
         console.error('Exercise analysis error:', error);
         showToast(analysisFailureMessage(
             error,
-            isEnglishLocale() ? t('toast.aiFailed') : 'AI 분석에 실패했습니다. 다시 시도해 주세요.'
+            isEnglishLocale() ? t('toast.aiFailed') : 'AI 분석에 실패했어요. 다시 시도해 주세요.'
         ));
         return null;
     }
@@ -180,7 +180,7 @@ export async function requestExerciseVideoAnalysis(videoUrl, { correction = '' }
         console.error('Exercise video analysis error:', error);
         showToast(analysisFailureMessage(
             error,
-            isEnglishLocale() ? t('toast.aiFailed') : 'AI 분석에 실패했습니다. 다시 시도해 주세요.'
+            isEnglishLocale() ? t('toast.aiFailed') : 'AI 분석에 실패했어요. 다시 시도해 주세요.'
         ));
         return null;
     }
@@ -549,7 +549,7 @@ export function renderExerciseAnalysisResult(analysis, container) {
                         <div class="diet-insight-label">${en ? 'Not a workout photo' : '운동 사진으로 보이지 않아요'}</div>
                         <div>${escapeHtml(analysis.feedback || (en
                             ? 'Nothing in this photo reads as exercise.'
-                            : '운동 기록으로 볼 만한 것이 사진에 없습니다.'))}</div>
+                            : '운동 기록으로 볼 만한 것이 사진에 없어요.'))}</div>
                     </div>
                 </div>
                 ${analysis.timeAnalysis ? `<div style="font-size:12px; color:#777; margin-top:8px;">${escapeHtml(stripRepCounts(analysis.timeAnalysis))}</div>` : ''}
@@ -694,7 +694,7 @@ export async function requestBodyCompositionAnalysis(imageUrl) {
         console.error('Body composition analysis error:', error);
         showToast(analysisFailureMessage(
             error,
-            isEnglishLocale() ? t('toast.aiFailed') : 'AI 분석에 실패했습니다. 사진이 선명한지 확인해 주세요.'
+            isEnglishLocale() ? t('toast.aiFailed') : 'AI 분석에 실패했어요. 사진이 선명한지 확인해 주세요.'
         ));
         return null;
     }
@@ -719,7 +719,7 @@ export async function requestBloodTestAnalysis(imageUrlOrUrls) {
         console.error('Blood test analysis error:', error);
         showToast(analysisFailureMessage(
             error,
-            isEnglishLocale() ? t('toast.aiFailed') : 'AI 분석에 실패했습니다. 사진이 선명한지 확인해 주세요.'
+            isEnglishLocale() ? t('toast.aiFailed') : 'AI 분석에 실패했어요. 사진이 선명한지 확인해 주세요.'
         ));
         return null;
     }
@@ -804,7 +804,7 @@ export async function requestStepScreenshotAnalysis(imageUrl) {
         const result = await analyzeStepScreenshotFn(analysisLocalePayload({ imageUrl }));
         if (result.data?.success && result.data.analysis) {
             if (result.data.analysis.notHealthApp) {
-                showToast(isEnglishLocale() ? t('toast.notHealthScreenshot') : '건강/만보기 앱 캡처가 아닌 것 같습니다.');
+                showToast(isEnglishLocale() ? t('toast.notHealthScreenshot') : '건강/만보기 앱 캡처가 아닌 것 같아요.');
                 return null;
             }
             return { analysis: result.data.analysis, imageHash: result.data.imageHash };

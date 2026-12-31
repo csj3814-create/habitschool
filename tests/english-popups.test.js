@@ -78,7 +78,7 @@ describe('챌린지 완주 보상 창 코드', () => {
         expect(open).toContain("t('challenge.reward.titleDone', { label, labelObj: withJosa(label, '을를') })");
         expect(KO_MESSAGES['challenge.reward.progress']).toBe('{completed}/{total}일 · {percent}% 달성');
         expect(KO_MESSAGES['challenge.reward.noteChain']).toBe('블록체인에 발행하느라 30초에서 1분쯤 걸려요.');
-        expect(KO_MESSAGES['challenge.reward.issuing']).toBe('보상을 발행하고 있어요. 창을 닫아도 보상은 들어옵니다.');
+        expect(KO_MESSAGES['challenge.reward.issuing']).toBe('보상을 발행하고 있어요. 창을 닫아도 보상은 들어와요.');
         expect(KO_MESSAGES['challenge.reward.failed']).toBe('수령하지 못했어요. 안내 메시지를 확인해 주세요.');
     });
 

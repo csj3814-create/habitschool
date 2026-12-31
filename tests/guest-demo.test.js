@@ -213,7 +213,7 @@ describe('guest demo models and renderers', () => {
             expect(tabHtml).toContain('data-guest-demo-coach-target');
         });
         expect(allHtml).toContain('체험 모드');
-        expect(allHtml).toContain('모든 기록과 반응은 사용법을 위한 예시입니다');
+        expect(allHtml).toContain('모든 기록과 반응은 사용법을 위한 예시예요');
         expect(allHtml).not.toMatch(/<input\b/i);
         expect(allHtml).not.toContain('firebase');
         expect(allHtml).not.toMatch(/https?:\/\//i);
